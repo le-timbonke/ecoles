@@ -420,6 +420,16 @@
       main td .btn, main td button { padding: 3px 7px; font-size: .7rem; min-height: 0; }
       main input, main select { min-width: 0; max-width: 100%; }
     }
+
+    /* ===== Correctif mobile : formulaires en une colonne, texte moins grand ===== */
+    @media screen and (max-width: 720px) {
+      html { font-size: calc(14px * var(--ui, 1.4)); }
+      .form-grid { grid-template-columns: 1fr !important; }
+      .form-grid > div[style*="grid-column"] { grid-column: auto !important; }
+      .form-grid label { display: block; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; font-size: .72rem; }
+      .form-grid input, .form-grid select, .form-grid textarea { width: 100%; box-sizing: border-box; }
+      .check-list { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body class="locked">
