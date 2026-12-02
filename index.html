@@ -273,16 +273,21 @@
     .b-logo img { max-height: 80px; max-width: 84px; object-fit: contain; }
     .bulletin-header > :first-child, .bulletin-header > :last-child { white-space: nowrap; flex: 0 0 auto !important; }
     .bulletin-header > :first-child div, .bulletin-header > :last-child p { white-space: nowrap; }
-    .b-logo { width: 76px; }
+    .b-logo { width: 88px; }
+    .b-logo img { max-height: 86px; max-width: 88px; }
+    /* Logos centrés dans l'espace libre entre le bloc latéral et le titre */
+    .bulletin-header:not(.doc-header) > .b-logo { flex: 1 1 0 !important; width: auto !important; min-width: 0; transform: none !important; }
+    .bulletin-header:not(.doc-header) > :first-child, .bulletin-header:not(.doc-header) > :last-child { flex: 0 0 auto !important; }
+    .bulletin-header:not(.doc-header) > :nth-child(3) { flex: 0 0 auto !important; }
     .bulletin-header > .b-logo:nth-child(2) { transform: translateX(2px); }
     .bulletin-header > .b-logo:nth-child(4) { transform: translateX(5px); }
     body.print-recouv #sec_FINANCES > *:not(#recouvCard) { display: none !important; }
-    .hon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .hon-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 14px; }
     .hon-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px 8px; text-align: center; break-inside: avoid; page-break-inside: avoid; background: #fff; }
     .hon-card.first { border: 2px solid #e6b800; background: #fffbea; }
     .hon-photo { width: 84px; height: 104px; object-fit: cover; border-radius: 8px; border: 2px solid #e6b800; background: #f1f5f9; display: block; margin: 6px auto; }
     .hon-ph { display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 800; color: var(--primary-dark); }
-    .hon-com { font-size: 0.74rem; font-style: italic; margin-top: 6px; padding: 3px; border-radius: 6px; min-height: 2.4em; }
+    .hon-com { font-size: 0.78rem; font-style: italic; margin-top: 6px; padding: 3px; border-radius: 6px; min-height: 2.4em; }
     .hon-com:focus { outline: 2px solid var(--primary); background: #fff; }
     .tbl-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
     .tbl-tools input { flex: 0 0 auto; width: calc(12ch + 28px); min-width: 0; }
@@ -292,7 +297,7 @@
     #bulletinBatch { display: none; }
     @media print {
       .print-only { display: block; }
-      .hon-grid { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+      .hon-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
       .hon-card { padding: 6px 4px; }
       .cards-grid { display: block; }
       .card-row { margin-bottom: 3mm; break-inside: avoid; page-break-inside: avoid; flex-wrap: nowrap; }
@@ -310,10 +315,8 @@
       body.print-etat #paieSlip, body.print-etat #paieEmpCard, body.print-etat #certTravail { display: none !important; }
       body.print-batch #bulletinPrintArea, body.print-batch #bulletinSecond { display: none !important; }
       body.print-batch #bulletinBatch { display: block !important; }
-      #bulletinBatch .batch-item { margin: 0; break-inside: avoid; page-break-inside: avoid; break-after: page; page-break-after: always; overflow: hidden; }
-      #bulletinBatch .batch-item:last-child { break-after: auto; page-break-after: auto; }
-      #bulletinBatch .batch-item > table { flex: 1 1 auto; }
-      #bulletinBatch .batch-item > table tbody tr { height: auto; }
+      #bulletinBatch .batch-item { margin: 0 0 3mm 0; max-width: none !important; width: auto; break-inside: avoid; page-break-inside: avoid; overflow: hidden; }
+      #bulletinBatch .batch-item:nth-child(2n) { break-after: page; page-break-after: always; }
       #sec_RESULTS .res-noprint { display: none !important; }
       header, nav, .no-print { display: none !important; }
       body { background: #fff; }
@@ -361,11 +364,11 @@
     .tile { display: flex; align-items: center; gap: .7rem; text-align: left; padding: .45rem .8rem; min-height: 0; font-size: .85rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
     .tile .ic { display: inline-block; flex: none; font-size: 1.6rem; margin: 0; width: 2rem; text-align: center; }
     .tile:hover { transform: translateY(-1px); }
-    @media (max-width: 900px) { .tile-groups { grid-template-columns: 1fr !important; } }
+    @media screen and (max-width: 900px) { .tile-groups { grid-template-columns: 1fr !important; } }
   
     .bulletin-header.doc-header > * { min-width: 0; }
     .bulletin-header.doc-header > :first-child, .bulletin-header.doc-header > :last-child { white-space: normal !important; flex: 1 1 0 !important; overflow-wrap: normal; }
-    @media (max-width: 900px) { .bulletin-header.doc-header { font-size: .85em; } .bulletin-header.doc-header p, .bulletin-header.doc-header div { font-size: .72rem !important; } .bulletin-header.doc-header h2 { font-size: 1rem !important; } }
+    @media screen and (max-width: 900px) { .bulletin-header.doc-header { font-size: .85em; } .bulletin-header.doc-header p, .bulletin-header.doc-header div { font-size: .72rem !important; } .bulletin-header.doc-header h2 { font-size: 1rem !important; } }
     .bulletin-header.doc-header > :first-child div, .bulletin-header.doc-header > :last-child p { white-space: normal !important; }
     .bulletin-header.doc-header { flex-wrap: nowrap; max-width: 100%; }
     .bulletin-header.doc-header .b-logo { width: 56px; flex: none; }
@@ -373,14 +376,14 @@
     #edtTable { width: 100%; table-layout: fixed; font-size: .78rem; }
     #edtTable th, #edtTable td { padding: .3rem .15rem; overflow-wrap: break-word; word-break: normal; hyphens: none; }
     #edtTable .js { display: none; }
-    @media (max-width: 900px) { #edtTable { font-size: .66rem; } #edtTable .jl { display: none; } #edtTable .js { display: inline; } #edtTable th:first-child, #edtTable td:first-child { width: 15%; } }
+    @media screen and (max-width: 900px) { #edtTable { font-size: .66rem; } #edtTable .jl { display: none; } #edtTable .js { display: inline; } #edtTable th:first-child, #edtTable td:first-child { width: 15%; } }
     @media print { #edtTable .jl { display: inline !important; } #edtTable .js { display: none !important; } }
     #edtTable th:first-child, #edtTable td:first-child { width: 17%; }
     #edtSig { display: flex; justify-content: space-between; gap: 16px; margin-top: 1.4rem; font-size: .85rem; break-inside: avoid; }
     #edtSig > div { text-align: center; flex: 1; }
   
     /* KPI : larges et peu hauts */
-    @media (max-width: 900px) {
+    @media screen and (max-width: 900px) {
       .kpi-grid { grid-template-columns: 1fr !important; gap: .5rem; }
       .kpi { display: grid; grid-template-columns: 1fr auto; column-gap: .8rem; align-items: center; padding: .45rem 3.4rem .45rem 1.1rem; border-radius: 12px; }
       .kpi:has(.kpi-ic) { padding-right: 3.6rem; }
@@ -406,30 +409,58 @@
     #registerForm #regProfBox { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; margin-bottom: 0 !important; }
     #registerForm #regProfBox > div { margin-bottom: 8px !important; }
     #registerForm #regNote, #registerForm > div:has(#regNote), #registerForm > div:has(#regEmail), #registerForm > #registerMsg, #registerForm > button { grid-column: 1 / -1; }
-    @media (max-width: 480px) { #registerForm, #registerForm #regProfBox { grid-template-columns: 1fr; } }
+    @media screen and (max-width: 480px) { #registerForm, #registerForm #regProfBox { grid-template-columns: 1fr; } }
   
     /* Aucun contenu ne doit élargir la page : défilement interne à la carte */
     html, body { max-width: 100%; overflow-x: hidden; }
     main, main section { min-width: 0; max-width: 100%; }
     main .card { max-width: 100%; overflow-x: auto; }
     .form-grid > *, .grid-2 > *, .grid-4 > *, .flex-between > * { min-width: 0; }
-    @media (max-width: 900px) {
+    @media screen and (max-width: 900px) {
       main table { width: 100%; font-size: .74rem; }
       main th, main td { padding: .3rem .35rem !important; }
       main th { font-size: .68rem; }
       main td .btn, main td button { padding: 3px 7px; font-size: .7rem; min-height: 0; }
       main input, main select { min-width: 0; max-width: 100%; }
     }
+  
+    #sec_BULLETIN > .card.flex-between > div:first-child { flex-wrap: wrap; row-gap: 8px; }
+    #bulletinStudentSelect, #bulletinStudentSelect2 { max-width: none !important; min-width: 200px !important; flex: 1 1 220px; }
+    #sec_BULLETIN .card.flex-between { flex-wrap: wrap; gap: 8px; }
+    #sec_BULLETIN .card.flex-between .btn { min-height: 44px; padding-left: 1rem; padding-right: 1rem; }
+    /* Carte de connexion */
+    .login-card { max-width: min(94vw, 520px) !important; padding: 1.6rem 1.7rem 1.9rem !important; }
+    .login-card .logo { width: 56px !important; height: 56px !important; margin-bottom: .5rem !important; }
+    .login-card form > div { margin-bottom: 12px !important; }
+    .login-card .login-switch { margin-top: .9rem; }
+  
+    .dash-clock { font-size: 2.6rem; font-weight: 800; letter-spacing: .06em; font-variant-numeric: tabular-nums; line-height: 1; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); border-radius: 14px; padding: .35rem .9rem; margin-left: auto; }
+    /* Carte de connexion : un peu moins large, un peu plus haute */
+    .login-card { max-width: min(92vw, 520px) !important; padding: 1.7rem 1.6rem 2rem !important; }
+    .login-card .logo { width: 56px !important; height: 56px !important; margin-bottom: .6rem !important; }
+    .login-card form > div { margin-bottom: 12px !important; }
+    .login-card > p:first-of-type { margin-bottom: 1rem !important; }
+    .login-card .login-switch { margin-top: .9rem; }
+    #registerForm > div { margin-bottom: 12px !important; }
+    #sec_BULLETIN .card.flex-between select { min-width: 240px !important; }
+    @media (max-width: 600px) { .dash-clock { font-size: 2rem; } }
+    @media print { .dash-clock { display: none; } }
+  
+    /* Podium : 1er en haut au centre, 2e et 3e en bas */
+    .hon-grid { grid-template-columns: 1fr 1fr !important; gap: 12px; justify-items: stretch; }
+    .hon-grid .hon-card:first-child { grid-column: 1 / -1; width: min(100%, 440px); margin: 0 auto; padding: 14px 12px; }
+    .hon-grid .hon-card:first-child .hon-photo { width: 104px; height: 128px; }
+    .hon-medal { font-size: 2.6rem; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+    .hon-grid .hon-card:first-child .hon-medal { font-size: 3.4rem; }
+    @media print { .hon-grid { grid-template-columns: 1fr 1fr !important; } }
+  
 
-    /* ===== Correctif mobile : formulaires en une colonne, texte moins grand ===== */
-    @media screen and (max-width: 720px) {
-      html { font-size: calc(14px * var(--ui, 1.4)); }
-      .form-grid { grid-template-columns: 1fr !important; }
-      .form-grid > div[style*="grid-column"] { grid-column: auto !important; }
-      .form-grid label { display: block; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; font-size: .72rem; }
-      .form-grid input, .form-grid select, .form-grid textarea { width: 100%; box-sizing: border-box; }
-      .check-list { grid-template-columns: 1fr; }
-    }
+    /* Certificat de travail : bordure élégante */
+    #certPage { position: relative; padding: 1.2rem 2.4rem; border: 7px double #0b5d4b; outline: 2px solid #c9a227; outline-offset: -16px; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #c9a227; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #certPage .cc { position: absolute; font-style: normal; color: #c9a227; font-size: 1.5rem; line-height: 1; background: #fff; padding: 0 3px; }
+    #certPage .cc-tl { top: 6px; left: 6px; } #certPage .cc-tr { top: 6px; right: 6px; }
+    #certPage .cc-bl { bottom: 6px; left: 6px; } #certPage .cc-br { bottom: 6px; right: 6px; }
+    #certPage .bulletin-title { border: 2px double #0b5d4b !important; color: #0b5d4b; }
   </style>
 </head>
 <body class="locked">
@@ -1033,16 +1064,16 @@
     <div class="card no-print">
       <h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Messagerie</h2>
       <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">Échangez avec l'administration, la direction, la comptabilité et les enseignants. Les messages sont visibles uniquement par leur destinataire et par vous.</p>
+      <div style="display:flex; gap:8px; margin-bottom:10px;"><button type="button" class="btn btn-primary" id="chatTabAll">Tous</button><button type="button" class="btn btn-outline" id="chatTabIn">Reçus</button><button type="button" class="btn btn-outline" id="chatTabOut">Envoyés</button></div>
+      <div id="chatNotice" class="hidden" style="font-size:0.82rem; color:var(--danger); margin-bottom:8px;"></div>
+      <div id="chatList"></div>
+    </div>
+    <div class="card no-print">
       <div class="form-grid">
-        <div><label for="chatTo">Destinataire</label><select id="chatTo"></select></div>
+        <div><label for="chatTo">Destinataire</label><input id="chatFind" type="search" placeholder="Rechercher un nom ou une classe…" autocomplete="off" style="margin-bottom:6px;" /><div id="chatResults" style="display:none; max-height:220px; overflow:auto; border:1px solid var(--border); border-radius:10px; margin-bottom:6px; background:#fff;"></div><small id="chatDirInfo" style="display:block; color:var(--muted); margin-bottom:4px;"></small><select id="chatTo"></select></div>
       </div>
       <div style="margin-top:8px;"><label for="chatText">Message</label><textarea id="chatText" rows="3" maxlength="1000" style="width:100%;" placeholder="Écrivez votre message…"></textarea></div>
       <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button type="button" class="btn btn-primary" id="chatSend">Envoyer</button><small id="chatCount" style="color:var(--muted)"></small></div>
-    </div>
-    <div class="card no-print">
-      <div style="display:flex; gap:8px; margin-bottom:10px;"><button type="button" class="btn btn-primary" id="chatTabIn">Reçus</button><button type="button" class="btn btn-outline" id="chatTabOut">Envoyés</button></div>
-      <div id="chatNotice" class="hidden" style="font-size:0.82rem; color:var(--danger); margin-bottom:8px;"></div>
-      <div id="chatList"></div>
     </div>
   </section>
   <!-- MESSAGES AUX PARENTS -->
@@ -2747,7 +2778,7 @@ return r('./index');})();
 
   const ROLES = {
     ADMIN:     { label: 'Administrateur' },
-    DIRECTION: { label: 'Direction (pro)' },
+    DIRECTION: { label: 'Direction' },
     PROF:      { label: 'Enseignant' },
     ELEVE:     { label: 'Élève' },
     PARENT:    { label: "Parent d'élève" },
@@ -3096,7 +3127,7 @@ return r('./index');})();
 
   // ===== Accès, rôles et autorisations =====
   // ===== Messagerie interne =====
-  const chat = { cloud: new Map(), parts: [], unsubs: [], err: '', view: 'in', lastTab: '', viewSeen: 0 };
+  const chat = { cloud: new Map(), parts: [], unsubs: [], err: '', view: 'all', lastTab: '', viewSeen: 0, dir: [], find: '' };
   const chatAll = () => (isCloud() ? Array.from(chat.cloud.values()) : (appState.messages || [])).slice().sort((a, b) => b.ts - a.ts);
   // Classes d'un élève / parent (d'après les élèves qui lui sont rattachés) : pour recevoir les messages « cls:Classe » d'un enseignant
   const chatMyClasses = () => (!currentUser || (currentUser.role !== 'ELEVE' && currentUser.role !== 'PARENT')) ? [] : [...new Set((currentUser.eleves || []).map(id => (appState.students.find(st => String(st.id) === String(id)) || {}).classe).filter(Boolean))];
@@ -3120,35 +3151,71 @@ return r('./index');})();
     // Un enseignant peut écrire aux élèves (et parents) de ses classes ; la direction à toutes les classes
     const myCl = can('chat_all') ? appState.classes.map(c => c.nom) : (currentUser.role === 'PROF' ? [...new Set((currentUser.affect || []).map(a => a.classe))] : []);
     myCl.forEach(c => { out.push({ v: 'cle:' + c, l: 'Élèves uniquement — ' + c }); out.push({ v: 'clp:' + c, l: 'Parents uniquement — ' + c }); });
-    const people = (!isCloud() || currentUser.role === 'ADMIN') ? appState.users.filter(u => u.statut === 'actif' && u.id !== currentUser.id).map(u => ({ v: u.id, l: u.nom + ' (' + ROLES[u.role].label + ')' })) : [];
+    // Destinataires individuels : annuaire (en ligne) ou comptes locaux
+    const STAFF = ['ADMIN', 'DIRECTION', 'COMPTABLE', 'PROF'], me = currentUser;
+    const myC = me.role === 'PROF' ? chatMyClasses() : (me.role === 'ELEVE' ? chatMyClasses() : []);
+    const src = (isCloud() && me.role !== 'ADMIN') ? (chat.dir || []).map(x => ({ id: x.id, nom: x.n, role: x.r, cl: x.c || [] })) : appState.users.filter(u => u.statut === 'actif').map(u => ({ id: u.id, nom: u.nom, role: u.role, cl: [...new Set([].concat((u.affect || []).map(a => a.classe), (u.eleves || []).map(i => { const st = appState.students.find(z => z.id === i); return st ? st.classe : null; }).filter(Boolean)))] }));
+    const ok = t => {
+      if (t.id === me.id) return false;
+      if (can('chat_all')) return true;
+      if (STAFF.includes(t.role)) return true;
+      if (me.role === 'PROF') return (t.cl || []).some(c => myC.includes(c));
+      if (me.role === 'ELEVE') return t.role === 'ELEVE' && (t.cl || []).some(c => myC.includes(c));
+      return false;
+    };
+    const rk = { ADMIN: 0, DIRECTION: 1, COMPTABLE: 2, PROF: 3, ELEVE: 4, PARENT: 5 };
+    const fq = (chat.find || '').toLowerCase().trim();
+    const people = src.filter(ok).sort((a, b) => (rk[a.role] - rk[b.role]) || String(a.nom).localeCompare(String(b.nom))).map(t => ({ p: true, v: t.id, l: t.nom + ' (' + ROLES[t.role].label + ((t.role === 'ELEVE' || t.role === 'PARENT') && t.cl && t.cl.length ? ' — ' + t.cl.join(', ') : '') + ')' })).filter(o => !fq || o.l.toLowerCase().includes(fq));
     if (extra && !people.some(x => x.v === extra.v)) people.unshift(extra);
     return out.concat(people);
   }
   function renderChat(replyTo) {
     const sel = document.getElementById('chatTo');
-    if (replyTo || !sel.options.length) {
+    if (replyTo || !sel.options.length || chat.rebuild) {
+      chat.rebuild = false;
       const prev = sel.value;
       sel.innerHTML = chatRecipients(replyTo).map(o => `<option value="${esc(o.v)}">${esc(o.l)}</option>`).join('');
       if (replyTo) sel.value = replyTo.v; else if (prev) sel.value = prev;
+      const rs = document.getElementById('chatResults'), fq2 = (chat.find || '').trim();
+      if (rs) {
+        const hits = fq2 ? chatRecipients(replyTo).filter(o => o.p) : [];
+        rs.style.display = fq2 ? 'block' : 'none';
+        rs.innerHTML = fq2 ? (hits.length ? hits.slice(0, 40).map(o => `<button type="button" class="btn btn-outline" data-pick="${esc(o.v)}" style="display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--border); border-radius:0;">${esc(o.l)}</button>`).join('') : '<div style="padding:10px; color:var(--muted);">Aucun résultat. Vérifiez l\'orthographe, ou « Annuaire vide » ci-dessous.</div>') : '';
+        if (hits.length && !hits.some(o => o.v === sel.value)) sel.value = hits[0].v;
+      }
     }
+    { const di = document.getElementById('chatDirInfo'); if (di) {
+      if (!isCloud()) di.textContent = '';
+      else if (chat.dirErr) di.textContent = /permission|insufficient/i.test(chat.dirErr) ? "Annuaire indisponible : publiez la règle Firestore « annuaire »." : 'Annuaire : erreur (' + chat.dirErr + ')';
+      else di.textContent = currentUser.role === 'ADMIN' ? '' : (chat.dir.length ? chat.dir.length + ' personne(s) dans l\'annuaire' : "Annuaire vide : l'administrateur doit se connecter une fois pour le publier.");
+    } }
+    if (isCloud() && currentUser.role === 'ADMIN' && chat.lastTab !== 'CHAT') { try { pushAnnuaire(); } catch (e) {} }
     if (chat.lastTab !== 'CHAT') chat.viewSeen = chatSeen();
-    const inbox = chat.view === 'in';
-    document.getElementById('chatTabIn').className = 'btn ' + (inbox ? 'btn-primary' : 'btn-outline');
-    document.getElementById('chatTabOut').className = 'btn ' + (inbox ? 'btn-outline' : 'btn-primary');
+    const inbox = chat.view === 'in', allv = chat.view === 'all';
+    document.getElementById('chatTabAll').className = 'btn ' + (chat.view === 'all' ? 'btn-primary' : 'btn-outline');
+    document.getElementById('chatTabIn').className = 'btn ' + (chat.view === 'in' ? 'btn-primary' : 'btn-outline');
+    document.getElementById('chatTabOut').className = 'btn ' + (chat.view === 'out' ? 'btn-primary' : 'btn-outline');
     const n = document.getElementById('chatNotice');
     n.classList.toggle('hidden', !chat.err);
     if (chat.err) n.textContent = /permission|insufficient/i.test(chat.err) ? "Messagerie indisponible : l'administrateur doit mettre à jour les règles Firestore (collection « messages »)." : 'Erreur : ' + chat.err;
-    const list = chatAll().filter(m => inbox ? chatIsIn(m) : m.from === currentUser.id);
+    const mine = m => m.from === currentUser.id;
+    const list = chatAll().filter(m => allv ? (mine(m) || chatIsIn(m)) : (inbox ? chatIsIn(m) : mine(m))).sort((x, y) => x.ts - y.ts);
+    let lastDay = '';
     document.getElementById('chatList').innerHTML = list.length ? list.map(m => {
-      const fresh = inbox && m.ts > chat.viewSeen;
-      const who = inbox ? `De : <strong>${esc(m.fromNom)}</strong> <small style="color:var(--muted)">(${esc((ROLES[m.fromRole] || {}).label || '')})</small>` : `À : <strong>${esc(m.toNom || m.to)}</strong>`;
-      const d = new Date(m.ts).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-      return `<div style="border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:8px; ${fresh ? 'background:#ecfdf5; border-color:#34d399;' : ''}">
-        <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:0.85rem;"><span>${who}${fresh ? ' <span class="badge badge-ok">Nouveau</span>' : ''}</span><small style="color:var(--muted)">${d}</small></div>
+      const sent = mine(m), recv = !sent && chatIsIn(m);
+      const fresh = recv && m.ts > chat.viewSeen;
+      const dt = new Date(m.ts);
+      const day = dt.toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+      const hh = dt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      const sep = day !== lastDay ? `<div style="text-align:center; margin:10px 0 6px;"><span style="background:#e2e8f0; color:#334155; border-radius:999px; padding:2px 12px; font-size:0.78rem; font-weight:600;">${day}</span></div>` : ''; lastDay = day;
+      const who = sent ? `À : <strong>${esc(m.toNom || m.to)}</strong>` : `De : <strong>${esc(m.fromNom)}</strong> <small style="color:var(--muted)">(${esc((ROLES[m.fromRole] || {}).label || '')})</small>`;
+      return sep + `<div style="display:flex; justify-content:${sent ? 'flex-end' : 'flex-start'}; margin-bottom:8px;"><div style="max-width:88%; min-width:55%; border:1px solid ${fresh ? '#34d399' : (sent ? '#86efac' : 'var(--border)')}; border-radius:14px; padding:8px 12px; background:${fresh ? '#ecfdf5' : (sent ? '#dcfce7' : '#fff')};">
+        <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:0.85rem;"><span>${who}${fresh ? ' <span class="badge badge-ok">Nouveau</span>' : ''}</span><strong style="color:#0b5d4b;" title="${sent ? 'Envoyé' : 'Reçu'} le ${dt.toLocaleString('fr-FR')}">${sent ? 'Envoyé' : 'Reçu'} à ${hh}</strong></div>
         <div style="white-space:pre-wrap; margin:6px 0; word-break:break-word;">${esc(m.text)}</div>
-        <div style="display:flex; gap:6px;">${inbox ? `<button type="button" class="btn btn-outline" data-chat="reply" data-id="${esc(m.id)}" style="padding:3px 10px; font-size:0.75rem;">Répondre</button>` : ''}${(m.from === currentUser.id || currentUser.role === 'ADMIN') ? `<button type="button" class="btn btn-danger" data-chat="del" data-id="${esc(m.id)}" style="padding:3px 10px; font-size:0.75rem;">Supprimer</button>` : ''}</div>
-      </div>`;
-    }).join('') : `<p style="color:var(--muted); font-size:0.88rem;">${inbox ? 'Aucun message reçu.' : 'Aucun message envoyé.'}</p>`;
+        <div style="display:flex; gap:6px;">${recv ? `<button type="button" class="btn btn-outline" data-chat="reply" data-id="${esc(m.id)}" style="padding:3px 10px; font-size:0.75rem;">Répondre</button>` : ''}${(sent || currentUser.role === 'ADMIN') ? `<button type="button" class="btn btn-danger" data-chat="del" data-id="${esc(m.id)}" style="padding:3px 10px; font-size:0.75rem;">Supprimer</button>` : ''}</div>
+      </div></div>`;
+    }).join('') : `<p style="color:var(--muted); font-size:0.88rem;">${allv ? 'Aucun message.' : (inbox ? 'Aucun message reçu.' : 'Aucun message envoyé.')}</p>`;
+    { const cl = document.getElementById('chatList'); cl.style.maxHeight = '60vh'; cl.style.overflowY = 'auto'; cl.scrollTop = cl.scrollHeight; }
     const all = chatAll().filter(chatIsIn);
     if (all.length) try { localStorage.setItem(chatSeenKey(), String(Math.max(...all.map(m => m.ts)))); } catch (e) {}
     refreshTabLabels();
@@ -3168,19 +3235,21 @@ return r('./index');})();
     if (!currentUser) return;
     if (currentTab === 'CHAT') renderChat(); else refreshTabLabels();
   }
-  function chatDetach() { chat.unsubs.forEach(u => { try { u(); } catch (e) {} }); chat.unsubs = []; chat.parts = []; chat.cloud = new Map(); chat.err = ''; }
+  function chatDetach() { chat.find = ''; chat.rebuild = true; const cf = document.getElementById('chatFind'); if (cf) cf.value = ''; chat.unsubs.forEach(u => { try { u(); } catch (e) {} }); chat.unsubs = []; chat.parts = []; chat.cloud = new Map(); chat.err = ''; }
   function chatAttach() {
     chatDetach();
     const col = fcol('messages'), u = currentUser;
     const mc = chatMyClasses(); chat.clsKey = mc.join('|');
     const qs = [col.where('to', '==', 'all'), col.where('to', '==', u.role), col.where('to', '==', u.id), col.where('from', '==', u.id)].concat(mc.map(c => col.where('to', '==', 'cls:' + c))).concat(mc.map(c => col.where('to', '==', (u.role === 'PARENT' ? 'clp:' : 'cle:') + c)));
     chat.parts = qs.map(() => new Map());
-    chat.unsubs = qs.map((q, i) => q.onSnapshot(snap => {
+    // Annuaire des destinataires (publié par l'administrateur)
+    chat.unsubs.push(fcol('annuaire').onSnapshot(snap => { chat.dir = []; chat.dirErr = ''; snap.forEach(d => chat.dir.push({ id: d.id, ...d.data() })); if (currentTab === 'CHAT') renderChat(); }, err => { chat.dir = []; chat.dirErr = (err && err.message) || 'erreur'; if (currentTab === 'CHAT') renderChat(); }));
+    chat.unsubs = chat.unsubs.concat(qs.map((q, i) => q.onSnapshot(snap => {
       const mp = new Map(); snap.forEach(d => mp.set(d.id, { id: d.id, ...d.data() }));
       chat.parts[i] = mp; chat.err = '';
       chat.cloud = new Map(); chat.parts.forEach(p => p.forEach((v, k) => chat.cloud.set(k, v)));
       chatChanged();
-    }, err => { chat.err = (err && err.message) || 'erreur'; chatChanged(); }));
+    }, err => { chat.err = (err && err.message) || 'erreur'; chatChanged(); })));
   }
   async function chatSend() {
     const sel = document.getElementById('chatTo'), ta = document.getElementById('chatText');
@@ -3192,11 +3261,19 @@ return r('./index');})();
         await fcol('messages').add(m);
       } else { m.id = 'm_' + Date.now() + '_' + Math.floor(Math.random() * 1000); appState.messages.push(m); saveState(false); }
       ta.value = ''; document.getElementById('chatCount').textContent = '';
-      chat.view = 'out'; renderChat();
+      chat.view = chat.view === 'in' ? 'all' : chat.view; renderChat();
     } catch (err) { showAlert('Envoi impossible : ' + ((err && err.message) || '')); }
   }
   document.getElementById('chatSend').addEventListener('click', chatSend);
+  document.getElementById('chatResults').addEventListener('click', e => {
+    const b = e.target.closest('[data-pick]'); if (!b) return;
+    const o = chatRecipients().find(x => x.v === b.dataset.pick); if (!o) return;
+    chat.find = ''; document.getElementById('chatFind').value = ''; chat.rebuild = true; renderChat();
+    const sel = document.getElementById('chatTo'); sel.value = o.v; document.getElementById('chatText').focus();
+  });
+  document.getElementById('chatFind').addEventListener('input', e => { chat.find = e.target.value; chat.rebuild = true; renderChat(); });
   document.getElementById('chatText').addEventListener('input', e => { document.getElementById('chatCount').textContent = e.target.value.length + ' / 1000'; });
+  document.getElementById('chatTabAll').addEventListener('click', () => { chat.view = 'all'; renderChat(); });
   document.getElementById('chatTabIn').addEventListener('click', () => { chat.view = 'in'; renderChat(); });
   document.getElementById('chatTabOut').addEventListener('click', () => { chat.view = 'out'; renderChat(); });
   document.getElementById('chatList').addEventListener('click', async (e) => {
@@ -3741,6 +3818,7 @@ return r('./index');})();
   }
 
   function logout() {
+    chat.find = ''; chat.rebuild = true; { const cf = document.getElementById('chatFind'); if (cf) cf.value = ''; }
     if (typeof cloudSignOut === 'function') cloudSignOut();
     currentUser = null;
     chat.lastTab = ''; document.getElementById('chatTo').innerHTML = '';
@@ -3822,10 +3900,13 @@ return r('./index');})();
   }
   // Secondaire : 3 notes mensuelles par semestre (S1 : octobre-décembre ; janvier sauté ; S2 : février-avril)
   const SEM_MOIS = { S1: [0, 1, 2], S2: [4, 5, 6] };
+  // Classes sans notes de cours (composition seule) : 10ème A et les classes de Terminale
+  const noCoursClass = c => /^10(è|e)me\s*A$/i.test(String(c || '').trim()) || /termin/i.test(String(c || ''));
   const monthVal = v => (v === undefined || v === null || v === '' || isNaN(parseFloat(v))) ? null : parseFloat(v);
   const cmFor = (sub, pid) => { const c = (sub && sub.cm && sub.cm[pid]) || []; return [0, 1, 2].map(i => (c[i] === undefined || c[i] === '' || isNaN(parseFloat(c[i]))) ? 1 : parseFloat(c[i])); };
-  function calcNote(n, cycle, cm) {
+  function calcNote(n, cycle, cm, noC) {
     if (cycle === 'PRIMAIRE') return { moy: parseFloat(n.n10) || 0 };
+    if (noC) { const compo = parseFloat(n.compo) || 0; return { cours: 0, compo, moy: compo, mv: [null, null, null], noC: true }; }
     const mv = ['m1', 'm2', 'm3'].map(k => monthVal(n[k]));
     let cours;
     if (mv.some(v => v !== null)) {
@@ -3843,11 +3924,11 @@ return r('./index');})();
     const pid = pidArg || appState.periode;
     if (pid === 'AN') {
       const sb = (appState.subjects[student.classe] || []).find(x => x.id === subId);
-      const list = (PERIODS[cycle] || []).map(p => ({ n: rawNote(student, p.id, subId), p })).filter(x => x.n).map(x => calcNote(x.n, cycle, cmFor(sb, x.p.id)));
+      const list = (PERIODS[cycle] || []).map(p => ({ n: rawNote(student, p.id, subId), p })).filter(x => x.n).map(x => calcNote(x.n, cycle, cmFor(sb, x.p.id), noCoursClass(student.classe)));
       const avg = k => list.length ? list.reduce((a, x) => a + x[k], 0) / list.length : 0;
-      return cycle === 'PRIMAIRE' ? { moy: avg('moy') } : { cours: avg('cours'), compo: avg('compo'), moy: avg('moy') };
+      return cycle === 'PRIMAIRE' ? { moy: avg('moy') } : { cours: avg('cours'), compo: avg('compo'), moy: avg('moy'), noC: noCoursClass(student.classe) };
     }
-    return calcNote(rawNote(student, pid, subId) || {}, cycle, cmFor((appState.subjects[student.classe] || []).find(x => x.id === subId), pid));
+    return calcNote(rawNote(student, pid, subId) || {}, cycle, cmFor((appState.subjects[student.classe] || []).find(x => x.id === subId), pid), noCoursClass(student.classe));
   }
 
   function computeStudentBulletin(student, cycleArg, pidArg) {
@@ -3904,6 +3985,7 @@ return r('./index');})();
     document.getElementById('currentMatiereTitle').textContent = `${sub.nom} (Coefficient ${sub.coef}) — ${periodLabel()}`;
     document.getElementById('formulaHint').textContent = (editable ? '' : 'Lecture seule — ') + (cycle === 'PRIMAIRE'
       ? 'Règle Primaire : Note sur 10 × Coefficient'
+      : noCoursClass(appState.classe) ? 'Cette classe n\'a pas de notes de cours : Moyenne matière = Compo ; puis Compo × Coefficient'
       : 'Règle Collège/Lycée : Cours = Σ(note du mois × coef du mois) / Σ coef des 3 mois ; puis ((Cours + 2 × Compo) / 3) × Coefficient');
 
     const head = document.getElementById('notesHead');
@@ -3914,7 +3996,8 @@ return r('./index');})();
       head.innerHTML = `<tr><th>Matricule</th><th>Élève</th><th class="text-center">Note (/10)</th><th class="text-center">Coef</th><th class="text-right highlight-amber">Points Pondérés</th></tr>`;
     } else {
       const mi = SEM_MOIS[appState.periode] || SEM_MOIS.S1, cmv = cmFor(sub, appState.periode), coefEd = editable && !(currentUser && currentUser.role === 'PROF');
-      head.innerHTML = `<tr><th rowspan="2">Matricule</th><th rowspan="2">Élève</th>${mi.map(i => `<th class="text-center">${MOIS[i]} (/20)</th>`).join('')}<th class="text-center" rowspan="2">Moy. de cours</th><th class="text-center" rowspan="2">Compo (/20)</th><th class="text-center highlight-green" rowspan="2">Moy. Matière (/20)</th><th class="text-center" rowspan="2">Coef</th><th class="text-right highlight-amber" rowspan="2">Points Pondérés</th></tr><tr>${mi.map((i, k) => `<th class="text-center" style="font-weight:600;font-size:0.72rem;">Coef du mois ${coefEd ? `<input type="number" min="0" step="0.5" data-mcoef="${k}" value="${cmv[k]}" style="width:54px;text-align:center;" />` : cmv[k]}</th>`).join('')}</tr>`;
+      if (noCoursClass(appState.classe)) head.innerHTML = `<tr><th>Matricule</th><th>Élève</th><th class="text-center">Compo (/20)</th><th class="text-center highlight-green">Moy. Matière</th><th class="text-center">Coef</th><th class="text-right highlight-amber">Points Pondérés</th></tr>`;
+      else head.innerHTML = `<tr><th rowspan="2">Matricule</th><th rowspan="2">Élève</th>${mi.map(i => `<th class="text-center">${MOIS[i]} (/20)</th>`).join('')}<th class="text-center" rowspan="2">Moy. de cours</th><th class="text-center" rowspan="2">Compo (/20)</th><th class="text-center highlight-green" rowspan="2">Moy. Matière (/20)</th><th class="text-center" rowspan="2">Coef</th><th class="text-right highlight-amber" rowspan="2">Points Pondérés</th></tr><tr>${mi.map((i, k) => `<th class="text-center" style="font-weight:600;font-size:0.72rem;">Coef du mois ${coefEd ? `<input type="number" min="0" step="0.5" data-mcoef="${k}" value="${cmv[k]}" style="width:54px;text-align:center;" />` : cmv[k]}</th>`).join('')}</tr>`;
     }
 
     body.innerHTML = classStudents().map(st => {
@@ -3925,6 +4008,15 @@ return r('./index');})();
           <td><code>${st.matricule}</code></td>
           <td><strong>${st.nom}</strong></td>
           <td class="text-center"><input class="note-input" type="number" ${editable ? '' : 'disabled'} step="0.001" data-sid="${st.id}" data-sub="${sub.id}" data-field="n10" value="${res.moy}" /></td>
+          <td class="text-center">× ${sub.coef}</td>
+          <td class="text-right highlight-amber">${pts.toFixed(3)}</td>
+        </tr>`;
+      } else if (res.noC) {
+        return `<tr>
+          <td><code>${st.matricule}</code></td>
+          <td><strong>${st.nom}</strong></td>
+          <td class="text-center"><input class="note-input" type="number" ${editable ? '' : 'disabled'} step="0.001" data-sid="${st.id}" data-sub="${sub.id}" data-field="compo" value="${res.compo}" /></td>
+          <td class="text-center highlight-green">${res.moy.toFixed(3)}</td>
           <td class="text-center">× ${sub.coef}</td>
           <td class="text-right highlight-amber">${pts.toFixed(3)}</td>
         </tr>`;
@@ -4069,7 +4161,7 @@ return r('./index');})();
       bHead.innerHTML = `<tr><th>Matières</th><th class="text-center">Cours (/20)</th><th class="text-center">Compo (/20)</th><th class="text-center">Moyenne (/20)</th><th class="text-center">Coef</th><th class="text-center">Moy. Pondérée</th><th>Appréciation</th></tr>`;
       bBody.innerHTML = bul.rows.map(r => `<tr>
         <td><strong>${r.nom}</strong></td>
-        <td class="text-center">${r.cours.toFixed(3)}</td>
+        <td class="text-center">${r.noC ? '—' : r.cours.toFixed(3)}</td>
         <td class="text-center">${r.compo.toFixed(3)}</td>
         <td class="text-center"><strong>${r.moy.toFixed(3)}</strong></td>
         <td class="text-center">${r.coef}</td>
@@ -4588,7 +4680,7 @@ return r('./index');})();
     renderTiles(); renderTopLevels();
     document.getElementById('dashSub').textContent = `${appState.classe} • ${periodLabel()} • Barème sur ${bareme}`;
     { const h = new Date().getHours(), hi = h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
-      { const _lg = (appState.direction || {}).logo; document.getElementById('dashHero').innerHTML = `<div style="display:flex;align-items:center;">${_lg ? `<img class="dash-logo" src="${_lg}" alt="" />` : ''}<div><h2>${hi}, ${esc((currentUser && currentUser.nom) || '')}</h2><p>${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p><span class="dash-chip">Classe ${esc(appState.classe)}</span><span class="dash-chip">${esc(periodLabel())}</span><span class="dash-chip">Barème /${bareme}</span></div></div><div style="font-weight:800; letter-spacing:.05em; opacity:.95;">${esc(schoolName())}</div>`; } }
+      { const _lg = (appState.direction || {}).logo; document.getElementById('dashHero').innerHTML = `<div style="display:flex;align-items:center;">${_lg ? `<img class="dash-logo" src="${_lg}" alt="" />` : ''}<div><h2>${hi}, ${esc((currentUser && currentUser.nom) || '')}</h2><p>${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p><span class="dash-chip">Classe ${esc(appState.classe)}</span><span class="dash-chip">${esc(periodLabel())}</span><span class="dash-chip">Barème /${bareme}</span></div></div><div style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;"><div style="font-weight:800; letter-spacing:.05em; opacity:.95;">${esc(schoolName())}</div><div class="dash-clock" id="dashClock">${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</div></div>`; } }
     document.getElementById('dashFinBlock').classList.toggle('hidden', !showFin);
 
     { const all = (can('config') || can('users') || can('fin_view') || can('bulletin_all')) ? appState.students : visibleStudents();
@@ -5134,19 +5226,29 @@ return r('./index');})();
   let certId = null;
   function certBody(e) {
     const d = appState.direction || {}, school = schoolName();
-    const fem = /^(mme|mlle)/i.test(e.civilite || '');
+    const fem = /^(mme|mlle)/i.test(e.civilite || '') || (!e.civilite && /^(mme|mlle|madame)/i.test(e.nom || ''));
     const civ = e.civilite || 'M.', il = fem ? 'elle' : 'il', ee = fem ? 'e' : '';
     const naiss = e.naissance ? `, né${ee} le <strong>${esc(fmtDate(e.naissance))}</strong>${e.lieuNaissance ? ' à <strong>' + esc(e.lieuNaissance) + '</strong>' : ''},` : '';
     const periode = e.dateEmbauche ? (e.dateFin ? `du <strong>${esc(fmtDate(e.dateEmbauche))}</strong> au <strong>${esc(fmtDate(e.dateFin))}</strong>` : `depuis le <strong>${esc(fmtDate(e.dateEmbauche))}</strong> à ce jour`) : '………………';
     const fonction = esc(e.fonction || '………………') + (e.matiere ? ' (' + esc(e.matiere) + ')' : '');
     const ville = d.ville || 'Conakry';
     if (!e.certNo) { appState.certSeq = (appState.certSeq || 0) + 1; e.certNo = 'CT/' + new Date().getFullYear() + '/' + String(appState.certSeq).padStart(4, '0'); saveState(false); }
+    const prof = /enseignant|professeur|instituteur|institutrice|maître|maitre/i.test(e.fonction || '');
+    const nomSeul = esc(String(e.nom || '').replace(/^(M\.|Mme|Mlle|Monsieur|Madame)\s+/i, ''));
+    const civLong = fem ? 'Madame' : 'Monsieur';
+    const niveau = esc(e.niveau || 'secondaire');
+    const primaire = /primaire|maternelle|pr[ée]scolaire/i.test(e.niveau || '') || /maître|maitre|institut/i.test(e.fonction || '');
+    const titre = primaire ? (fem ? 'Maîtresse' : 'Maître') : (fem ? 'Professeure' : 'Professeur');
+    const qualite = prof ? `${titre}${e.matiere ? ' de <strong>' + esc(e.matiere) + '</strong>' : ''} au niveau <strong>${niveau}</strong>` : `<strong>${fonction}</strong>`;
+    const P = 'line-height:1.6; text-align:justify; font-size:0.98rem; margin-bottom:0.55rem;';
     return `<p style="text-align:right; font-size:0.85rem;">N° ${esc(e.certNo)}</p>
-      <div class="bulletin-title" style="margin:1.2rem auto 1.6rem; padding:8px 18px; display:table; font-size:1.3rem; letter-spacing:.08em;">CERTIFICAT DE TRAVAIL</div>
-      <p style="line-height:2; text-align:justify; font-size:1rem; margin-bottom:0.8rem;">Je soussigné, <strong>${esc(d.general || '………………')}</strong>, Directeur Général du <strong>${esc(school)}</strong>, certifie par la présente que <strong>${esc(civ)} ${esc(String(e.nom || '').replace(/^(M\.|Mme|Mlle|Monsieur|Madame)\s+/i, ''))}</strong>${naiss} a été employ${fem ? 'ée' : 'é'} au sein de notre établissement en qualité de <strong>${fonction}</strong>, ${periode}.</p>
-      ${e.dateFin ? `<p style="line-height:2; text-align:justify; font-size:1rem; margin-bottom:0.8rem;">À la fin de ${fem ? 'sa' : 'son'} contrat, ${il} nous quitte libre de tout engagement.</p>` : ''}
-      <p style="line-height:2; text-align:justify; font-size:1rem;">Le présent certificat lui est délivré pour servir et valoir ce que de droit.</p>
-      <p style="margin-top:1.6rem; text-align:right; font-size:0.95rem;">Fait à ${esc(ville)}, le ${new Date().toLocaleDateString('fr-FR')}</p>
+      <div class="bulletin-title" style="margin:0.6rem auto 1rem; padding:6px 18px; display:table; font-size:1.3rem; letter-spacing:.08em;">CERTIFICAT DE TRAVAIL</div>
+      <p style="${P}">Je soussigné(e), <strong>${esc(d.general || '………………')}</strong>, Directeur Général du <strong>${esc(school)}</strong>, certifie par la présente que :</p>
+      <p style="${P}"><strong>${civLong} ${nomSeul}</strong>${naiss} a exercé au sein de notre établissement en qualité de ${qualite}, ${periode}.</p>
+      <p style="${P}">Durant cette période, ${il} a assuré avec sérieux et professionnalisme les activités ${prof ? 'pédagogiques ' : ''}liées à ${fem ? 'sa' : 'sa'} fonction, notamment ${prof ? "la préparation et la dispense des cours, le suivi pédagogique des élèves, l'évaluation des apprentissages ainsi que la participation aux différentes activités éducatives et administratives de l'établissement" : "l'accomplissement des tâches qui lui étaient confiées ainsi que la participation aux différentes activités éducatives et administratives de l'établissement"}.</p>
+      <p style="${P}">Au cours de ${fem ? 'son' : 'son'} service, ${il} a fait preuve de compétence, de ponctualité, de discipline, de responsabilité et d'un engagement appréciable dans l'accomplissement de ses missions ${prof ? 'éducatives' : 'professionnelles'}.</p>
+      <p style="${P}">Le présent certificat ${fem ? 'lui' : 'lui'} est délivré pour servir et valoir ce que de droit.</p>
+      <p style="margin-top:0.8rem; text-align:right; font-size:0.95rem;">Fait à ${esc(ville)}, le ${new Date().toLocaleDateString('fr-FR')}</p>
       <div style="text-align:center; margin:1rem 0 0 55%; font-size:0.95rem;"><strong>Le Directeur Général</strong><div class="sigbox big">${sigImg('general', d.general)}</div><span style="font-weight:700;">${esc(d.general || '')}</span></div>`;
   }
   function renderCert() {
@@ -5159,12 +5261,12 @@ return r('./index');})();
         <h2 style="font-size:1.05rem; margin-bottom:0.5rem;">Certificat de travail — ${esc(e.nom)}</h2>
         <div class="form-grid">
           <div><label>Civilité</label><select data-cfield="civilite">${['M.', 'Mme', 'Mlle'].map(c => `<option ${((e.civilite || 'M.') === c) ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
-          ${f('Date de naissance', 'naissance', 'date')}${f('Lieu de naissance', 'lieuNaissance')}
+          ${f('Date de naissance', 'naissance', 'date')}${f('Lieu de naissance', 'lieuNaissance')}${f('Niveau enseigné (ex. secondaire, primaire)', 'niveau', 'text', 'secondaire')}
           ${f("Date d'embauche", 'dateEmbauche', 'date')}${f('Date de fin (vide = toujours en poste)', 'dateFin', 'date')}
         </div>
         <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="btn btn-primary" id="btnPrintCert">Imprimer le certificat</button><button type="button" class="btn btn-outline" id="btnCloseCert">Fermer</button></div>
       </div>
-      <div id="certPage">${docHeaderHtml('')}<div id="certText">${certBody(e)}</div></div>`;
+      <div id="certPage"><i class="cc cc-tl">❖</i><i class="cc cc-tr">❖</i><i class="cc cc-bl">❖</i><i class="cc cc-br">❖</i>${docHeaderHtml('')}<div id="certText">${certBody(e)}</div></div>`;
   }
   function renderPaieSlip() {
     const box = document.getElementById('paieSlip');
@@ -5246,7 +5348,7 @@ return r('./index');})();
   function printPaie(cls) {
     document.body.classList.add(cls);
     let pst = null;
-    if (cls === 'print-recouv' || cls === 'print-resB' || cls === 'print-dipl') { pst = document.createElement('style'); pst.textContent = '@page { size: A4 landscape; margin: 8mm; }'; document.head.appendChild(pst); }
+    if (cls === 'print-recouv' || cls === 'print-resB' || cls === 'print-dipl' || cls === 'print-cert') { pst = document.createElement('style'); pst.textContent = '@page { size: A4 landscape; margin: 8mm; }'; document.head.appendChild(pst); }
     const done = () => { document.body.classList.remove(cls); if (pst) pst.remove(); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
     window.print();
@@ -5776,11 +5878,30 @@ return r('./index');})();
     return n >= 7 ? 'Collège' : 'Secondaire';
   }
   // ===== Tableau d'honneur =====
-  function honneurAuto(m20) {
-    if (m20 >= 16) return 'Excellents résultats. Félicitations : continuez ainsi !';
-    if (m20 >= 14) return 'Très bon travail. Félicitations, poursuivez vos efforts.';
-    if (m20 >= 12) return 'Bon travail. Encouragements : visez encore plus haut.';
-    return 'Résultats encourageants. Plus de régularité donnera de meilleurs résultats.';
+  // Appréciations selon la moyenne (sur 20) ; 19 et plus = la plus élogieuse, 10 et moins = la plus sobre
+  const HON_MSG = [
+    "Félicitations pour cette brillante performance ! Ton sérieux, ta discipline et tes efforts t'ont conduit au sommet. Continue ainsi, car l'excellence est le fruit de la persévérance.",
+    "Bravo pour ce magnifique résultat ! Ton travail et ta détermination sont une source d'inspiration. Continue à croire en tes capacités, le meilleur reste à venir.",
+    "Toutes mes félicitations pour cette belle réussite ! Ton courage et tes efforts méritent d'être récompensés. Continue à avancer avec confiance et ambition.",
+    "L'excellence est le fruit du travail et de la persévérance. Félicitations pour cette brillante réussite !",
+    "Ton effort d'aujourd'hui construit les succès de demain. Bravo pour ce beau parcours !",
+    "Chaque pas vers le savoir est une victoire. Continue à travailler avec courage et ambition !",
+    "Le savoir est une richesse que le travail permet d'acquérir. Continue à cultiver cette belle ambition !",
+    "Ta persévérance est une force. Ne cesse jamais de croire en tes capacités et de progresser !",
+    "Les grandes réussites commencent par de petits efforts quotidiens. Courage et félicitations !",
+    "Ce classement est une étape, non une limite. Continue à travailler et tu iras encore plus loin !"
+  ];
+  // index de départ : 19+ → 0, 18 → 1, … 11 → 8, 10 et moins → 9
+  const honIdx = m20 => Math.min(9, Math.max(0, 19 - Math.floor(m20 + 1e-9)));
+  // Attribue à chaque élève du podium une appréciation différente des autres
+  function honneurAssign(top) {
+    const used = new Set();
+    top.forEach(d => {
+      let i = honIdx(d.n20);
+      while (used.has(i) && i < 9) i++;
+      while (used.has(i) && i > 0) i--;
+      used.add(i); d.msg = HON_MSG[i];
+    });
   }
   function renderHonneur() {
     const per = appState.periode;
@@ -5789,16 +5910,16 @@ return r('./index');})();
       const cyc = classCycle(st.classe) || appState.cycle, b = computeStudentBulletin(st, cyc);
       if (b.totalCoef > 0 && b.moyGen > 0) { const bar = cyc === 'PRIMAIRE' ? 10 : 20; (groups[levelOf(st.classe)] = groups[levelOf(st.classe)] || []).push({ st, m: b.moyGen, bar, n20: b.moyGen * 20 / bar, cyc }); }
     });
-    document.getElementById('honSub').textContent = periodLabel() + ' • les 5 meilleurs élèves de chaque niveau • cliquez sur un commentaire pour le modifier';
+    document.getElementById('honSub').textContent = periodLabel() + ' • les 3 meilleurs élèves de chaque niveau • cliquez sur un commentaire pour le modifier';
     const full = st => [st.prenom, st.nomFamille].filter(Boolean).join(' ') || st.nom;
     const order = ['Préscolaire', 'Primaire', 'Collège', 'Lycée', 'Secondaire'].filter(l => groups[l]);
     const coms = appState.honneurCom || {};
     const html = order.map(l => {
-      const top = groups[l].sort((a, b) => b.n20 - a.n20).slice(0, 5);
+      const top = groups[l].sort((a, b) => b.n20 - a.n20).slice(0, 3); honneurAssign(top);
       return `<div class="bulletin-title" style="text-transform:uppercase; padding:4px; margin:0.6rem 0;">Tableau d'honneur — ${l}</div><div class="hon-grid">${top.map((d, i) => {
-        const ph = photoOf(d.st), k = d.st.id + '|' + per, auto = honneurAuto(d.n20);
+        const ph = photoOf(d.st), k = d.st.id + '|' + per, auto = d.msg;
         const ini = (full(d.st).trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('') || '?').toUpperCase();
-        return `<div class="hon-card ${i === 0 ? 'first' : ''}"><div style="font-size:1.4rem;">${['🥇', '🥈', '🥉', '4ème', '5ème'][i]}</div>${ph ? `<img class="hon-photo" src="${ph}" alt="" />` : `<div class="hon-photo hon-ph">${esc(ini)}</div>`}<strong style="font-size:0.85rem;">${esc(full(d.st))}</strong><div style="font-size:0.75rem; color:var(--muted);">${esc(d.st.classe)}</div><div style="margin-top:4px;"><span class="badge badge-ok">${fmt(d.m)} / ${d.bar}</span></div><div style="font-size:0.74rem; font-weight:700;">${getMention(d.m, d.cyc)}</div><div class="hon-com" contenteditable="true" data-k="${esc(k)}" data-auto="${esc(auto)}">${esc(coms[k] || auto)}</div></div>`;
+        return `<div class="hon-card ${i === 0 ? 'first' : ''}"><div class="hon-medal">${['🥇', '🥈', '🥉'][i]}</div>${ph ? `<img class="hon-photo" src="${ph}" alt="" />` : `<div class="hon-photo hon-ph">${esc(ini)}</div>`}<strong style="font-size:0.85rem;">${esc(full(d.st))}</strong><div style="font-size:0.75rem; color:var(--muted);">${esc(d.st.classe)}</div><div style="margin-top:4px;"><span class="badge badge-ok">${fmt(d.m)} / ${d.bar}</span></div><div style="font-size:0.74rem; font-weight:700;">${getMention(d.m, d.cyc)}</div><div class="hon-com" contenteditable="true" data-k="${esc(k)}" data-auto="${esc(auto)}">${esc(coms[k] || auto)}</div></div>`;
       }).join('')}</div>`;
     }).join('');
     document.getElementById('honArea').innerHTML = docHeaderHtml(`<p style="font-size:0.85rem; margin-top:0.7rem;">Période : <strong>${esc(periodLabel())}</strong></p>`) + `<div style="text-align:center; margin:0.8rem 0 0.4rem;"><h2 style="font-size:1.5rem; letter-spacing:.06em; text-transform:uppercase; color:var(--primary-dark);">🏆 Tableau d'honneur</h2><div style="font-size:0.85rem; color:var(--muted);">Année scolaire ${START_YEAR} - ${START_YEAR + 1} — ${esc(periodLabel())}</div></div>` + (html || '<p style="color:var(--muted)">Aucune note saisie pour le moment.</p>') + (html ? signFoot() : '');
@@ -5806,7 +5927,7 @@ return r('./index');})();
   document.getElementById('honArea').addEventListener('focusout', (e) => {
     const el = e.target.closest ? e.target.closest('.hon-com') : null; if (!el) return;
     const t = el.innerText.trim(); appState.honneurCom = appState.honneurCom || {};
-    if (!t || t === el.dataset.auto) delete appState.honneurCom[el.dataset.k]; else appState.honneurCom[el.dataset.k] = t.slice(0, 160);
+    if (!t || t === el.dataset.auto) delete appState.honneurCom[el.dataset.k]; else appState.honneurCom[el.dataset.k] = t.slice(0, 260);
     saveState(false);
   });
 
@@ -6618,6 +6739,7 @@ return r('./index');})();
   document.getElementById('btnPrintDash').addEventListener('click', () => window.print());
   document.getElementById('btnPrintResults').addEventListener('click', () => printPaie('print-resA'));
   document.getElementById('btnPrintMerit').addEventListener('click', () => printPaie('print-resB'));
+  setInterval(() => { const c = document.getElementById('dashClock'); if (c) c.textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }, 1000);
   document.getElementById('btnPrintHonneur').addEventListener('click', () => window.print());
 
   // --- Connexion
@@ -6861,7 +6983,7 @@ return r('./index');})();
     const cur = visible.find(x => String(x.id) === orig) || visible[0];
     const sel2v = document.getElementById('bulletinStudentSelect2').value;
     const second = sel2v && sel2v !== orig ? visible.find(x => String(x.id) === sel2v) : null;
-    const list = second && !all ? [cur, second] : visible.filter(x => x.classe === cur.classe);
+    const list = all ? visible.filter(x => x.classe === cur.classe) : (second ? [cur, second] : [cur]);
     const batch = document.getElementById('bulletinBatch');
     batch.innerHTML = '';
     list.forEach(st => {
@@ -6870,30 +6992,32 @@ return r('./index');})();
       const c = document.getElementById('bulletinPrintArea').cloneNode(true);
       c.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
       c.removeAttribute('id');
-      c.classList.add('batch-item');
-      batch.appendChild(c);
+      const wr = document.createElement('div'); wr.className = 'batch-item'; wr.appendChild(c);
+      batch.appendChild(wr);
     });
     sel.value = orig;
     renderBulletin();
-    // Mise en page : 1 bulletin par page A4 portrait, occupant toute la largeur et toute la hauteur
-    const MM = 96 / 25.4, PW = 198 * MM, PH = 284 * MM;   // zone imprimable (marge 6 mm)
-    const items = Array.from(batch.querySelectorAll('.batch-item'));
-    Object.assign(batch.style, { display: 'block', position: 'absolute', visibility: 'hidden', left: '-9999px', top: '0', width: 'auto' });
-    const fits = z => {
-      let m = 0;
-      items.forEach(n => { n.style.cssText = `width:${PW / z}px; box-sizing:border-box; max-width:none; margin:0; height:auto; display:block;`; m = Math.max(m, n.offsetHeight); });
-      return m * z <= PH;
-    };
-    let lo = 0.5, hi = 1.2;
-    if (fits(hi)) lo = hi; else for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
-    const z = lo;
-    items.forEach(n => { n.style.cssText = `zoom:${z}; width:${PW / z}px; height:${PH / z}px; box-sizing:border-box; max-width:none; margin:0; display:flex; flex-direction:column; overflow:hidden;`; });
-    batch.removeAttribute('style');
+    // Mise à l'échelle : 2 bulletins par page A4 portrait, chacun occupant toute sa demi-page (largeur et hauteur)
+    const PW = 748, H = 528; // zone imprimable A4 (marges 6 mm) ; hauteur d'une demi-page
+    const items = Array.from(batch.querySelectorAll('.batch-item > *'));
+    const rootFs = document.documentElement.style.fontSize; document.documentElement.style.setProperty('font-size', '16px', 'important');
+    Object.assign(batch.style, { display: 'block', position: 'absolute', visibility: 'hidden', left: '-9999px', width: PW + 'px' });
+    // Même principe que le relevé de scolarité : le bulletin occupe toute la largeur de la page ; seule la hauteur est ajustée (zoom) pour tenir à 2 par page
+    items.forEach(n => { n.style.zoom = ''; n.style.transform = 'none'; n.style.width = 'auto'; n.style.maxWidth = 'none'; n.style.margin = '0'; n.style.boxSizing = 'border-box'; });
+    const hmax = Math.max.apply(null, items.map(n => n.offsetHeight));
+    const z = Math.min(1, H / (hmax || H));
+    items.forEach(n => { n.style.zoom = z; });
+    // Reste de hauteur : on aère légèrement les lignes des tableaux pour occuper toute la demi-page
+    const gap = H / z - hmax;
+    if (gap > 4) items.forEach(n => {
+      const rows = n.querySelectorAll('table tr'); if (!rows.length) return;
+      const add = Math.min(6, gap / rows.length / 2);
+      rows.forEach(r => r.querySelectorAll('td,th').forEach(c => { c.style.paddingTop = (parseFloat(getComputedStyle(c).paddingTop) + add) + 'px'; c.style.paddingBottom = (parseFloat(getComputedStyle(c).paddingBottom) + add) + 'px'; }));
+    });
+    batch.removeAttribute('style'); document.documentElement.style.removeProperty('font-size'); if (rootFs) document.documentElement.style.fontSize = rootFs;
+    const pst = document.createElement('style'); pst.textContent = '@page { size: A4 portrait; margin: 6mm; }'; document.head.appendChild(pst);
     document.body.classList.add('print-batch');
-    const pst = document.createElement('style');
-    pst.textContent = '@page { size: A4 portrait; margin: 6mm; }';
-    document.head.appendChild(pst);
-    const cleanup = () => { document.body.classList.remove('print-batch'); batch.innerHTML = ''; pst.remove(); window.removeEventListener('afterprint', cleanup); };
+    const cleanup = () => { document.body.classList.remove('print-batch'); pst.remove(); batch.innerHTML = ''; window.removeEventListener('afterprint', cleanup); };
     window.addEventListener('afterprint', cleanup);
     window.print();
   }
@@ -8019,12 +8143,26 @@ let pendingPhoto = null;
       appState.users = list; sync.profReady = true;
       updateProfsPublic();
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
-      scheduleSync();
+      scheduleSync(); pushAnnuaire();
       const ae = document.activeElement;
       if (currentTab === 'USERS' && currentUser && !(ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))) renderUsers();
     }, err => syncStatus('error', err && err.message));
   }
+  function pushAnnuaire() {
+    if (!isCloud() || !sync.db || !currentUser || currentUser.role !== 'ADMIN' || !sync.profReady) return;
+    const cur = {};
+    appState.users.filter(u => u.statut === 'actif').forEach(u => {
+      const cl = [...new Set([].concat((u.affect || []).map(a => a.classe), (u.eleves || []).map(i => { const st = appState.students.find(z => z.id === i); return st ? st.classe : null; }).filter(Boolean)))];
+      cur[u.id] = { n: u.nom, r: u.role, c: cl };
+    });
+    sync.annJ = sync.annJ || {};
+    const batch = sync.db.batch(); let n = 0;
+    Object.keys(cur).forEach(id => { const j = JSON.stringify(cur[id]); if (sync.annJ[id] !== j) { batch.set(fcol('annuaire').doc(id), cur[id]); sync.annJ[id] = j; n++; } });
+    Object.keys(sync.annJ).forEach(id => { if (!cur[id]) { batch.delete(fcol('annuaire').doc(id)); delete sync.annJ[id]; n++; } });
+    if (n) batch.commit().catch(err => { sync.annJ = {}; chat.dirErr = (err && err.message) || 'erreur'; if (currentTab === 'CHAT') renderChat(); });
+  }
   function pushProfiles() {
+    pushAnnuaire();
     if (!isCloud() || !sync.profReady || !currentUser || currentUser.role !== 'ADMIN' || !sync.db) return;
     const cur = {};
     appState.users.forEach(u => { const c = JSON.parse(JSON.stringify(u)); delete c.pwd; delete c.id; delete c.ecole; delete c.ecoleNom; cur[u.id] = c; });
