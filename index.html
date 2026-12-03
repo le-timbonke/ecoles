@@ -468,7 +468,7 @@
 
 <div class="login-screen" id="loginScreen">
   <div class="login-card">
-    <div class="logo" style="margin: 0 auto 0.75rem;">GS</div>
+    <div class="logo" id="loginLogo" style="margin: 0 auto 0.75rem;"></div>
     <h1 style="font-size: 1.25rem; text-align: center;" id="loginTitle">GESTION SCOLAIRE</h1>
     <p style="text-align: center; color: var(--muted); font-size: 0.85rem; margin-bottom: 1.25rem;">Connectez-vous pour accéder à votre espace</p>
     <div id="jsWarning" class="css-fallback-note no-print">
@@ -5480,12 +5480,13 @@ return r('./index');})();
     const T = {
       appTitle: dd.titre || 'GESTION SCOLAIRE',
       appSubtitle: dd.soustitre || 'Primaire (/10) • Collège & Lycée (/20) • Calcul Automatique des Rangs',
-      loginTitle: dd.titre || 'GESTION SCOLAIRE'
+      loginTitle: 'GESTION SCOLAIRE'
     };
     Object.keys(T).forEach(id => { const el = document.getElementById(id); if (el && el.textContent !== T[id]) el.textContent = T[id]; });
+    applyPlatformLogo();
     syncLogos();
     const un = chatUnread();
-    const wt = (un ? '(' + un + ') ' : '') + (dd.titre || 'GESTION SCOLAIRE') + ' – ' + sn;
+    const wt = document.body.classList.contains('locked') ? 'GESTION SCOLAIRE' : (un ? '(' + un + ') ' : '') + (dd.titre || 'GESTION SCOLAIRE') + ' – ' + sn;
     if (document.title !== wt) document.title = wt;
   }
   new MutationObserver(applySchoolName).observe(document.body, { childList: true, subtree: true });
@@ -6471,10 +6472,20 @@ return r('./index');})();
     document.getElementById('dashTop').innerHTML = html || '<p style="color:var(--muted)">Aucune note saisie.</p>';
   }
 
+  // Logo de la plateforme (celui du super-administrateur) : seul logo affiché sur l'écran de connexion
+  const BRAND_KEY = 'erp_brand_logo';
+  const NEUTRAL_LOGO = '<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true" style="padding:5px;box-sizing:border-box;"><path d="M32 12 58 26 32 40 6 26z" fill="currentColor"/><path d="M18 34v12c0 4 6.5 8 14 8s14-4 14-8V34L32 42z" fill="currentColor" opacity=".7"/><path d="M56 27v16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+  function applyPlatformLogo() {
+    const el = document.getElementById('loginLogo'); if (!el) return;
+    let lg = ''; try { lg = localStorage.getItem(BRAND_KEY) || ''; } catch (e) {}
+    if (lg) {
+      if (!el.classList.contains('has-img') || !el.firstElementChild || el.firstElementChild.getAttribute('src') !== lg) { el.classList.add('has-img'); el.dataset.neutral = ''; el.innerHTML = '<img src="' + lg + '" alt="" />'; }
+    } else if (el.dataset.neutral !== '1') { el.classList.remove('has-img'); el.dataset.neutral = '1'; el.innerHTML = NEUTRAL_LOGO; }
+  }
   // Logos des en-têtes : entre le bloc de gauche et le titre, et entre le titre et le bloc de droite
   function syncLogos() {
     const lg = (appState.direction || {}).logo;
-    document.querySelectorAll('.logo').forEach(el => {
+    document.querySelectorAll('.logo:not(#loginLogo)').forEach(el => {
       if (lg) { if (!el.classList.contains('has-img') || !el.firstElementChild || el.firstElementChild.getAttribute('src') !== lg) { el.classList.add('has-img'); el.innerHTML = '<img src="' + lg + '" alt="" />'; } }
       else if (el.classList.contains('has-img')) { el.classList.remove('has-img'); el.textContent = 'GS'; }
     });
@@ -7856,7 +7867,7 @@ let pendingPhoto = null;
     if (fbReady) return fbReady;
     fbReady = (async () => {
       if (!window.firebase) { await loadScript(SDK + 'firebase-app-compat.js'); await loadScript(SDK + 'firebase-auth-compat.js'); await loadScript(SDK + 'firebase-firestore-compat.js'); }
-      if (!firebase.apps.length) firebase.initializeApp(CLOUD_CONFIG || (sync.cfg && sync.cfg.firebase));
+      if (!firebase.apps.length) { firebase.initializeApp(CLOUD_CONFIG || (sync.cfg && sync.cfg.firebase)); try { firebase.firestore().settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {} }
       if (isCloud()) { try { await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION); } catch (e) {} }
     })();
     fbReady.catch(() => { fbReady = null; });
@@ -7866,6 +7877,10 @@ let pendingPhoto = null;
   const cacheGet = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); } catch (e) { return {}; } };
   function cachePut(email, pass, user) { const c = cacheGet(); c[email.toLowerCase()] = { h: hashPwd(pass), user }; try { localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) {} }
 
+  // Efface les données d'école présentes sur cet appareil (utilisé en sortie du mode support)
+  function wipeLocal() {
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem('erp_school_id'); localStorage.removeItem(SYNC_META_KEY); sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+  }
   // Données de départ d'une nouvelle école : vides (pas d'élèves ni de comptes de démonstration)
   function freshSchoolState(name) {
     const st = clone(INITIAL_DATA);
@@ -8025,6 +8040,8 @@ let pendingPhoto = null;
   function cloudSignOut() {
     if (!isCloud()) return;
     try { if (sync.unsub) sync.unsub(); if (sync.unsubProf) sync.unsubProf(); chatDetach(); crsDetach(); } catch (e) {}
+    if (currentUser && currentUser.isSuper) { wipeLocal(); const sp = document.getElementById('superPanel'); if (sp) sp.remove(); SUPER_ON = false; }
+    { const sb = document.getElementById('superBar'); if (sb) sb.remove(); }
     SCHOOL = null; SCHOOL_NAME = '';
     sync.unsub = null; sync.unsubProf = null; sync.db = null; sync.profReady = false; sync.profJ = {}; sync.remote = new Map(); sync.first = true;
     clearTimeout(sync.retry);
@@ -8042,6 +8059,12 @@ let pendingPhoto = null;
     if (card) card.innerHTML = `<h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Synchronisation en ligne</h2><p style="font-size: 0.82rem; color: var(--muted);">Mode multi-utilisateurs actif : chaque personne se connecte avec son propre compte et les données de votre école sont partagées automatiquement.</p><div id="syncMsg" style="font-size:.85rem;margin-top:6px;"></div>`;
     try {
       await ensureFirebase();
+      try {
+        const bd = await firebase.firestore().collection('plateforme').doc('marque').get();
+        const lg = bd.exists ? (bd.data().logo || '') : '';
+        try { if (lg) localStorage.setItem(BRAND_KEY, lg); else localStorage.removeItem(BRAND_KEY); } catch (e) {}
+        applyPlatformLogo();
+      } catch (e) { /* hors ligne : on garde le logo déjà mémorisé */ }
       firebase.auth().onAuthStateChanged(async (fu) => {
         if (!fu || currentUser || SUPER_ON) return;
         try {
@@ -8056,7 +8079,8 @@ let pendingPhoto = null;
   // ===== Panneau du super-administrateur : création et gestion des écoles =====
   let SUPER_ON = false;
   function superEnter() {
-    if (SUPER_ON) return; SUPER_ON = true;
+    if (SUPER_ON) { const p0 = document.getElementById('superPanel'); if (p0) p0.style.display = ''; return; }
+    SUPER_ON = true;
     const db = firebase.firestore();
     const ov = document.createElement('div');
     ov.id = 'superPanel';
@@ -8073,6 +8097,14 @@ let pendingPhoto = null;
         <div id="spMsg" style="font-size:.85rem;margin-bottom:8px;"></div>
         <button class="btn btn-primary" id="spCreate" type="button" style="width:100%;padding:10px;">Créer l'école</button>
       </div>
+      <div class="card" style="margin-bottom:14px;">
+        <h2 style="font-size:1rem;margin-bottom:4px;">Logo de la plateforme</h2>
+        <p style="font-size:.8rem;color:#64748b;margin-bottom:8px;">Affiché uniquement sur l'écran de connexion. Sans logo, une icône neutre est affichée.</p>
+        <div id="spLogoPrev" style="min-height:64px;display:flex;align-items:center;margin-bottom:8px;color:#64748b;font-size:.85rem;">Aucun logo</div>
+        <input id="spLogoFile" type="file" accept="image/*" style="margin-bottom:8px;" />
+        <div id="spLogoMsg" style="font-size:.85rem;margin-bottom:8px;"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-primary" id="spLogoSave" type="button">Enregistrer le logo</button><button class="btn btn-outline" id="spLogoDel" type="button">Retirer le logo</button></div>
+      </div>
       <h2 style="font-size:1rem;margin-bottom:8px;">Écoles</h2>
       <div id="spList" style="display:grid;gap:10px;"></div>
     </div>`;
@@ -8084,6 +8116,52 @@ let pendingPhoto = null;
     $('spCode').addEventListener('input', () => { touched = true; });
     $('spNom').addEventListener('input', () => { if (!touched) $('spCode').value = slug($('spNom').value); });
     $('spOut').addEventListener('click', () => { try { firebase.auth().signOut(); } catch (e) {} location.reload(); });
+    let pendingLogo = '';
+    const lmsg = (t, ok) => { const m = $('spLogoMsg'); m.textContent = t || ''; m.style.color = ok ? '#15803d' : '#b91c1c'; };
+    const prevLogo = (lg) => { $('spLogoPrev').innerHTML = lg ? '<img src="' + lg + '" alt="" style="max-height:72px;max-width:100%;" />' : 'Aucun logo'; };
+    try { prevLogo(localStorage.getItem(BRAND_KEY) || ''); } catch (e) {}
+    $('spLogoFile').addEventListener('change', () => {
+      const f = $('spLogoFile').files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          const k = Math.min(1, 256 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          pendingLogo = c.toDataURL('image/png'); prevLogo(pendingLogo); lmsg("Aperçu prêt : touchez « Enregistrer le logo ».", true);
+        };
+        im.onerror = () => lmsg('Image illisible : choisissez un fichier PNG ou JPG.');
+        im.src = rd.result;
+      };
+      rd.readAsDataURL(f);
+    });
+    $('spLogoSave').addEventListener('click', async () => {
+      if (!pendingLogo) return lmsg("Choisissez d'abord une image.");
+      try { await db.collection('plateforme').doc('marque').set({ logo: pendingLogo, maj: new Date().toISOString() }); try { localStorage.setItem(BRAND_KEY, pendingLogo); } catch (e) {} applyPlatformLogo(); pendingLogo = ''; lmsg('Logo enregistré : il apparaît sur l\'écran de connexion.', true); }
+      catch (e) { lmsg('Échec : ' + ((e && e.message) || '')); }
+    });
+    $('spLogoDel').addEventListener('click', async () => {
+      try { await db.collection('plateforme').doc('marque').set({ logo: '', maj: new Date().toISOString() }); try { localStorage.removeItem(BRAND_KEY); } catch (e) {} applyPlatformLogo(); pendingLogo = ''; prevLogo(''); lmsg('Logo retiré.', true); }
+      catch (e) { lmsg('Échec : ' + ((e && e.message) || '')); }
+    });
+    function showSuperBar(nom) {
+      const old = document.getElementById('superBar'); if (old) old.remove();
+      const bar = document.createElement('div'); bar.id = 'superBar';
+      bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:99980;background:#7c2d12;color:#fff;padding:8px 12px;border-radius:999px;font-size:.78rem;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:94vw;';
+      bar.innerHTML = '<span>Mode support · ' + esc(nom) + '</span><button type="button" style="background:#fff;color:#7c2d12;border:0;border-radius:999px;padding:4px 10px;font-weight:700;cursor:pointer;">Quitter</button>';
+      bar.querySelector('button').addEventListener('click', () => {
+        bar.querySelector('span').textContent = 'Synchronisation…';
+        setTimeout(() => { wipeLocal(); location.reload(); }, 1800);
+      });
+      document.body.appendChild(bar);
+    }
+    function openSchoolAsSuper(id, nom, email) {
+      SCHOOL = id; SCHOOL_NAME = nom;
+      ov.style.display = 'none';
+      cloudEnter({ id: SUPER_UID, username: email, nom: 'Support (super-administrateur)', role: 'ADMIN', statut: 'actif', affect: [], eleves: [], ecole: id, ecoleNom: nom, isSuper: true });
+      showSuperBar(nom);
+    }
     async function load() {
       const box = $('spList');
       try {
@@ -8094,14 +8172,19 @@ let pendingPhoto = null;
         box.innerHTML = rows.map(r => { const sus = r.statut === 'suspendu'; return `<div class="card" style="padding:12px;">
           <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;"><strong>${esc(r.nom || r.id)}</strong><span style="font-size:.75rem;padding:2px 8px;border-radius:999px;background:${sus ? '#fee2e2' : '#dcfce7'};color:${sus ? '#b91c1c' : '#15803d'};">${sus ? 'Suspendue' : 'Active'}</span></div>
           <div style="font-size:.82rem;color:#475569;margin:4px 0 8px;">Code : <strong>${esc(r.id)}</strong><br>Administrateur : ${esc(r.adminEmail || '—')}<br>Créée le ${esc(String(r.createdAt || '').slice(0, 10))}</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-outline" type="button" data-act="${sus ? 'react' : 'susp'}" data-id="${esc(r.id)}">${sus ? 'Réactiver' : 'Suspendre'}</button><button class="btn btn-outline" type="button" data-act="reset" data-mail="${esc(r.adminEmail || '')}">Réinitialiser le mot de passe de l'admin</button></div></div>`; }).join('');
+          <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-primary" type="button" data-act="open" data-id="${esc(r.id)}" data-nom="${esc(r.nom || r.id)}">Ouvrir l'école</button><button class="btn btn-outline" type="button" data-act="${sus ? 'react' : 'susp'}" data-id="${esc(r.id)}">${sus ? 'Réactiver' : 'Suspendre'}</button><button class="btn btn-outline" type="button" data-act="reset" data-mail="${esc(r.adminEmail || '')}">Réinitialiser le mot de passe de l'admin</button></div></div>`; }).join('');
       } catch (e) { box.innerHTML = '<div style="color:#b91c1c;font-size:.9rem;">Chargement impossible : ' + esc((e && e.message) || '') + '</div>'; }
     }
     $('spList').addEventListener('click', async (e) => {
       const b = e.target.closest('button[data-act]'); if (!b) return;
       const act = b.dataset.act;
       try {
-        if (act === 'susp' || act === 'react') {
+        if (act === 'open') {
+          if (!confirm("Ouvrir « " + b.dataset.nom + " » avec tous les droits d'administrateur ? Cet accès sera enregistré dans le journal de l'école.")) return;
+          const em = (firebase.auth().currentUser && firebase.auth().currentUser.email) || 'super-administrateur';
+          try { await db.collection('ecoles').doc(b.dataset.id).collection('journal_support').add({ date: new Date().toISOString(), par: em, action: 'ouverture' }); } catch (e7) {}
+          openSchoolAsSuper(b.dataset.id, b.dataset.nom, em);
+        } else if (act === 'susp' || act === 'react') {
           if (act === 'susp' && !confirm("Suspendre cette école ? Plus personne ne pourra s'y connecter.")) return;
           await db.collection('ecoles').doc(b.dataset.id).update({ statut: act === 'susp' ? 'suspendu' : 'actif' });
           load();
@@ -8122,7 +8205,12 @@ let pendingPhoto = null;
       const btn = $('spCreate'); btn.disabled = true; msg('Création en cours…', true);
       let uid = null;
       try {
-        if ((await db.collection('ecoles').doc(code).get()).exists) { msg('Ce code est déjà utilisé : choisissez-en un autre.'); return; }
+        let ex = null;
+        for (let k = 0; k < 3; k++) {
+          try { ex = await db.collection('ecoles').doc(code).get(); break; }
+          catch (e5) { if (k === 2 || !/offline|unavailable/i.test(((e5 && e5.code) || '') + ((e5 && e5.message) || ''))) throw e5; msg('Connexion lente, nouvelle tentative…', true); await new Promise(r => setTimeout(r, 2500)); }
+        }
+        if (ex.exists) { msg('Ce code est déjà utilisé : choisissez-en un autre.'); return; }
         uid = await cloudCreateAuth(email, pass);
         const now = new Date().toISOString(), eref = db.collection('ecoles').doc(code), batch = db.batch();
         batch.set(eref, { nom, statut: 'actif', adminEmail: email, adminUid: uid, createdAt: now });
@@ -8134,6 +8222,7 @@ let pendingPhoto = null;
         load();
       } catch (err) {
         if (err && err.code === 'app/cancel') msg('');
+        else if (!uid && /offline|unavailable/i.test(((err && err.code) || '') + ((err && err.message) || ''))) msg("Réseau trop faible : la base de données n'a pas pu être jointe. Rien n'a été créé. Réessayez en Wi-Fi ou avec un meilleur signal.");
         else msg('Échec : ' + ((err && err.message) || '') + (uid ? ' (le compte de connexion a été créé : relancez avec la même adresse et le même mot de passe)' : ''));
       } finally { btn.disabled = false; }
     });
@@ -8274,6 +8363,7 @@ let pendingPhoto = null;
     const sid = sessionStorage.getItem(SESSION_KEY);
     if (sid) restored = appState.users.find(u => u.id === sid) || null;
   } catch (e) {}
+  applyPlatformLogo();
   if (isCloud()) cloudInit(); else if (restored) enterApp(restored);
   if (LAN) lanStart();
 })();
