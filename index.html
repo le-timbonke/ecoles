@@ -7935,7 +7935,14 @@ let pendingPhoto = null;
       if (/permission-denied/.test(code)) { try { await firebase.auth().signOut(); } catch (e) {} return fail("Accès refusé par le serveur. Contactez le fournisseur du service (règles de sécurité)."); }
       const c = cacheGet()[login.toLowerCase()];
       if (c && checkPwd(c.h, pass)) { user = c.user; SCHOOL = user.ecole || null; }
-      else return fail('Connexion impossible (êtes-vous hors ligne ?). Une première connexion avec internet est nécessaire sur cet appareil.');
+      else {
+        const det = code || (err && err.message) || 'inconnue';
+        if (/unauthorized-domain/.test(code)) return fail("Cette adresse web n'est pas autorisée dans Firebase (Authentication > Paramètres > Domaines autorisés). Détail : " + det);
+        if (/api-key|invalid-app-credential/.test(code) || /api-key/i.test((err && err.message) || '')) return fail("Clé Firebase invalide dans config.js. Détail : " + det);
+        if (/operation-not-allowed/.test(code)) return fail("La connexion par e-mail et mot de passe n'est pas activée dans Firebase. Détail : " + det);
+        if (/user-disabled/.test(code)) return fail("Ce compte a été désactivé dans Firebase. Détail : " + det);
+        return fail("Connexion impossible : vérifiez votre connexion internet puis réessayez. Détail : " + det);
+      }
     }
     failCount = 0;
     cloudEnter(user);
