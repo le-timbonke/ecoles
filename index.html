@@ -641,6 +641,7 @@
           <input type="file" id="notesImpFile" accept=".xlsx,.xls,.csv" class="hidden" />
           <button type="button" class="btn btn-outline" id="btnNotesImp" style="padding:5px 10px; font-size:0.8rem;">📥 Importer des notes (Excel / CSV)</button>
           <button type="button" class="btn btn-outline" id="btnNotesImpModel" style="padding:5px 10px; font-size:0.8rem;">Télécharger le modèle</button>
+          <button type="button" class="btn btn-outline" id="btnNotesExp" style="padding:5px 10px; font-size:0.8rem;">📤 Exporter les notes</button>
           <span id="notesImpMsg" style="font-size:0.8rem; margin-left:6px;"></span>
         </div>
         <p style="font-size: 0.8rem; color: var(--muted);" id="formulaHint">Règle Collège/Lycée : ((Cours + 2 × Compo) / 3) × Coefficient</p>
@@ -771,7 +772,27 @@
         <button type="button" class="btn btn-primary" id="btnImpChoose">Choisir un fichier Excel / CSV</button>
         <button type="button" class="btn btn-outline" id="btnImpModel">Télécharger le modèle</button>
       </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px;">
+        <select id="stuExpClasse" style="max-width:220px;"></select>
+        <button type="button" class="btn btn-outline" id="btnExpStudents">📤 Exporter les élèves (Excel)</button>
+      </div>
+      <p style="font-size: 0.78rem; color: var(--muted); margin-top: 6px;">Le fichier exporté a exactement les colonnes du modèle d'importation : vous pouvez le corriger dans Excel puis le réimporter.</p>
       <p id="impMsg" style="font-size: 0.82rem; margin-top: 8px;"></p>
+    </div>
+    <div class="card no-print" id="xchgCard">
+      <h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Notes : importer et exporter (Excel ou CSV)</h2>
+      <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">Choisissez la classe et la période. Colonnes : Matricule, Élève, Classe, Matière, puis les notes (Primaire : Note sur 10 ; Collège/Lycée : les 3 mois du semestre et Compo, sur 20). Le fichier exporté se réimporte tel quel après correction.</p>
+      <input type="file" id="nxFile" accept=".xlsx,.xls,.csv" class="hidden" />
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+        <select id="nxClasse" style="max-width:220px;"></select>
+        <select id="nxPeriode" style="max-width:200px;"></select>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="btnNxImp">📥 Importer des notes</button>
+        <button type="button" class="btn btn-outline" id="btnNxExp">📤 Exporter les notes</button>
+        <button type="button" class="btn btn-outline" id="btnNxModel">Télécharger le modèle</button>
+      </div>
+      <p id="nxMsg" style="font-size: 0.82rem; margin-top: 8px;"></p>
     </div>
     <div class="card no-print" id="backupCard">
       <h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Sauvegarde des données</h2>
@@ -3034,14 +3055,14 @@ return r('./index');})();
     appState.students.forEach(x => { const m = new RegExp('^[A-Za-z]{2}' + yy + '(\\d{4})$').exec(x.matricule || ''); if (m) max = Math.max(max, parseInt(m[1], 10)); });
     return pre + yy + String(max + 1).padStart(4, '0');
   }
-  // Règle du matricule : au moins 8 caractères = les 2 premières lettres du nom de famille + des chiffres (ex. AB252489)
+  // Règle du matricule : au moins 8 caractères = 2 lettres (les 2 premières du nom de famille OU du prénom) + des chiffres (ex. AB252489)
   const nameLetters = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
-  function matriculeError(m, nomFamille) {
+  function matriculeError(m, nomFamille, prenom) {
     m = String(m || '').trim();
-    if (m.length < 8) return 'Le matricule doit contenir au moins 8 caractères (2 premières lettres du nom + chiffres, ex. AB252489).';
+    if (m.length < 8) return 'Le matricule doit contenir au moins 8 caractères (2 premières lettres du nom ou du prénom + chiffres, ex. AB252489).';
     if (!/^[A-Za-z]{2}\d+$/.test(m)) return 'Le matricule doit être formé de 2 lettres suivies de chiffres uniquement (ex. AB252489).';
-    const pre = nameLetters(nomFamille).slice(0, 2);
-    if (pre.length === 2 && m.slice(0, 2).toUpperCase() !== pre) return 'Les 2 premières lettres du matricule doivent être celles du nom de l\'élève : ' + pre + '… (ex. ' + pre + '252489).';
+    const pn = nameLetters(nomFamille).slice(0, 2), pp = nameLetters(prenom).slice(0, 2), mm = m.slice(0, 2).toUpperCase();
+    if (pn.length === 2 && mm !== pn && !(pp.length === 2 && mm === pp)) return 'Les 2 premières lettres du matricule doivent être celles du nom' + (pp.length === 2 ? ' (' + pn + '…) ou du prénom (' + pp + '…)' : ' de l\'élève : ' + pn + '…') + ' (ex. ' + pn + '252489).';
     return '';
   }
   document.addEventListener('input', (e) => {
@@ -3753,6 +3774,7 @@ return r('./index');})();
     if (list.some(c => c.nom === appState.classe)) sel.value = appState.classe;
     else { sel.value = list.length ? list[0].nom : ''; appState.classe = sel.value; }
     populateSubjectsSelect();
+    if (typeof fillExchangeSelects === 'function') fillExchangeSelects();
   }
 
   function visibleStudents() {
@@ -4187,6 +4209,7 @@ return r('./index');})();
     const sec = document.getElementById('sec_CONFIG'), full = can('config'), insc = canInsc(), arch = canArch();
     [...sec.children].forEach(el => {
       let keep = full || ['inscCard', 'importCard', 'sheetCard'].includes(el.id) || (el.classList.contains('grid-2') && insc);
+      if (el.id === 'xchgCard') keep = full || insc || can('notes_edit') || can('notes_view');
       if (el.id === 'importCard' && !insc) keep = false;
       if (el.id === 'inscCard' && !insc && !arch) keep = false;
       el.style.display = keep ? '' : 'none';
@@ -5584,23 +5607,122 @@ return r('./index');})();
     if (cur || row.length) { row.push(cur); rows.push(row); }
     return rows;
   }
-  const impDate = v => { v = String(v || '').trim(); const m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : v; };
+  // ----- Lecture des fichiers : lecteur Excel intégré (fonctionne sans internet) ; SheetJS en secours -----
+  async function inflateRaw(u8) {
+    const ds = new DecompressionStream('deflate-raw');
+    return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer());
+  }
+  async function readXlsxBuiltin(buf) {
+    const u8 = new Uint8Array(buf), dv = new DataView(buf), dec = new TextDecoder();
+    let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('zip');
+    const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const ent = {};
+    for (let i = 0; i < n; i++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('zip');
+      const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+      ent[dec.decode(u8.subarray(p + 46, p + 46 + nl))] = { method, csize, off }; p += 46 + nl + xl + cl;
+    }
+    const read = async (name) => {
+      const en = ent[name]; if (!en) return null;
+      const nl = dv.getUint16(en.off + 26, true), xl = dv.getUint16(en.off + 28, true), st = en.off + 30 + nl + xl, data = u8.subarray(st, st + en.csize);
+      return dec.decode(en.method === 0 ? data : await inflateRaw(data));
+    };
+    const xml = t => new DOMParser().parseFromString(t, 'application/xml');
+    const text = el => Array.from(el.getElementsByTagName('t')).filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('');
+    let sheetPath = 'xl/worksheets/sheet1.xml';
+    const wbx = await read('xl/workbook.xml'), rels = await read('xl/_rels/workbook.xml.rels');
+    if (wbx && rels) {
+      const sh = xml(wbx).getElementsByTagName('sheet')[0];
+      const rid = sh && (sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || sh.getAttribute('r:id'));
+      const rel = Array.from(xml(rels).getElementsByTagName('Relationship')).find(r => r.getAttribute('Id') === rid);
+      if (rel) { const t = (rel.getAttribute('Target') || '').replace(/^\//, ''); sheetPath = t.startsWith('xl/') ? t : 'xl/' + t; }
+    }
+    if (!ent[sheetPath]) sheetPath = Object.keys(ent).find(k => /^xl\/worksheets\/[^/]+\.xml$/.test(k));
+    if (!sheetPath) throw new Error('feuille');
+    const ss = [], sst = await read('xl/sharedStrings.xml');
+    if (sst) Array.from(xml(sst).getElementsByTagName('si')).forEach(si => ss.push(text(si)));
+    const sheet = xml(await read(sheetPath)), rows = [];
+    const colIdx = ref => { let c = 0; const m = String(ref).match(/^[A-Z]+/); for (const ch of (m ? m[0] : 'A')) c = c * 26 + (ch.charCodeAt(0) - 64); return c - 1; };
+    Array.from(sheet.getElementsByTagName('row')).forEach((rw, ri) => {
+      const rn = parseInt(rw.getAttribute('r'), 10), r = (isNaN(rn) ? ri + 1 : rn) - 1, arr = rows[r] = rows[r] || [];
+      Array.from(rw.getElementsByTagName('c')).forEach((c, ci) => {
+        const ref = c.getAttribute('r'), idx = ref ? colIdx(ref) : ci, t = c.getAttribute('t'), vEl = c.getElementsByTagName('v')[0], v = vEl ? vEl.textContent : '';
+        let val;
+        if (t === 's') val = ss[parseInt(v, 10)] == null ? '' : ss[parseInt(v, 10)];
+        else if (t === 'inlineStr') val = text(c);
+        else if (t === 'str') val = v;
+        else if (t === 'b') val = v === '1' ? 'VRAI' : 'FAUX';
+        else if (t === 'e') val = '';
+        else val = v === '' ? '' : (isNaN(Number(v)) ? v : Number(v));
+        arr[idx] = val;
+      });
+    });
+    const w = Math.max(0, ...rows.map(r => (r ? r.length : 0))), out = [];
+    for (let i = 0; i < rows.length; i++) { const r = rows[i] || [], o = []; for (let j = 0; j < w; j++) o.push(r[j] === undefined ? '' : r[j]); out.push(o); }
+    return out;
+  }
+  async function readSheetRows(f) {
+    if (/\.csv$/i.test(f.name)) return parseCSV(await f.text());
+    const buf = await f.arrayBuffer();
+    try { if (typeof DecompressionStream === 'function') return await readXlsxBuiltin(buf); } catch (e) { /* on essaie la bibliothèque de secours */ }
+    if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+    const wb = XLSX.read(buf, { type: 'array' });
+    return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
+  }
+  const READ_ERR = '<span style="color:var(--danger);">Lecture impossible : vérifiez que le fichier est bien un Excel (.xlsx) ou un CSV. Un très ancien format .xls demande internet ; sinon enregistrez-le en .xlsx.</span>';
+  // Dates : accepte les dates Excel (numéro de série), AAAA-MM-JJ (avec heure), JJ/MM/AAAA, JJ-MM-AAAA, JJ.MM.AAAA, JJ/MM/AA
+  const impPad = x => String(x).padStart(2, '0');
+  const impDate = v => {
+    if (typeof v === 'number' && isFinite(v)) return (v > 59 && v < 80000) ? new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10) : String(v);
+    v = String(v == null ? '' : v).trim(); if (!v) return '';
+    if (/^\d{5}(\.\d+)?$/.test(v)) return impDate(parseFloat(v));
+    let m = v.match(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})(?:[ T].*)?$/); if (m) return `${m[1]}-${impPad(m[2])}-${impPad(m[3])}`;
+    m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/);
+    if (m) { let y = m[3]; if (y.length === 2) y = (+y > 30 ? '19' : '20') + y; return `${y}-${impPad(m[2])}-${impPad(m[1])}`; }
+    return v;
+  };
+  // Classe absente du fichier d'import : on devine le cycle d'après son nom (1ère à 6ème = primaire, 7ème et plus = collège/lycée)
+  function guessClassCycle(nom) {
+    const k = impNorm(nom);
+    if (/section|maternelle|creche|jardin/.test(k)) return { cycle: 'PRIMAIRE', presco: true };
+    if (/^(cp|ce|cm)\d?/.test(k)) return { cycle: 'PRIMAIRE' };
+    if (/^terminale/.test(k)) return { cycle: 'COLLEGE' };
+    const m = k.match(/^(\d{1,2})/);
+    if (m) return { cycle: +m[1] <= 6 ? 'PRIMAIRE' : 'COLLEGE' };
+    return null;
+  }
+  function createClassAuto(nom, g) {
+    const same = appState.classes.find(c => c.cycle === g.cycle && !c.niveau) || appState.classes.find(c => c.cycle === g.cycle);
+    appState.subjects[nom] = clone((same && appState.subjects[same.nom]) || appState.subjects[g.cycle] || []);
+    appState.fees[nom] = (same && appState.fees[same.nom]) ? clone(appState.fees[same.nom]) : clone(DEFAULT_FEES[g.cycle]);
+    appState.classes.push(g.presco ? { nom, cycle: g.cycle, niveau: 'PRESCOLAIRE' } : { nom, cycle: g.cycle });
+  }
   function importRows(rows) {
     const msg = document.getElementById('impMsg');
     const hi = rows.findIndex(r => r.some(c => impNorm(c) === 'matricule'));
     if (hi < 0) { msg.innerHTML = '<span style="color:var(--danger);">Colonne « Matricule » introuvable dans la première ligne.</span>'; return; }
     const col = {}; rows[hi].forEach((h, i) => { const n = impNorm(h); Object.keys(IMP_KEYS).forEach(k => { if (col[k] === undefined && IMP_KEYS[k].includes(n)) col[k] = i; }); });
+    const cell = (r, k) => (col[k] === undefined ? '' : (r[col[k]] == null ? '' : r[col[k]]));
+    // Classes inconnues : proposition de les créer automatiquement
+    let created = 0;
+    const unknown = [];
+    rows.slice(hi + 1).forEach(r => { const c = String(cell(r, 'classe')).trim(); if (c && !appState.classes.some(x => impNorm(x.nom) === impNorm(c)) && !unknown.some(u => impNorm(u) === impNorm(c))) unknown.push(c); });
+    const creatable = unknown.map(u => ({ nom: u, g: guessClassCycle(u) })).filter(x => x.g);
+    if (creatable.length && can('config')) {
+      const lst = creatable.map(x => x.nom + ' (' + (x.g.presco ? 'préscolaire' : x.g.cycle === 'PRIMAIRE' ? 'primaire' : 'collège/lycée') + ')').join(', ');
+      if (confirm('Ces classes n\'existent pas encore : ' + lst + '.\nVoulez-vous les créer automatiquement ?')) { creatable.forEach(x => { createClassAuto(x.nom, x.g); created++; }); sortClasses(); }
+    }
     let added = 0, updated = 0; const skipped = [];
     rows.slice(hi + 1).forEach((r, idx) => {
-      const g = k => (col[k] === undefined ? '' : String(r[col[k]] == null ? '' : r[col[k]]).trim());
+      const g = k => String(cell(r, k)).trim();
       if (!r.some(c => String(c).trim())) return;
       const line = hi + idx + 2, mat = g('matricule');
       if (!mat) return skipped.push(`ligne ${line} : matricule vide`);
       const cname = g('classe'), cl = cname ? appState.classes.find(c => impNorm(c.nom) === impNorm(cname)) : null;
-      if (cname && !cl) return skipped.push(`ligne ${line} : classe « ${cname} » inconnue`);
+      if (cname && !cl) return skipped.push(`ligne ${line} : classe « ${cname} » inconnue (à créer dans Configuration)`);
       const sx = g('sexe') ? (/^f/i.test(g('sexe')) ? 'F' : 'M') : '';
       const ex = appState.students.find(x => String(x.matricule).toLowerCase() === mat.toLowerCase());
-      const data = { prenom: g('prenom'), nomFamille: g('nom'), sexe: sx, naissance: impDate(g('naissance')), lieuNaissance: g('lieu'), pere: g('pere'), mere: g('mere'), adresse: g('adresse'), contact: g('contact') };
+      const data = { prenom: g('prenom'), nomFamille: g('nom'), sexe: sx, naissance: impDate(cell(r, 'naissance')), lieuNaissance: g('lieu'), pere: g('pere'), mere: g('mere'), adresse: g('adresse'), contact: g('contact') };
       if (ex) {
         Object.keys(data).forEach(k => { if (data[k]) ex[k] = data[k]; });
         if (cl) ex.classe = cl.nom;
@@ -5608,94 +5730,145 @@ return r('./index');})();
         updated++;
       } else {
         if (!data.prenom || !data.nomFamille) return skipped.push(`ligne ${line} : prénom ou nom manquant`);
-        { const me = matriculeError(mat, data.nomFamille); if (me) return skipped.push(`ligne ${line} : matricule « ${mat} » invalide (8 caractères min., 2 lettres du nom + chiffres)`); }
+        { const me = matriculeError(mat, data.nomFamille, data.prenom); if (me) return skipped.push(`ligne ${line} : matricule « ${mat} » invalide (8 caractères min., 2 lettres du nom ou du prénom + chiffres)`); }
         appState.students.push({ id: newStudentId(), matricule: mat, classe: cl ? cl.nom : (appState.classe || appState.classes[0].nom), ...data, sexe: sx || 'M', nom: data.prenom + ' ' + data.nomFamille, typeInsc: 'INSCRIPTION', paiements: [], absences: 0, notes: {} });
         added++;
       }
     });
+    if (created) populateClassSelect();
     saveState(false); renderConfig();
-    msg.innerHTML = `<strong>${added}</strong> élève(s) ajouté(s), <strong>${updated}</strong> mis à jour.` + (skipped.length ? ` <span style="color:var(--danger);">${skipped.length} ligne(s) ignorée(s) : ${esc(skipped.slice(0, 6).join(' ; '))}${skipped.length > 6 ? '…' : ''}</span>` : '');
+    msg.innerHTML = `<strong>${added}</strong> élève(s) ajouté(s), <strong>${updated}</strong> mis à jour.` + (created ? ` ${created} classe(s) créée(s).` : '') + (skipped.length ? ` <span style="color:var(--danger);">${skipped.length} ligne(s) ignorée(s) : ${esc(skipped.slice(0, 6).join(' ; '))}${skipped.length > 6 ? '…' : ''}</span>` : '');
   }
   document.getElementById('btnImpChoose').addEventListener('click', () => document.getElementById('impFile').click());
   document.getElementById('impFile').addEventListener('change', async (ev) => {
     const f = ev.target.files && ev.target.files[0]; if (!f) return;
     const msg = document.getElementById('impMsg'); msg.textContent = 'Lecture du fichier…';
-    try {
-      if (/\.csv$/i.test(f.name)) importRows(parseCSV(await f.text()));
-      else {
-        if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
-        const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-        importRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' }));
-      }
-    } catch (err) { msg.innerHTML = '<span style="color:var(--danger);">Lecture impossible. Pour un fichier Excel, internet est nécessaire ; sinon enregistrez-le au format CSV dans Excel (Enregistrer sous → CSV) puis réimportez-le.</span>'; }
+    try { importRows(await readSheetRows(f)); } catch (err) { msg.innerHTML = READ_ERR; }
     ev.target.value = '';
   });
-  // ===== Import des notes (Excel / CSV) : primaire et secondaire =====
+  // ===== Notes et élèves : import / export Excel (le fichier exporté a le même format que le fichier à importer) =====
   const numFr = v => { const t = String(v == null ? '' : v).trim().replace(',', '.'); return t === '' || isNaN(parseFloat(t)) ? null : parseFloat(t); };
-  function notesImpCols() {
-    const cyc = appState.cycle, pid = appState.periode;
+  function notesImpCols(cyc, pid) {
     if (cyc === 'PRIMAIRE') return { keys: ['n10'], heads: ['Note'] };
     const mi = SEM_MOIS[pid] || SEM_MOIS.S1;
     return { keys: ['m1', 'm2', 'm3', 'compo'], heads: [MOIS[mi[0]], MOIS[mi[1]], MOIS[mi[2]], 'Compo'] };
   }
-  function importNotesRows(rows) {
-    const msg = document.getElementById('notesImpMsg'), pid = appState.periode, cyc = appState.cycle;
-    const err = t => { msg.innerHTML = '<span style="color:var(--danger);">' + t + '</span>'; };
-    if (pid === 'AN') return err('Choisissez d\'abord une période (trimestre ou semestre), pas « Annuelle ».');
+  const canEditSubjectIn = (classe, pid, subId) => { if (!can('notes_edit') || pid === 'AN') return false; if (currentUser.role === 'PROF') return isAssigned(classe, subId); return true; };
+  function nxCtx(classe, pid) { const cyc = classCycle(classe) || 'COLLEGE'; return Object.assign({ classe, pid, cyc, max: cyc === 'PRIMAIRE' ? 10 : 20 }, notesImpCols(cyc, pid)); }
+  const nxHeaders = ctx => ['Matricule', 'Élève', 'Classe', 'Matière'].concat(ctx.heads);
+  const fileSafe = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  function nxRows(ctx, withValues, onlySubId) {
+    const sts = appState.students.filter(x => x.classe === ctx.classe).sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr'));
+    const subs = (appState.subjects[ctx.classe] || []).filter(x => !onlySubId || x.id === onlySubId), out = [];
+    sts.forEach(st => subs.forEach(sub => {
+      const rec = withValues ? ((st.periodes && st.periodes[ctx.pid] && st.periodes[ctx.pid][sub.id]) || {}) : {};
+      out.push([st.matricule, st.nom, ctx.classe, sub.nom].concat(ctx.keys.map(k => (rec[k] == null || rec[k] === '') ? '' : rec[k])));
+    }));
+    return out;
+  }
+  function importNotesRows(rows, ctx, msgEl) {
+    const err = t => { msgEl.innerHTML = '<span style="color:var(--danger);">' + t + '</span>'; };
+    if (ctx.pid === 'AN') return err('Choisissez d\'abord une période (trimestre ou semestre), pas « Annuelle ».');
+    if (!ctx.classe) return err('Aucune classe sélectionnée.');
     const hi = rows.findIndex(r => r.some(c => impNorm(c) === 'matricule'));
     if (hi < 0) return err('Colonne « Matricule » introuvable dans la première ligne.');
-    const { keys, heads } = notesImpCols(), max = cyc === 'PRIMAIRE' ? 10 : 20;
+    const { keys, heads, max } = ctx;
     const alias = { n10: ['note', 'n10', 'note10', 'notesur10'], m1: ['mois1', 'm1', 'note1'], m2: ['mois2', 'm2', 'note2'], m3: ['mois3', 'm3', 'note3'], compo: ['compo', 'composition'] };
-    const col = {}; let cMat = -1, cSub = -1;
+    const col = {}; let cMat = -1, cSub = -1, cCls = -1;
     rows[hi].forEach((h, i) => {
       const n = impNorm(h);
       if (n === 'matricule' || n === 'mat') cMat = i;
       else if (['matiere', 'matieres', 'discipline'].includes(n)) cSub = i;
+      else if (n === 'classe') cCls = i;
       else keys.forEach((k, j) => { if (col[k] === undefined && (alias[k].includes(n) || n === impNorm(heads[j]))) col[k] = i; });
     });
     if (!keys.some(k => col[k] !== undefined)) return err('Aucune colonne de notes reconnue (' + heads.join(', ') + ').');
-    const selSub = (appState.subjects[appState.classe] || []).find(x => x.id === document.getElementById('matiereSelect').value);
-    let done = 0, cells = 0; const skipped = [];
+    const selSub = ctx.classe === appState.classe ? (appState.subjects[ctx.classe] || []).find(x => x.id === document.getElementById('matiereSelect').value) : null;
+    let done = 0, cells = 0, clamped = 0; const skipped = [];
     rows.slice(hi + 1).forEach((r, idx) => {
       if (!r.some(c => String(c).trim())) return;
       const line = hi + idx + 2, mat = String(r[cMat] == null ? '' : r[cMat]).trim();
       const st = appState.students.find(x => String(x.matricule).toLowerCase() === mat.toLowerCase());
       if (!st) return skipped.push(`ligne ${line} : matricule « ${mat} » inconnu`);
+      if (st.classe !== ctx.classe) return skipped.push(`ligne ${line} : ${st.nom} est en ${st.classe}, pas en ${ctx.classe}`);
+      if (cCls >= 0) { const cc = String(r[cCls] == null ? '' : r[cCls]).trim(); if (cc && impNorm(cc) !== impNorm(ctx.classe)) return skipped.push(`ligne ${line} : classe « ${cc} » au lieu de ${ctx.classe}`); }
       const subName = cSub >= 0 && String(r[cSub] || '').trim() ? String(r[cSub]).trim() : (selSub ? selSub.nom : '');
       if (!subName) return skipped.push(`ligne ${line} : matière non précisée`);
-      const sl = appState.subjects[st.classe] || [], sn = impNorm(subName);
+      const sl = appState.subjects[ctx.classe] || [], sn = impNorm(subName);
       const sub = sl.find(x => impNorm(x.nom) === sn) || (() => { const f = sl.filter(x => sn.length >= 3 && (impNorm(x.nom).startsWith(sn) || sn.startsWith(impNorm(x.nom)))); return f.length === 1 ? f[0] : null; })();
-      if (!sub) return skipped.push(`ligne ${line} : matière « ${subName} » absente de la classe ${st.classe}`);
-      if (!canEditSubject(sub.id)) return skipped.push(`ligne ${line} : matière « ${sub.nom} » non autorisée pour vous`);
+      if (!sub) return skipped.push(`ligne ${line} : matière « ${subName} » absente de la classe ${ctx.classe}`);
+      if (!canEditSubjectIn(ctx.classe, ctx.pid, sub.id)) return skipped.push(`ligne ${line} : matière « ${sub.nom} » non autorisée pour vous`);
       const vals = {};
-      keys.forEach(k => { if (col[k] === undefined) return; const v = numFr(r[col[k]]); if (v !== null) vals[k] = Math.round(Math.max(0, Math.min(max, v)) * 1000) / 1000; });
+      keys.forEach(k => { if (col[k] === undefined) return; const v = numFr(r[col[k]]); if (v === null) return; if (v > max || v < 0) clamped++; vals[k] = Math.round(Math.max(0, Math.min(max, v)) * 1000) / 1000; });
       if (!Object.keys(vals).length) return;
-      const periodes = { ...(st.periodes || {}) }, cur = { ...(periodes[pid] || {}) };
-      cur[sub.id] = { ...(cur[sub.id] || {}), ...vals }; periodes[pid] = cur; st.periodes = periodes;
+      const periodes = { ...(st.periodes || {}) }, cur = { ...(periodes[ctx.pid] || {}) };
+      cur[sub.id] = { ...(cur[sub.id] || {}), ...vals }; periodes[ctx.pid] = cur; st.periodes = periodes;
       done++; cells += Object.keys(vals).length;
     });
     saveState(false); renderNotes();
-    msg.innerHTML = `<strong>${done}</strong> ligne(s) importée(s) (${cells} note(s)) — ${periodLabel()}.` + (skipped.length ? ` <span style="color:var(--danger);">${skipped.length} ignorée(s) : ${esc(skipped.slice(0, 4).join(' ; '))}${skipped.length > 4 ? '…' : ''}</span>` : '');
+    msgEl.innerHTML = `<strong>${done}</strong> ligne(s) importée(s) (${cells} note(s)) — ${esc(ctx.classe)}, ${esc(periodLabel(ctx.pid))}.` + (clamped ? ` ${clamped} note(s) hors de 0–${max} ramenée(s) au plus proche.` : '') + (skipped.length ? ` <span style="color:var(--danger);">${skipped.length} ignorée(s) : ${esc(skipped.slice(0, 4).join(' ; '))}${skipped.length > 4 ? '…' : ''}</span>` : '');
   }
+  function notesDownload(ctx, withValues, onlySubId, kind) {
+    if (ctx.pid === 'AN') return alert('Choisissez un trimestre ou un semestre (pas la moyenne annuelle).');
+    if (!ctx.classe) return alert('Aucune classe sélectionnée.');
+    const lines = nxRows(ctx, withValues, onlySubId);
+    if (!lines.length) return alert('Aucun élève ou aucune matière dans cette classe.');
+    downloadModelXlsx(nxHeaders(ctx), lines, kind + '_' + fileSafe(ctx.classe) + '_' + ctx.pid + '.xlsx', 'Notes');
+  }
+  // --- onglet « Notes » : classe et période affichées ---
+  const tabCtx = () => nxCtx(appState.classe, appState.periode);
   document.getElementById('btnNotesImp').addEventListener('click', () => document.getElementById('notesImpFile').click());
   document.getElementById('notesImpFile').addEventListener('change', async (ev) => {
     const f = ev.target.files && ev.target.files[0]; if (!f) return;
     const msg = document.getElementById('notesImpMsg'); msg.textContent = 'Lecture du fichier…';
-    try {
-      if (/\.csv$/i.test(f.name)) importNotesRows(parseCSV(await f.text()));
-      else {
-        if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
-        const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-        importNotesRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' }));
-      }
-    } catch (e) { msg.innerHTML = '<span style="color:var(--danger);">Lecture impossible. Pour un fichier Excel, internet est nécessaire ; sinon enregistrez-le en CSV.</span>'; }
+    try { importNotesRows(await readSheetRows(f), tabCtx(), msg); } catch (e) { msg.innerHTML = READ_ERR; }
     ev.target.value = '';
   });
-  document.getElementById('btnNotesImpModel').addEventListener('click', () => {
-    const { heads } = notesImpCols(), sub = (appState.subjects[appState.classe] || []).find(x => x.id === document.getElementById('matiereSelect').value);
-    const sts = appState.students.filter(x => x.classe === appState.classe);
-    const safe = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_');
-    downloadModelXlsx(['Matricule', 'Élève', 'Matière'].concat(heads), sts.map(x => [x.matricule, x.nom, sub ? sub.nom : ''].concat(heads.map(() => ''))), 'modele_notes_' + safe(appState.classe) + '_' + appState.periode + '.xlsx', 'Notes');
+  document.getElementById('btnNotesImpModel').addEventListener('click', () => notesDownload(tabCtx(), false, document.getElementById('matiereSelect').value, 'modele_notes'));
+  document.getElementById('btnNotesExp').addEventListener('click', () => notesDownload(tabCtx(), true, null, 'notes'));
+  // --- Configuration : classe et période au choix ---
+  const cardCtx = () => nxCtx(document.getElementById('nxClasse').value, document.getElementById('nxPeriode').value);
+  function fillNxPeriods() {
+    const nc = document.getElementById('nxClasse'), np = document.getElementById('nxPeriode'); if (!nc || !np) return;
+    const list = PERIODS[classCycle(nc.value) || 'COLLEGE'] || PERIODS.COLLEGE, cur = np.value;
+    np.innerHTML = list.map(p => `<option value="${p.id}">${esc(p.label)}</option>`).join('');
+    if (list.some(p => p.id === cur)) np.value = cur; else if (list.some(p => p.id === appState.periode)) np.value = appState.periode;
+  }
+  function fillExchangeSelects() {
+    const names = appState.classes.map(c => c.nom);
+    const fill = (id, withAll) => { const el = document.getElementById(id); if (!el) return; const cur = el.value; el.innerHTML = (withAll ? '<option value="">Toutes les classes</option>' : '') + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(''); if (Array.from(el.options).some(o => o.value === cur)) el.value = cur; };
+    fill('stuExpClasse', true); fill('nxClasse', false);
+    const nc = document.getElementById('nxClasse');
+    if (nc && !nc.value && nc.options.length) nc.value = names.includes(appState.classe) ? appState.classe : nc.options[0].value;
+    fillNxPeriods();
+  }
+  document.getElementById('nxClasse').addEventListener('change', fillNxPeriods);
+  document.getElementById('btnNxImp').addEventListener('click', () => document.getElementById('nxFile').click());
+  document.getElementById('nxFile').addEventListener('change', async (ev) => {
+    const f = ev.target.files && ev.target.files[0]; if (!f) return;
+    const msg = document.getElementById('nxMsg'); msg.textContent = 'Lecture du fichier…';
+    try { importNotesRows(await readSheetRows(f), cardCtx(), msg); } catch (e) { msg.innerHTML = READ_ERR; }
+    ev.target.value = '';
+  });
+  document.getElementById('btnNxExp').addEventListener('click', () => notesDownload(cardCtx(), true, null, 'notes'));
+  document.getElementById('btnNxModel').addEventListener('click', () => notesDownload(cardCtx(), false, null, 'modele_notes'));
+  // --- Export des élèves : mêmes colonnes que le fichier d'import ---
+  const STU_HEAD = ['Matricule', 'Prénom', 'Nom', 'Sexe', 'Classe', 'Date de naissance', 'Lieu de naissance', 'Père', 'Mère', 'Adresse', 'Contact'];
+  const isoToFr = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(v || ''); };
+  function studentExportRows(classe) {
+    const order = c => { const i = appState.classes.findIndex(x => x.nom === c); return i < 0 ? 999 : i; };
+    return appState.students.filter(s => !classe || s.classe === classe)
+      .sort((a, b) => order(a.classe) - order(b.classe) || String(a.nom).localeCompare(String(b.nom), 'fr'))
+      .map(s => {
+        let pr = s.prenom || '', nm = s.nomFamille || '';
+        if (!pr && !nm) { const parts = String(s.nom || '').trim().split(/\s+/).filter(Boolean); if (parts.length > 1) { nm = parts.pop(); pr = parts.join(' '); } else pr = parts[0] || ''; }
+        return [s.matricule, pr, nm, s.sexe || '', s.classe, isoToFr(s.naissance), s.lieuNaissance || '', s.pere || '', s.mere || '', s.adresse || '', s.contact || ''];
+      });
+  }
+  document.getElementById('btnExpStudents').addEventListener('click', () => {
+    const cl = document.getElementById('stuExpClasse').value, lines = studentExportRows(cl);
+    if (!lines.length) return alert('Aucun élève à exporter.');
+    downloadModelXlsx(STU_HEAD, lines, 'eleves_' + (cl ? fileSafe(cl) : 'toutes_les_classes') + '.xlsx', 'Eleves');
   });
   function downloadBlob(content, name, type) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + content], { type }));
@@ -7138,7 +7311,7 @@ document.getElementById('modeNew').addEventListener('click', () => setInscMode('
     const v = id => document.getElementById(id).value.trim();
     const matricule = v('nsMatricule'), prenom = v('nsPrenom'), nomFamille = v('nsNom');
     if (!matricule || !prenom || !nomFamille) return alert('Matricule, prénom et nom sont obligatoires.');
-    { const me = matriculeError(matricule, nomFamille); if (me) return alert(me); }
+    { const me = matriculeError(matricule, nomFamille, prenom); if (me) return alert(me); }
     if (matriculeExists(matricule)) return alert('Ce matricule est déjà attribué à un autre élève.');
     const pkey = matricule.toLowerCase();
     if (!nsPhotoData && !(appState.photos || {})[pkey] && !confirm("Aucune photo pour cet élève.\n\nOK = inscrire sans photo\nAnnuler = ajouter une photo (photographier ou choisir un fichier)")) return;
@@ -7295,7 +7468,7 @@ let pendingPhoto = null;
     const v = id => document.getElementById(id).value.trim();
     const matricule = v('esMatricule'), prenom = v('esPrenom'), nomFamille = v('esNom');
     if (!matricule || !prenom || !nomFamille) return alert('Matricule, prénom et nom sont obligatoires.');
-    if ((matricule !== stu.matricule || nomFamille !== stu.nomFamille) && matriculeError(matricule, nomFamille)) return alert(matriculeError(matricule, nomFamille));
+    if ((matricule !== stu.matricule || nomFamille !== stu.nomFamille) && matriculeError(matricule, nomFamille, typeof prenom !== 'undefined' ? prenom : stu.prenom)) return alert(matriculeError(matricule, nomFamille, typeof prenom !== 'undefined' ? prenom : stu.prenom));
     if (appState.students.some(x => x.id !== stu.id && (x.matricule || '').toLowerCase() === matricule.toLowerCase())) return alert('Ce matricule est déjà attribué à un autre élève.');
     Object.assign(stu, { matricule, prenom, nomFamille, nom: prenom + ' ' + nomFamille, sexe: v('esSexe'), classe: v('esClasse') || stu.classe,
       naissance: v('esNaissance'), lieuNaissance: v('esLieu'), adresse: v('esAdresse'), pere: v('esPere'), mere: v('esMere'), contact: v('esContact') });
@@ -7525,7 +7698,7 @@ let pendingPhoto = null;
       const sid = parseInt(e.target.dataset.sid);
       const m = e.target.value.trim();
       if (!m) { alert('Le matricule ne peut pas être vide.'); renderConfig(); return; }
-      { const cur = appState.students.find(x => x.id === sid), me = cur && m !== cur.matricule ? matriculeError(m, cur.nomFamille || cur.nom) : ''; if (me) { alert(me); renderConfig(); return; } }
+      { const cur = appState.students.find(x => x.id === sid), me = cur && m !== cur.matricule ? matriculeError(m, cur.nomFamille || cur.nom, cur.prenom) : ''; if (me) { alert(me); renderConfig(); return; } }
       if (appState.students.some(x => x.id !== sid && x.matricule.toLowerCase() === m.toLowerCase())) { alert('Ce matricule est déjà attribué à un autre élève.'); renderConfig(); return; }
       appState.students = appState.students.map(x => x.id === sid ? { ...x, matricule: m } : x);
       saveState(false);
