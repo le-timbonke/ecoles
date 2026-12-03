@@ -7930,7 +7930,7 @@ let pendingPhoto = null;
       cachePut(login, pass, user);
     } catch (err) {
       const code = (err && err.code) || '';
-      if (/invalid-credential|wrong-password|user-not-found|invalid-email/.test(code)) { failCount++; if (failCount >= 5) { lockUntil = Date.now() + 30000; failCount = 0; } return fail('E-mail ou mot de passe incorrect.'); }
+      if (/invalid-(login-)?credential|wrong-password|user-not-found|invalid-email/.test(code)) { failCount++; if (failCount >= 5) { lockUntil = Date.now() + 30000; failCount = 0; } return fail('E-mail ou mot de passe incorrect.'); }
       if (/too-many-requests/.test(code)) return fail('Trop de tentatives. Réessayez dans quelques minutes.');
       if (/permission-denied/.test(code)) { try { await firebase.auth().signOut(); } catch (e) {} return fail("Accès refusé par le serveur. Contactez le fournisseur du service (règles de sécurité)."); }
       const c = cacheGet()[login.toLowerCase()];
