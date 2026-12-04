@@ -5730,7 +5730,8 @@ return r('./index');})();
         updated++;
       } else {
         if (!data.prenom || !data.nomFamille) return skipped.push(`ligne ${line} : prénom ou nom manquant`);
-        { const me = matriculeError(mat, data.nomFamille, data.prenom); if (me) return skipped.push(`ligne ${line} : matricule « ${mat} » invalide (8 caractères min., 2 lettres du nom ou du prénom + chiffres)`); }
+        // Import : on accepte les matricules déjà utilisés par l'école (le lien avec le nom n'est pas exigé) ; seule la forme est vérifiée
+        if (!/^[A-Za-z0-9][A-Za-z0-9-]{5,}$/.test(mat)) return skipped.push(`ligne ${line} : matricule « ${mat} » invalide (6 caractères minimum, lettres, chiffres ou tirets)`);
         appState.students.push({ id: newStudentId(), matricule: mat, classe: cl ? cl.nom : (appState.classe || appState.classes[0].nom), ...data, sexe: sx || 'M', nom: data.prenom + ' ' + data.nomFamille, typeInsc: 'INSCRIPTION', paiements: [], absences: 0, notes: {} });
         added++;
       }
