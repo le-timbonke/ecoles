@@ -751,7 +751,7 @@
   <section id="sec_CONFIG" class="hidden">
     <div class="card no-print" id="syncCard">
       <h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Synchronisation en ligne (Firebase)</h2>
-      <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">Permet à plusieurs appareils de partager les mêmes données. Sans internet, l'application continue de fonctionner : les modifications sont envoyées dès que la connexion revient. Sont synchronisés : élèves, notes, classes, matières, frais, présences, paie, employés, emplois du temps, direction. Ne le sont pas encore : comptes et droits d'accès, photos, archives.</p>
+      <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">Permet à plusieurs appareils de partager les mêmes données. Sans internet, l'application continue de fonctionner : les modifications sont envoyées dès que la connexion revient. Sont synchronisés : élèves, notes, classes, matières, frais, présences, paie, employés, emplois du temps, direction. Les photos des élèves sont aussi synchronisées. Ne le sont pas encore : comptes et droits d'accès, archives.</p>
       <div style="margin-bottom: 8px;"><label for="syncCfg">Configuration Firebase (collez le bloc « firebaseConfig »)</label><textarea id="syncCfg" rows="5" style="width:100%; font-family:monospace; font-size:0.78rem;" placeholder='{ apiKey: "...", authDomain: "...", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..." }'></textarea></div>
       <div class="form-grid">
         <div><label for="syncEmail">E-mail du compte de l'école</label><input type="text" id="syncEmail" autocomplete="off" /></div>
@@ -3151,7 +3151,9 @@ return r('./index');})();
     appState.periode = document.getElementById('periodeSelect').value;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-    } catch (e) {}
+    } catch (e) {
+      if (!window.__quotaWarned) { window.__quotaWarned = true; showAlert("Mémoire de cet appareil pleine : les données restent enregistrées en ligne, mais plus sur cet appareil."); }
+    }
     if (typeof scheduleSync === 'function') scheduleSync();
     if (notify) showAlert('Toutes les données et moyennes ont été sauvegardées !');
   }
@@ -7947,6 +7949,8 @@ let pendingPhoto = null;
       d['arcm_' + a.id] = JSON.stringify({ id: a.id, annee: a.annee, date: a.date || '', partial: !!a.partial, classes: a.classes || [], subjects: a.subjects || {}, fees: a.fees || {}, paie: a.paie || {}, depenses: a.depenses || {} });
       (a.students || []).forEach(st => { d['arcs_' + a.id + '__' + st.id] = JSON.stringify(st); });
     });
+    // Photos des élèves et du personnel : synchronisées en ligne (sinon elles n'existent que dans le navigateur de l'appareil et disparaissent quand ses données sont effacées)
+    Object.keys(appState.photos || {}).forEach(k => { if (typeof appState.photos[k] === 'string' && appState.photos[k].length < 900000) d['pho_' + k] = JSON.stringify(appState.photos[k]); });
     SYNC_KEYS.forEach(k => { if (appState[k] !== undefined) d['key_' + k] = JSON.stringify(appState[k]); });
     Object.keys(SYNC_DICTS).forEach(k => Object.keys(appState[k] || {}).forEach(sub => { d[SYNC_DICTS[k] + '_' + sub] = JSON.stringify(appState[k][sub]); }));
     return d;
