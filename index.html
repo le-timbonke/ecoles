@@ -6894,7 +6894,22 @@ return r('./index');})();
     l.forEach(x => window.open(waLink(x), '_blank'));
   });
 
+  // Reconstitue les classes qui manquent dans la liste alors que des élèves y sont inscrits (sinon les statistiques les rangent en « Secondaire » et les classes n'apparaissent pas)
+  function healClasses() {
+    try {
+      if (!currentUser || !can('config') || !Array.isArray(appState.classes)) return false;
+      const have = new Set(appState.classes.map(c => impNorm(c.nom))), miss = [];
+      (appState.students || []).forEach(st => { const c = String(st.classe || '').trim(); if (c && !have.has(impNorm(c)) && !miss.some(m => impNorm(m) === impNorm(c))) miss.push(c); });
+      const made = [];
+      miss.forEach(c => { const g = guessClassCycle(c); if (g) { createClassAuto(c, g); made.push(c); } });
+      if (!made.length) return false;
+      sortClasses(); populateClassSelect(); saveState(false);
+      showAlert('Classes recréées automatiquement : ' + made.join(', '));
+      return true;
+    } catch (e) { return false; }
+  }
   function renderAll() {
+    healClasses();
     if (currentTab === 'DASH') renderDash();
     if (currentTab === 'RESULTS') renderResults();
     if (currentTab === 'HONNEUR') renderHonneur();
