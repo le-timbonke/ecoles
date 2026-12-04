@@ -806,11 +806,12 @@
     </div>
     <div class="card">
       <h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Photos des élèves</h2>
-      <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">Cliquez sur le bouton, ouvrez le dossier « photos » (sur le Bureau) et validez. Chaque photo est attribuée à l'élève dont le matricule est le nom du fichier (ex. <code>MAT-001.jpg</code>, majuscules ou minuscules). Les noms des photos sont affichés en MAJUSCULES, y compris pour les photos déjà enregistrées.</p>
+      <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">Cliquez sur « Importer toutes les photos en un clic », choisissez le dossier « photos » (sur téléphone : sélectionnez toutes les photos dans la galerie) et validez. Chaque photo est attribuée à l'élève dont le matricule est le nom du fichier (ex. <code>MAT-001.jpg</code>, majuscules ou minuscules). Les noms des photos sont affichés en MAJUSCULES, y compris pour les photos déjà enregistrées.</p>
       <input type="file" id="photosFolder" webkitdirectory directory multiple accept="image/*" class="hidden" />
       <input type="file" id="photosFiles" multiple accept="image/*" class="hidden" />
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" id="btnPhotosFolder">Choisir le dossier « photos »</button>
+        <button type="button" class="btn btn-primary" id="btnPhotosAll" style="font-weight:700;">📥 Importer toutes les photos en un clic</button>
+        <button type="button" class="btn btn-outline" id="btnPhotosFolder">Choisir le dossier « photos »</button>
         <button type="button" class="btn btn-outline" id="btnPhotosFiles">Ou choisir des fichiers</button>
       </div>
       <div style="margin-top:10px;">
@@ -7521,6 +7522,17 @@ let pendingPhoto = null;
   }
   document.getElementById('btnPhotosFolder').addEventListener('click', () => document.getElementById('photosFolder').click());
   document.getElementById('btnPhotosFiles').addEventListener('click', () => document.getElementById('photosFiles').click());
+  // Un seul clic : choisir le dossier (ordinateur) -> toutes les images du dossier et de ses sous-dossiers sont importées.
+  // Sur téléphone (pas de choix de dossier) : la galerie s'ouvre, sélectionnez toutes les photos d'un coup.
+  document.getElementById('btnPhotosAll').addEventListener('click', async () => {
+    if (typeof window.showDirectoryPicker !== 'function') { document.getElementById('photosFiles').click(); return; }
+    try {
+      const dir = await window.showDirectoryPicker({ mode: 'read' }), files = [];
+      const walk = async (d, depth) => { for await (const [name, h] of d.entries()) { if (h.kind === 'file') { if (/\.(jpe?g|png|webp|gif|bmp)$/i.test(name)) files.push(await h.getFile()); } else if (depth < 3) await walk(h, depth + 1); } };
+      await walk(dir, 0);
+      await importPhotos(files);
+    } catch (err) { if (!err || err.name !== 'AbortError') alert("Dossier illisible : " + ((err && err.message) || '')); }
+  });
   ['photosFolder', 'photosFiles'].forEach(id => document.getElementById(id).addEventListener('change', (e) => { importPhotos(e.target.files).then(() => { e.target.value = ''; }); }));
 
   document.getElementById('sheetCard').addEventListener('change', (e) => {
@@ -8339,6 +8351,25 @@ let pendingPhoto = null;
 
   // ===== Panneau du super-administrateur : création et gestion des écoles =====
   let SUPER_ON = false;
+  // Suppression définitive d'une école : toutes ses données Firestore (les comptes de connexion Firebase Authentication restent à supprimer dans la console Firebase)
+  async function superDeleteSchool(db, id, setTxt) {
+    const eref = db.collection('ecoles').doc(id);
+    const wipe = async (ref) => { for (;;) { const snap = await ref.limit(300).get(); if (snap.empty) return; const b = db.batch(); snap.forEach(d => b.delete(d.ref)); await b.commit(); } };
+    setTxt('Suppression des données…');
+    for (const n of ['donnees', 'annuaire', 'messages', 'journal_support']) await wipe(eref.collection(n));
+    setTxt('Suppression des cours…');
+    const cs = await eref.collection('cours').get();
+    for (const c of cs.docs) { await wipe(c.ref.collection('fichiers')); await wipe(c.ref.collection('comments')); }
+    await wipe(eref.collection('cours'));
+    setTxt('Suppression des comptes…');
+    const ps = await eref.collection('profils').get();
+    for (const pr of ps.docs) {
+      if (pr.id === SUPER_UID) continue;
+      try { const ix = await db.collection('utilisateurs').doc(pr.id).get(); if (ix.exists && ix.data().ecole === id) await ix.ref.delete(); } catch (e) { /* index orphelin sans gravité */ }
+    }
+    await wipe(eref.collection('profils'));
+    await eref.delete();
+  }
   function superEnter() {
     if (SUPER_ON) { const p0 = document.getElementById('superPanel'); if (p0) p0.style.display = ''; return; }
     SUPER_ON = true;
@@ -8433,7 +8464,7 @@ let pendingPhoto = null;
         box.innerHTML = rows.map(r => { const sus = r.statut === 'suspendu'; return `<div class="card" style="padding:12px;">
           <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;"><strong>${esc(r.nom || r.id)}</strong><span style="font-size:.75rem;padding:2px 8px;border-radius:999px;background:${sus ? '#fee2e2' : '#dcfce7'};color:${sus ? '#b91c1c' : '#15803d'};">${sus ? 'Suspendue' : 'Active'}</span></div>
           <div style="font-size:.82rem;color:#475569;margin:4px 0 8px;">Code : <strong>${esc(r.id)}</strong><br>Administrateur : ${esc(r.adminEmail || '—')}<br>Créée le ${esc(String(r.createdAt || '').slice(0, 10))}</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-primary" type="button" data-act="open" data-id="${esc(r.id)}" data-nom="${esc(r.nom || r.id)}">Ouvrir l'école</button><button class="btn btn-outline" type="button" data-act="${sus ? 'react' : 'susp'}" data-id="${esc(r.id)}">${sus ? 'Réactiver' : 'Suspendre'}</button><button class="btn btn-outline" type="button" data-act="reset" data-mail="${esc(r.adminEmail || '')}">Réinitialiser le mot de passe de l'admin</button></div></div>`; }).join('');
+          <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-primary" type="button" data-act="open" data-id="${esc(r.id)}" data-nom="${esc(r.nom || r.id)}">Ouvrir l'école</button><button class="btn btn-outline" type="button" data-act="${sus ? 'react' : 'susp'}" data-id="${esc(r.id)}">${sus ? 'Réactiver' : 'Suspendre'}</button><button class="btn btn-outline" type="button" data-act="reset" data-mail="${esc(r.adminEmail || '')}">Réinitialiser le mot de passe de l'admin</button><button class="btn btn-outline" type="button" data-act="edit" data-id="${esc(r.id)}" data-nom="${esc(r.nom || r.id)}">✏️ Modifier</button><button class="btn btn-outline" type="button" data-act="del" data-id="${esc(r.id)}" data-nom="${esc(r.nom || r.id)}" style="color:#b91c1c;border-color:#b91c1c;">🗑️ Supprimer</button></div></div>`; }).join('');
       } catch (e) { box.innerHTML = '<div style="color:#b91c1c;font-size:.9rem;">Chargement impossible : ' + esc((e && e.message) || '') + '</div>'; }
     }
     $('spList').addEventListener('click', async (e) => {
@@ -8448,6 +8479,20 @@ let pendingPhoto = null;
         } else if (act === 'susp' || act === 'react') {
           if (act === 'susp' && !confirm("Suspendre cette école ? Plus personne ne pourra s'y connecter.")) return;
           await db.collection('ecoles').doc(b.dataset.id).update({ statut: act === 'susp' ? 'suspendu' : 'actif' });
+          load();
+        } else if (act === 'edit') {
+          const nn = prompt("Nouveau nom de l'école :", b.dataset.nom); if (nn === null) return;
+          const v = nn.trim(); if (!v) return alert('Le nom ne peut pas être vide.');
+          await db.collection('ecoles').doc(b.dataset.id).update({ nom: v });
+          load();
+        } else if (act === 'del') {
+          const sid = b.dataset.id;
+          const t = prompt("SUPPRESSION DÉFINITIVE de « " + b.dataset.nom + " » : élèves, notes, paiements, comptes, photos, messages… Cette action est irréversible.\n\nPour confirmer, tapez le code de l'école : " + sid);
+          if (t === null) return;
+          if (t.trim().toLowerCase() !== sid) return alert('Code incorrect : suppression annulée.');
+          const old = b.textContent; b.disabled = true;
+          try { await superDeleteSchool(db, sid, x => { b.textContent = x; }); alert('École « ' + b.dataset.nom + ' » supprimée.'); }
+          finally { b.disabled = false; b.textContent = old; }
           load();
         } else if (act === 'reset') {
           if (!b.dataset.mail) return alert("Pas d'adresse e-mail enregistrée.");
