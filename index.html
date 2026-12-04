@@ -817,6 +817,7 @@
         <label style="display:flex; gap:8px; align-items:center; font-size:0.85rem; cursor:pointer;"><input type="checkbox" id="phAuto" checked /> Enregistrer automatiquement une copie de chaque photo importée, renommée <code>MATRICULE.jpg</code></label>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
           <button type="button" class="btn btn-outline" id="btnPhDir" style="display:none;">📁 Choisir le dossier de sauvegarde</button>
+          <button type="button" class="btn btn-outline" id="btnPhAllDir" style="display:none;">📥 Copier toutes les photos dans le dossier</button>
           <button type="button" class="btn btn-outline" id="btnPhZip">⬇️ Télécharger toutes les photos renommées (ZIP)</button>
         </div>
         <p id="phDirInfo" style="font-size:0.78rem; color:var(--muted); margin-top:6px;"></p>
@@ -6428,7 +6429,7 @@ return r('./index');})();
     appState.students.forEach(st => { if (String(st.matricule || '').trim().toLowerCase() === k) delete st.photo; });
   }
   async function phSet(mat, blobOrData) {
-    try { appState.photos = appState.photos || {}; let d = blobOrData; if (typeof d !== 'string') { d = await editPhoto(d); if (!d) return; } appState.photos[mat] = d; saveState(false); showAlert('Photo enregistrée.'); } catch (err) { alert('Photo illisible ou mémoire pleine.'); }
+    try { appState.photos = appState.photos || {}; let d = blobOrData; if (typeof d !== 'string') { d = await editPhoto(d); if (!d) return; } appState.photos[mat] = d; saveState(false); showAlert('Photo enregistrée.'); phAutoDir([mat]); } catch (err) { alert('Photo illisible ou mémoire pleine.'); }
     renderPhotoMgr();
   }
   document.getElementById('photoMgr').addEventListener('change', (e) => {
@@ -7455,7 +7456,9 @@ let pendingPhoto = null;
   }
   const phZipName = () => 'photos_renommees_' + new Date().toISOString().slice(0, 10) + '.zip';
   // Enregistre les photos dans le dossier choisi ; sinon télécharge un ZIP. Retourne un texte pour le compte rendu.
-  async function phBackup(keys) {
+  // Copie silencieuse dans le dossier choisi (si la case est cochée et qu'un dossier est choisi)
+  function phAutoDir(keys) { try { const a = document.getElementById('phAuto'); if (PH_DIR_OK && a && a.checked) phBackup(keys, true).then(t => { if (t) showAlert(t.replace(/<[^>]+>/g, '')); }).catch(() => {}); } catch (e) {} }
+  async function phBackup(keys, dirOnly) {
     const entries = keys.map(k => phEntry(k, appState.photos[k])).filter(Boolean);
     if (!entries.length) return '';
     if (PH_DIR_OK) {
@@ -7471,6 +7474,7 @@ let pendingPhoto = null;
         }
       } catch (err) { /* on retombe sur le ZIP */ }
     }
+    if (dirOnly) return '';
     downloadBytes(zipBytes(entries), phZipName(), 'application/zip');
     return `Copie renommée : ${entries.length} photo(s) téléchargée(s) dans le fichier ZIP ${esc(phZipName())} (dossier Téléchargements).`;
   }
@@ -7483,7 +7487,7 @@ let pendingPhoto = null;
       const h = await phDirGet();
       info.textContent = h ? `Dossier de sauvegarde : « ${h.name} » — chaque photo importée y est enregistrée automatiquement.` : "Aucun dossier choisi : un ZIP est téléchargé après chaque import. Choisissez un dossier pour un enregistrement direct.";
     };
-    if (PH_DIR_OK) { bd.style.display = ''; bd.addEventListener('click', async () => { try { const h = await window.showDirectoryPicker({ mode: 'readwrite' }); await phDirSet(h); } catch (e) { return; } showInfo(); }); }
+    if (PH_DIR_OK) { const ba = document.getElementById('btnPhAllDir'); ba.style.display = ''; ba.addEventListener('click', async () => { if (!(await phDirGet())) return alert("Choisissez d'abord le dossier de sauvegarde."); const keys = Object.keys(appState.photos || {}); if (!keys.length) return alert('Aucune photo enregistrée.'); const t = await phBackup(keys, true); document.getElementById('photosReport').innerHTML = t || 'Copie impossible : autorisez l\'accès au dossier puis réessayez.'; }); bd.style.display = ''; bd.addEventListener('click', async () => { try { const h = await window.showDirectoryPicker({ mode: 'readwrite' }); await phDirSet(h); } catch (e) { return; } showInfo(); }); }
     document.getElementById('btnPhZip').addEventListener('click', () => {
       const keys = Object.keys(appState.photos || {});
       if (!keys.length) return alert('Aucune photo enregistrée.');
