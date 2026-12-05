@@ -2707,74 +2707,18 @@ return r('./index');})();
   if (warn) warn.style.display = 'none';
 
   const INITIAL_DATA = {
-    anciens: [
-      { matricule: '25-014', prenom: 'Aminata', nomFamille: 'Konaté', sexe: 'F', naissance: '2013-04-12', lieuNaissance: 'Conakry', adresse: 'Ratoma, Conakry', pere: 'Mamadou Konaté', mere: 'Fanta Camara', contact: '+224 620 00 00 01', classe: 'CM2' },
-      { matricule: '25-021', prenom: 'Ibrahima', nomFamille: 'Soumah', sexe: 'M', naissance: '2010-09-03', lieuNaissance: 'Kindia', adresse: 'Kaloum, Conakry', pere: 'Sékou Soumah', mere: 'Hawa Diallo', contact: '+224 621 00 00 02', classe: '10ème Année A' },
-      { matricule: '25-033', prenom: 'Mariam', nomFamille: 'Traoré', sexe: 'F', naissance: '2011-01-25', lieuNaissance: 'Labé', adresse: 'Matoto, Conakry', pere: 'Alpha Traoré', mere: 'Kadiatou Bah', contact: '+224 622 00 00 03', classe: '10ème Année A' }
-    ],
+    anciens: [],
     cycle: 'COLLEGE',
-    classe: '10ème Année A',
-    periode: 'S1',
+    classe: '10ème A',
+    periode: 'M1',
     classes: [
-      { nom: '10ème Année A', cycle: 'COLLEGE' },
-      { nom: 'CM2', cycle: 'PRIMAIRE' },
+      { nom: '10ème A', cycle: 'COLLEGE' },
       { nom: 'Petite Section', cycle: 'PRIMAIRE', niveau: 'PRESCOLAIRE' },
       { nom: 'Moyenne Section', cycle: 'PRIMAIRE', niveau: 'PRESCOLAIRE' },
       { nom: 'Grande Section', cycle: 'PRIMAIRE', niveau: 'PRESCOLAIRE' }
     ],
-    subjects: {
-      PRIMAIRE: [
-        { id: 'p1', nom: 'Calcul / Arithmétique', coef: 2 },
-        { id: 'p2', nom: 'Lecture & Écriture', coef: 2 },
-        { id: 'p3', nom: 'Sciences d Observation', coef: 1 },
-        { id: 'p4', nom: 'Histoire - Géographie', coef: 1 }
-      ],
-      COLLEGE: [
-        { id: 'c1', nom: 'Mathématiques', coef: 4 },
-        { id: 'c2', nom: 'Physique - Chimie', coef: 3 },
-        { id: 'c3', nom: 'Français', coef: 3 },
-        { id: 'c4', nom: 'Biologie / SVT', coef: 2 },
-        { id: 'c5', nom: 'Anglais', coef: 2 }
-      ]
-    },
-    students: [
-      {
-        id: 1, matricule: '26-001', classe: '10ème Année A', nom: 'Diallo Mamadou', total: 2500000, paye: 2500000, absences: 0,
-        notes: {
-          p1: { n10: 8.5 }, p2: { n10: 8.0 }, p3: { n10: 7.5 }, p4: { n10: 9.0 },
-          c1: { cours: 15, compo: 16 }, c2: { cours: 14, compo: 15 }, c3: { cours: 13, compo: 14 }, c4: { cours: 16, compo: 15 }, c5: { cours: 14, compo: 14 }
-        }
-      },
-      {
-        id: 2, matricule: '26-002', classe: '10ème Année A', nom: 'Camara Fatoumata', total: 2500000, paye: 1500000, absences: 1,
-        notes: {
-          p1: { n10: 9.0 }, p2: { n10: 8.5 }, p3: { n10: 8.5 }, p4: { n10: 8.0 },
-          c1: { cours: 16, compo: 17.5 }, c2: { cours: 15, compo: 16 }, c3: { cours: 15, compo: 15 }, c4: { cours: 14, compo: 16 }, c5: { cours: 16, compo: 17 }
-        }
-      },
-      {
-        id: 3, matricule: '26-003', classe: '10ème Année A', nom: 'Bah Ibrahim', total: 2500000, paye: 1000000, absences: 3,
-        notes: {
-          p1: { n10: 6.5 }, p2: { n10: 6.0 }, p3: { n10: 5.5 }, p4: { n10: 7.0 },
-          c1: { cours: 10.5, compo: 9.5 }, c2: { cours: 11, compo: 10 }, c3: { cours: 12, compo: 11.5 }, c4: { cours: 10, compo: 11 }, c5: { cours: 11, compo: 10 }
-        }
-      },
-      {
-        id: 4, matricule: '26-004', classe: '10ème Année A', nom: 'Sylla Aïssatou', total: 2500000, paye: 2000000, absences: 0,
-        notes: {
-          p1: { n10: 7.5 }, p2: { n10: 8.0 }, p3: { n10: 7.0 }, p4: { n10: 7.5 },
-          c1: { cours: 13.5, compo: 14 }, c2: { cours: 12.5, compo: 13 }, c3: { cours: 14, compo: 14.5 }, c4: { cours: 13, compo: 13.5 }, c5: { cours: 15, compo: 14 }
-        }
-      },
-      {
-        id: 5, matricule: '26-005', classe: 'CM2', nom: 'Bangoura Mariama', total: 2500000, paye: 2500000, absences: 0,
-        notes: { p1: { n10: 9.0 }, p2: { n10: 8.5 }, p3: { n10: 8.0 }, p4: { n10: 9.0 } }
-      },
-      {
-        id: 6, matricule: '26-006', classe: 'CM2', nom: 'Keita Sékou', total: 2500000, paye: 1250000, absences: 2,
-        notes: { p1: { n10: 6.5 }, p2: { n10: 7.0 }, p3: { n10: 6.0 }, p4: { n10: 7.5 } }
-      }
-    ]
+    subjects: { PRIMAIRE: [], COLLEGE: [] },
+    students: []
   };
 
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -2849,11 +2793,9 @@ return r('./index');})();
   const DEFAULT_USERS = [
     { id: 'u1', username: 'admin@ecole.gn',         nom: 'Administrateur',             role: 'ADMIN',     pwd: hashPwd('admin123'),     statut: 'actif', affect: [], eleves: [] },
     { id: 'u2', username: 'direction@ecole.gn',     nom: 'La Direction',               role: 'DIRECTION', pwd: hashPwd('direction123'), statut: 'actif', affect: [], eleves: [] },
-    { id: 'u3', username: 'soumah@ecole.gn',        nom: 'M. Soumah',                  role: 'PROF',      pwd: hashPwd('prof123'),      statut: 'actif', affect: [{ classe: '10ème Année A', subId: 'c1' }], eleves: [] },
-    { id: 'u4', username: 'toure@ecole.gn',         nom: 'M. Touré',                   role: 'PROF',      pwd: hashPwd('prof123'),      statut: 'actif', affect: [{ classe: '10ème Année A', subId: 'c2' }], eleves: [] },
-    { id: 'u5', username: 'barry@ecole.gn',         nom: 'Mme Barry',                  role: 'PROF',      pwd: hashPwd('prof123'),      statut: 'actif', affect: [{ classe: 'CM2', subId: 'p1' }, { classe: 'CM2', subId: 'p2' }, { classe: 'CM2', subId: 'p3' }, { classe: 'CM2', subId: 'p4' }], eleves: [] },
-    { id: 'u6', username: 'mamadou@ecole.gn',       nom: 'Diallo Mamadou',             role: 'ELEVE',     pwd: hashPwd('eleve123'),     statut: 'actif', affect: [], eleves: [1] },
-    { id: 'u7', username: 'parent.camara@ecole.gn', nom: 'Parent de Camara Fatoumata', role: 'PARENT',    pwd: hashPwd('parent123'),    statut: 'actif', affect: [], eleves: [2] }
+    { id: 'u3', username: 'soumah@ecole.gn',        nom: 'M. Soumah',                  role: 'PROF',      pwd: hashPwd('prof123'),      statut: 'actif', affect: [], eleves: [] },
+    { id: 'u4', username: 'toure@ecole.gn',         nom: 'M. Touré',                   role: 'PROF',      pwd: hashPwd('prof123'),      statut: 'actif', affect: [], eleves: [] },
+    { id: 'u5', username: 'barry@ecole.gn',         nom: 'Mme Barry',                  role: 'PROF',      pwd: hashPwd('prof123'),      statut: 'actif', affect: [], eleves: [] }
   ];
 
   // Périodes : trimestres au primaire, semestres au collège/lycée, puis moyenne annuelle
@@ -2865,6 +2807,11 @@ return r('./index');})();
 
   // Année scolaire : octobre à juin (9 mensualités)
   const MOIS = ['Octobre', 'Novembre', 'Décembre', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin'];
+  // Classes qui composent chaque mois, d'octobre à juin : 6ème A et 10ème A (une composition par mois et par matière)
+  const isMonthlyClass = c => /^(6|10)(è|e)me\s*A$/i.test(String(c || '').trim());
+  const monthDe = m => (/^[AEIOUÉÈ]/i.test(m) ? "d'" : 'de ') + m;
+  const MONTH_PERIODS = MOIS.map((m, i) => ({ id: 'M' + (i + 1), label: 'Composition du mois ' + monthDe(m), court: m, titre: 'RÉSULTAT de la composition du mois ' + monthDe(m), mensuel: true }));
+  const periodsFor = (cyc, classe) => isMonthlyClass(classe) ? MONTH_PERIODS : (PERIODS[cyc] || PERIODS.COLLEGE);
   let START_YEAR = 2026; // année de début de l'année scolaire en cours (modifiable : « Ouvrir une nouvelle année »)
   const DEFAULT_FEES = {
     COLLEGE:  { inscription: 250000, reinscription: 150000, mensualite: 250000 },
@@ -2958,12 +2905,37 @@ return r('./index');})();
     appState.rolePerms.ADMIN = Object.keys(PERM_LABELS); // l'administrateur garde toujours tous les droits
 
     if (!Array.isArray(appState.classes) || !appState.classes.length) {
-      const cur = appState.classe || '10ème Année A';
-      appState.classes = [{ nom: cur, cycle: appState.cycle || 'COLLEGE' }];
-      const other = appState.classes[0].cycle === 'PRIMAIRE' ? { nom: '10ème Année A', cycle: 'COLLEGE' } : { nom: 'CM2', cycle: 'PRIMAIRE' };
-      if (other.nom !== cur) appState.classes.push(other);
+      appState.classes = [{ nom: appState.classe || '10ème A', cycle: appState.cycle || 'COLLEGE' }];
     }
     appState.students.forEach(st => { if (!st.classe) st.classe = appState.classes[0].nom; });
+
+    // Suppression (une fois) des élèves, matières et classes de démonstration créés par défaut dans les anciennes versions
+    if (!appState.demoCleanV2) {
+      const DEMO_STU = { '26-001': 'Diallo Mamadou', '26-002': 'Camara Fatoumata', '26-003': 'Bah Ibrahim', '26-004': 'Sylla Aïssatou', '26-005': 'Bangoura Mariama', '26-006': 'Keita Sékou' };
+      const DEMO_SUB = { p1: ['Calcul / Arithmétique', 2], p2: ['Lecture & Écriture', 2], p3: ['Sciences d Observation', 1], p4: ['Histoire - Géographie', 1], c1: ['Mathématiques', 4], c2: ['Physique - Chimie', 3], c3: ['Français', 3], c4: ['Biologie / SVT', 2], c5: ['Anglais', 2] };
+      let removed = 0;
+      const nb = appState.students.length;
+      const wk = t => String(t || '').trim().split(/\s+/).sort().join(' '); // « Diallo Mamadou » ou « Mamadou Diallo »
+      appState.students = appState.students.filter(st => !(DEMO_STU[st.matricule] && wk(DEMO_STU[st.matricule]) === wk(st.nom) && /^[1-6]$/.test(String(st.id))));
+      removed += nb - appState.students.length;
+      const hasNote = (cl, sid) => appState.students.some(st => st.classe === cl && (((st.periodes) && Object.keys(st.periodes).some(pid => st.periodes[pid] && st.periodes[pid][sid] && Object.keys(st.periodes[pid][sid]).length)) || (st.notes && st.notes[sid] && Object.keys(st.notes[sid]).length)));
+      Object.keys(appState.subjects || {}).forEach(cl => {
+        if (!Array.isArray(appState.subjects[cl])) return;
+        const before = appState.subjects[cl].length;
+        appState.subjects[cl] = appState.subjects[cl].filter(sb => !(DEMO_SUB[sb.id] && DEMO_SUB[sb.id][0] === sb.nom && DEMO_SUB[sb.id][1] === sb.coef && !hasNote(cl, sb.id)));
+        removed += before - appState.subjects[cl].length;
+      });
+      ['10ème Année A', 'CM2'].forEach(nm => {
+        const i = appState.classes.findIndex(c => c.nom === nm);
+        if (i < 0 || appState.students.some(st => st.classe === nm) || (appState.subjects[nm] || []).length) return;
+        appState.classes.splice(i, 1); delete appState.subjects[nm]; if (appState.fees) delete appState.fees[nm]; removed++;
+      });
+      if (Array.isArray(appState.archives)) {
+        const k = appState.archives.findIndex(a => a.id === 'a_seed' && a.partial && (a.students || []).every(x => ['25-014', '25-021', '25-033'].includes(x.matricule)));
+        if (k >= 0) { appState.archives.splice(k, 1); removed++; }
+      }
+      if (removed || appState.students.length) { appState.demoCleanV2 = true; if (removed) window.__demoDirty = true; }
+    }
 
     // Notes par période : les notes déjà saisies passent dans la 1ère période de leur cycle
     appState.students.forEach(st => {
@@ -2976,8 +2948,8 @@ return r('./index');})();
         st.periodes[pid][subId] = st.notes[subId];
       });
     });
-    if (![...(PERIODS[appState.cycle] || PERIODS.COLLEGE), ANNUEL].some(p => p.id === appState.periode)) {
-      appState.periode = (PERIODS[appState.cycle] || PERIODS.COLLEGE)[0].id;
+    if (![...periodsFor(appState.cycle, appState.classe), ANNUEL].some(p => p.id === appState.periode)) {
+      appState.periode = periodsFor(appState.cycle, appState.classe)[0].id;
     }
 
     // Matières par classe (avant : une liste par cycle)
@@ -2991,7 +2963,7 @@ return r('./index');})();
 
     if (!Array.isArray(appState.archives)) {
       const old = Array.isArray(appState.anciens) ? appState.anciens : clone(INITIAL_DATA.anciens);
-      appState.archives = [{
+      appState.archives = !old.length ? [] : [{
         id: 'a_seed', annee: '2025-2026', date: '', partial: true, classes: [], subjects: {}, fees: {},
         students: old.map((o, i) => ({ id: i + 1, matricule: o.matricule, prenom: o.prenom || '', nomFamille: o.nomFamille || o.nom || '', nom: ((o.prenom || '') + ' ' + (o.nomFamille || o.nom || '')).trim(), sexe: o.sexe || '', naissance: o.naissance || '', lieuNaissance: o.lieuNaissance || '', adresse: o.adresse || '', pere: o.pere || '', mere: o.mere || '', contact: o.contact || '', classe: o.classe || '', typeInsc: 'INSCRIPTION', paiements: [], absences: 0, notes: {} }))
       }];
@@ -3742,12 +3714,13 @@ return r('./index');})();
   }
   function periodLabel(pid) {
     pid = pid || appState.periode;
-    const all = [...PERIODS.PRIMAIRE, ...PERIODS.COLLEGE, ANNUEL];
+    const all = [...PERIODS.PRIMAIRE, ...PERIODS.COLLEGE, ...MONTH_PERIODS, ANNUEL];
     const f = all.find(p => p.id === pid);
     return f ? f.label : pid;
   }
   function syncPeriodSelect() {
-    const list = PERIODS[appState.cycle] || PERIODS.COLLEGE;
+    const cl = (document.getElementById('classeInput') || {}).value || appState.classe;
+    const list = periodsFor(appState.cycle, cl);
     const opts = list.concat([ANNUEL]);
     if (!opts.some(p => p.id === appState.periode)) appState.periode = list[0].id;
     const sel = document.getElementById('periodeSelect');
@@ -3927,8 +3900,9 @@ return r('./index');})();
     return !(appState.subjects[st.classe] || []).some(sb => { const n = rawNote(st, pid, sb.id); return n && ['cours', 'compo', 'm1', 'm2', 'm3', 'n10'].some(k => (parseFloat(n[k]) || 0) > 0); });
   }
   function isAbandon(st, cycle) {
-    if (!PERIODS[cycle] || PERIODS[cycle].length < 2) return false;
-    const last = PERIODS[cycle][PERIODS[cycle].length - 1].id;
+    const pl = periodsFor(cycle, st.classe);
+    if (!pl || pl.length < 2) return false;
+    const last = pl[pl.length - 1].id;
     if (!periodEmpty(st, last)) return false;
     return appState.students.some(o => o.classe === st.classe && o.id !== st.id && !periodEmpty(o, last));
   }
@@ -3958,7 +3932,7 @@ return r('./index');})();
     const pid = pidArg || appState.periode;
     if (pid === 'AN') {
       const sb = (appState.subjects[student.classe] || []).find(x => x.id === subId);
-      const list = (PERIODS[cycle] || []).map(p => ({ n: rawNote(student, p.id, subId), p })).filter(x => x.n).map(x => calcNote(x.n, cycle, cmFor(sb, x.p.id), noCoursClass(student.classe)));
+      const list = periodsFor(cycle, student.classe).map(p => ({ n: rawNote(student, p.id, subId), p })).filter(x => x.n).map(x => calcNote(x.n, cycle, cmFor(sb, x.p.id), noCoursClass(student.classe)));
       const avg = k => list.length ? list.reduce((a, x) => a + x[k], 0) / list.length : 0;
       return cycle === 'PRIMAIRE' ? { moy: avg('moy') } : { cours: avg('cours'), compo: avg('compo'), moy: avg('moy'), noC: noCoursClass(student.classe) };
     }
@@ -3993,9 +3967,9 @@ return r('./index');})();
   }
 
   function renderNotesAnnual(sub, cycle, head, body) {
-    const periods = PERIODS[cycle];
+    const periods = periodsFor(cycle, appState.classe);
     document.getElementById('formulaHint').textContent = "Lecture seule — la moyenne annuelle est la moyenne des périodes déjà saisies. Choisissez un trimestre / semestre pour saisir les notes.";
-    head.innerHTML = `<tr><th>Matricule</th><th>Élève</th>${periods.map(p => `<th class="text-center">${p.label}</th>`).join('')}<th class="text-center highlight-green">Moy. annuelle</th></tr>`;
+    head.innerHTML = `<tr><th>Matricule</th><th>Élève</th>${periods.map(p => `<th class="text-center">${p.court || p.label}</th>`).join('')}<th class="text-center highlight-green">Moy. annuelle</th></tr>`;
     body.innerHTML = classStudents().map(st => `<tr>
       <td><code>${st.matricule}</code></td>
       <td><strong>${esc(st.nom)}</strong></td>
@@ -4070,8 +4044,8 @@ return r('./index');})();
   }
 
   function renderAnnualTable(student, bul, cycle, bHead, bBody, bFoot) {
-    const periods = PERIODS[cycle], ab = isAbandon(student, cycle);
-    bHead.innerHTML = `<tr><th>Matières</th>${periods.map(p => `<th class="text-center">${p.label}</th>`).join('')}<th class="text-center">Moyenne annuelle</th><th class="text-center">Coef</th><th class="text-center">Moy. Pondérée</th><th>Appréciation</th></tr>`;
+    const periods = periodsFor(cycle, student.classe), ab = isAbandon(student, cycle);
+    bHead.innerHTML = `<tr><th>Matières</th>${periods.map(p => `<th class="text-center">${p.court || p.label}</th>`).join('')}<th class="text-center">Moyenne annuelle</th><th class="text-center">Coef</th><th class="text-center">Moy. Pondérée</th><th>Appréciation</th></tr>`;
     bBody.innerHTML = bul.rows.map(r => `<tr>
       <td><strong>${esc(r.nom)}</strong></td>
       ${periods.map(p => `<td class="text-center">${rawNote(student, p.id, r.id) ? getSubjectNote(student, r.id, cycle, p.id).moy.toFixed(3) : '—'}</td>`).join('')}
@@ -4529,14 +4503,14 @@ return r('./index');})();
     const bareme = cycle === 'PRIMAIRE' ? 10 : 20;
     const seuil = bareme / 2;
     const fmt = n => n.toFixed(3);
-    const periods = PERIODS[cycle] || [];
+    const periods = periodsFor(cycle, appState.classe);
     const sts = classStudents();
     const curIdx = periods.findIndex(p => p.id === appState.periode); // -1 si moyenne annuelle
     document.getElementById('resSub').textContent = `${appState.classe || 'Aucune classe'} • ${periodLabel()} • Barème sur ${bareme} • ${sts.length} élève(s)`;
 
     { const cl = appState.classes.find(c => c.nom === appState.classe) || {};
       document.getElementById('rpPeriode').textContent = periodLabel();
-      document.getElementById('resTitre').textContent = curIdx >= 0 ? 'Résultat du ' + periods[curIdx].label : 'Résultat annuel';
+      document.getElementById('resTitre').textContent = curIdx >= 0 ? (periods[curIdx].titre || 'Résultat du ' + periods[curIdx].label) : 'Résultat annuel';
       document.getElementById('rpClasse').textContent = appState.classe || '';
       const dh = appState.direction || {};
       document.getElementById('rhIre').textContent = dh.ire || '………………';
@@ -5761,13 +5735,14 @@ return r('./index');})();
   });
   // ===== Notes et élèves : import / export Excel (le fichier exporté a le même format que le fichier à importer) =====
   const numFr = v => { const t = String(v == null ? '' : v).trim().replace(',', '.'); return t === '' || isNaN(parseFloat(t)) ? null : parseFloat(t); };
-  function notesImpCols(cyc, pid) {
+  function notesImpCols(cyc, pid, classe) {
     if (cyc === 'PRIMAIRE') return { keys: ['n10'], heads: ['Note'] };
+    if (noCoursClass(classe)) return { keys: ['compo'], heads: ['Compo'] }; // 10ème A et Terminale : pas de mois, seulement la composition
     const mi = SEM_MOIS[pid] || SEM_MOIS.S1;
     return { keys: ['m1', 'm2', 'm3', 'compo'], heads: [MOIS[mi[0]], MOIS[mi[1]], MOIS[mi[2]], 'Compo'] };
   }
   const canEditSubjectIn = (classe, pid, subId) => { if (!can('notes_edit') || pid === 'AN') return false; if (currentUser.role === 'PROF') return isAssigned(classe, subId); return true; };
-  function nxCtx(classe, pid) { const cyc = classCycle(classe) || 'COLLEGE'; return Object.assign({ classe, pid, cyc, max: cyc === 'PRIMAIRE' ? 10 : 20 }, notesImpCols(cyc, pid)); }
+  function nxCtx(classe, pid) { const cyc = classCycle(classe) || 'COLLEGE'; return Object.assign({ classe, pid, cyc, max: cyc === 'PRIMAIRE' ? 10 : 20 }, notesImpCols(cyc, pid, classe)); }
   const nxHeaders = ctx => ['Matricule', 'Élève', 'Classe', 'Matière'].concat(ctx.heads);
   const fileSafe = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
   function nxRows(ctx, withValues, onlySubId) {
@@ -5843,7 +5818,7 @@ return r('./index');})();
   const cardCtx = () => nxCtx(document.getElementById('nxClasse').value, document.getElementById('nxPeriode').value);
   function fillNxPeriods() {
     const nc = document.getElementById('nxClasse'), np = document.getElementById('nxPeriode'); if (!nc || !np) return;
-    const list = PERIODS[classCycle(nc.value) || 'COLLEGE'] || PERIODS.COLLEGE, cur = np.value;
+    const list = periodsFor(classCycle(nc.value) || 'COLLEGE', nc.value), cur = np.value;
     np.innerHTML = list.map(p => `<option value="${p.id}">${esc(p.label)}</option>`).join('');
     if (list.some(p => p.id === cur)) np.value = cur; else if (list.some(p => p.id === appState.periode)) np.value = appState.periode;
   }
@@ -6201,7 +6176,7 @@ return r('./index');})();
         <div><label for="satPhoto">Photo ${ph ? '(déjà enregistrée)' : '(à ajouter)'}</label><input type="file" id="satPhoto" accept="image/*" ${edit ? '' : 'disabled'} /></div>
         <div><label for="satMotifSel">Motif (modèle)</label><select id="satMotifSel">${SAT_MOTIFS.map(m => `<option>${esc(m)}</option>`).join('')}</select></div>
         <div><label for="satDate">Date</label><input type="date" id="satDate" value="${todayISO()}" /></div>
-        <div><label for="satClasses">Classe(s) tenue(s)</label><input type="text" id="satClasses" value="${esc(cur ? empTeaching(cur).classes.join(', ') : '')}" placeholder="ex. 10ème Année A, 11ème Année B" /></div>
+        <div><label for="satClasses">Classe(s) tenue(s)</label><input type="text" id="satClasses" value="${esc(cur ? empTeaching(cur).classes.join(', ') : '')}" placeholder="ex. 10ème A, 11ème B" /></div>
         <div><label for="satMat">Matière(s) enseignée(s)</label><input type="text" id="satMat" value="${esc(cur ? empTeaching(cur).matieres.join(', ') : '')}" placeholder="ex. Mathématiques" /></div>
       </div>
       <div style="margin-top:8px;"><label for="satMotif">Motif (modifiable)</label><textarea id="satMotif" rows="2" style="width:100%;">${esc(SAT_MOTIFS[0])}</textarea></div>
@@ -6711,7 +6686,7 @@ return r('./index');})();
   }
   function resultInfo(st) {
     const cyc = classCycle(st.classe) || 'COLLEGE', bar = cyc === 'PRIMAIRE' ? 10 : 20;
-    const per = (PERIODS[cyc] || []).filter(p => hasPeriodData(st, p.id));
+    const per = periodsFor(cyc, st.classe).filter(p => hasPeriodData(st, p.id));
     if (!per.length) return null;
     const p = per[per.length - 1], r2 = v => parseFloat(v.toFixed(3));
     const mates = appState.students.filter(s => s.classe === st.classe);
@@ -6909,6 +6884,7 @@ return r('./index');})();
     } catch (e) { return false; }
   }
   function renderAll() {
+    if (window.__demoDirty && currentUser && can('config')) { window.__demoDirty = false; try { populateClassSelect(); syncPeriodSelect(); saveState(false); showAlert('Données de démonstration supprimées (élèves, matières et classes par défaut).'); } catch (e) {} }
     healClasses();
     if (currentTab === 'DASH') renderDash();
     if (currentTab === 'RESULTS') renderResults();
@@ -7175,7 +7151,8 @@ return r('./index');})();
   });
 
   document.getElementById('classeInput').addEventListener('change', () => {
-    if (isViewerOnly()) appState.classe = document.getElementById('classeInput').value; else saveState(false);
+    appState.classe = document.getElementById('classeInput').value; syncPeriodSelect();
+    if (!isViewerOnly()) saveState(false);
     populateSubjectsSelect();
     renderAll();
   });
@@ -7634,7 +7611,7 @@ let pendingPhoto = null;
     const rows = withArchive(arch, () => {
       const cycOf = st => classCycle(st.classe) || 'COLLEGE';
       const moys = {};
-      if (full) arch.students.forEach(st => { moys[st.id] = PERIODS[cycOf(st)].some(p => hasPeriodData(st, p.id)) ? computeStudentBulletin(st, cycOf(st), 'AN').moyGen : null; });
+      if (full) arch.students.forEach(st => { moys[st.id] = periodsFor(cycOf(st), st.classe).some(p => hasPeriodData(st, p.id)) ? computeStudentBulletin(st, cycOf(st), 'AN').moyGen : null; });
       const r2 = x => parseFloat(x.toFixed(3));
       return arch.students
         .filter(st => (!cSel.value || st.classe === cSel.value) && (!q || (st.nom || '').toLowerCase().includes(q) || (st.matricule || '').toLowerCase().includes(q)))
@@ -7661,7 +7638,7 @@ let pendingPhoto = null;
       const st = arch.students.find(x => x.id === sid);
       if (!st) return '';
       const cyc = classCycle(st.classe) || 'COLLEGE';
-      const periods = PERIODS[cyc];
+      const periods = periodsFor(cyc, st.classe);
       let notes = '<p style="color:var(--muted); margin-top:10px;">Pas de notes ni de paiements dans cette archive.</p>';
       if (!arch.partial) {
         const bul = computeStudentBulletin(st, cyc, 'AN');
@@ -7669,7 +7646,7 @@ let pendingPhoto = null;
         const pays = (st.paiements || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
         const lib = p => p.type === 'DROIT' ? droitLabel(st) : 'Mensualité ' + MOIS[p.mois] + ' ' + moisYear(p.mois);
         notes = `<h3 style="margin-top:14px;">Notes de l'année</h3>
-          <table><thead><tr><th>Matière</th><th class="text-center">Coef</th>${periods.map(p => `<th class="text-center">${p.label}</th>`).join('')}<th class="text-center">Moy. annuelle</th></tr></thead>
+          <table><thead><tr><th>Matière</th><th class="text-center">Coef</th>${periods.map(p => `<th class="text-center">${p.court || p.label}</th>`).join('')}<th class="text-center">Moy. annuelle</th></tr></thead>
           <tbody>${bul.rows.map(r => `<tr><td><strong>${esc(r.nom)}</strong></td><td class="text-center">${r.coef}</td>${periods.map(p => `<td class="text-center">${rawNote(st, p.id, r.id) ? getSubjectNote(st, r.id, cyc, p.id).moy.toFixed(3) : '—'}</td>`).join('')}<td class="text-center"><strong>${r.moy.toFixed(3)}</strong></td></tr>`).join('')}</tbody>
           <tfoot><tr style="background:#f8fafc; font-weight:800;"><td colspan="2" class="text-right">MOYENNE GÉNÉRALE</td>${gens.map(g => `<td class="text-center">${g}</td>`).join('')}<td class="text-center">${bul.moyGen.toFixed(3)}</td></tr></tfoot></table>
           <p style="margin-top:6px; font-size:0.85rem;">Absences : <strong>${st.absences || 0} h</strong> • Mention : <strong>${getMention(bul.moyGen, cyc)}</strong></p>
