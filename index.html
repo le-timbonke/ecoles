@@ -1133,7 +1133,7 @@
           <div><label for="smsGwUser">Identifiant</label><input type="text" id="smsGwUser" autocomplete="off" /></div>
           <div><label for="smsGwPass">Mot de passe</label><input type="password" id="smsGwPass" autocomplete="new-password" /></div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;"><button type="button" class="btn btn-primary" id="btnSmsGwSave">Enregistrer</button><button type="button" class="btn btn-outline" id="btnSmsGwClear">Effacer</button></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;"><button type="button" class="btn btn-primary" id="btnSmsGwSave">Enregistrer</button><button type="button" class="btn btn-outline" id="btnSmsGwTest">Tester l'envoi</button><button type="button" class="btn btn-outline" id="btnSmsGwClear">Effacer</button><button type="button" class="btn btn-dark" id="btnSmsGwTest">Envoyer un SMS de test</button></div>
         <p id="smsGwState" style="font-size:0.8rem; margin-top:6px;"></p>
       </details>
     </div>
@@ -6937,6 +6937,32 @@ return r('./index');})();
       lsSet('erp_sms_gateway', JSON.stringify({ url, user: document.getElementById('smsGwUser').value.trim(), pass: document.getElementById('smsGwPass').value }));
       renderMsg(); return showAlert('Passerelle SMS enregistrée sur cet appareil.');
     }
+    if (id === 'btnSmsGwTest') {
+      const url = document.getElementById('smsGwUrl').value.trim();
+      if (!/^https?:\/\//i.test(url)) return alert("Renseignez d'abord l'adresse, l'identifiant et le mot de passe de la passerelle.");
+      const num = (prompt('Numéro de téléphone qui recevra le SMS de test (ex. 622 12 34 56) :') || '').trim();
+      if (!num) return;
+      const fake = { contact: num };
+      if (!msgPhone(fake)) return alert('Numéro invalide.');
+      const g = { url, user: document.getElementById('smsGwUser').value.trim(), pass: document.getElementById('smsGwPass').value };
+      const st = document.getElementById('smsGwState'); st.textContent = 'Envoi du test…';
+      gwSend(g, fake, 'Test SMS de ' + (schoolName() || 'votre école') + ' : la passerelle fonctionne.')
+        .then(() => { st.textContent = '✅ Test transmis à la passerelle. Vérifiez que le SMS arrive sur ' + msgPhone(fake) + ' (le téléphone de l\'école doit être allumé avec internet).'; })
+        .catch(err => { const m = (err && err.message) || 'erreur'; st.textContent = '❌ Échec : ' + m + (/401|403/.test(m) ? ' (identifiant ou mot de passe refusé)' : /404/.test(m) ? ' (adresse incorrecte)' : /Failed to fetch|NetworkError|Load failed/i.test(m) ? ' (adresse injoignable, bloquée par le navigateur — une adresse en http:// est refusée depuis une page https — ou pas de connexion)' : ''); });
+      return;
+    }
+    if (id === 'btnSmsGwTest') {
+      const url = document.getElementById('smsGwUrl').value.trim();
+      if (!/^https?:\/\//i.test(url)) return alert("Indiquez d'abord l'adresse de la passerelle.");
+      const num = (prompt('Numéro qui recevra le SMS de test (ex. 622 12 34 56) :', '') || '').trim();
+      if (!num) return;
+      const g = { url, user: document.getElementById('smsGwUser').value.trim(), pass: document.getElementById('smsGwPass').value };
+      showAlert('Envoi du SMS de test…');
+      gwSend(g, { contact: num }, 'Test : la passerelle SMS de votre école fonctionne.')
+        .then(() => alert("Test transmis à la passerelle. Si le SMS n'arrive pas dans une minute, vérifiez que l'application est active sur le téléphone, qu'il a internet et du crédit SMS."))
+        .catch(er => alert('Échec du test : ' + ((er && er.message) || 'erreur') + (/HTTP 401|HTTP 403/.test((er && er.message) || '') ? '\n\nIdentifiant ou mot de passe incorrect.' : /Failed to fetch|NetworkError|Load failed/i.test((er && er.message) || '') ? "\n\nAdresse injoignable, ou refusée par le navigateur (adresse en http:// depuis une page https, ou serveur qui n'autorise pas ce site)." : '')));
+      return;
+    }
     if (id === 'btnSmsGwClear') { try { localStorage.removeItem(lsKey('erp_sms_gateway')); } catch (er) {} ['smsGwUrl', 'smsGwUser', 'smsGwPass'].forEach(k => { document.getElementById(k).value = ''; }); renderMsg(); return; }
     if (!id || id.indexOf('btnMsg') !== 0) return;
     const list = msgList(), withTel = list.filter(x => waLink(x));
@@ -8397,6 +8423,26 @@ let pendingPhoto = null;
   }
   const CACHE_KEY = 'erp_cloud_cache';
   const cacheGet = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); } catch (e) { return {}; } };
+  function cachePurge(email) { try { const c = cacheGet(); delete c[String(email || '').toLowerCase()]; localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) {} }
+  // Compte supprimé ou désactivé par l'administrateur : déconnexion automatique (vérifiée au démarrage, toutes les 2 minutes et au retour sur l'application)
+  let accessTimer = null;
+  async function checkStillAllowed() {
+    if (!isCloud() || !currentUser || SUPER_ON || !navigator.onLine) return;
+    const fu = firebase.auth && firebase.auth().currentUser; if (!fu) return;
+    let r; try { r = await resolveAccount(fu); } catch (e) { return; }
+    if (r.superAdmin || (r.user && r.user.statut === 'actif' && !accessExpired(r.user))) return;
+    cachePurge(fu.email);
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    try { await firebase.auth().signOut(); } catch (e) {}
+    alert(r.msg || "Votre accès a été retiré par l'administrateur.");
+    location.reload();
+  }
+  function startAccessWatch() {
+    if (accessTimer) return;
+    accessTimer = setInterval(checkStillAllowed, 120000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkStillAllowed(); });
+    setTimeout(checkStillAllowed, 4000);
+  }
   function cachePut(email, pass, user) { const c = cacheGet(); c[email.toLowerCase()] = { h: hashPwd(pass), user }; try { localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) {} }
 
   // Efface les données d'école présentes sur cet appareil (utilisé en sortie du mode support)
@@ -8435,6 +8481,7 @@ let pendingPhoto = null;
     document.getElementById('loginError').classList.add('hidden');
     enterApp(user);
     syncStart();
+    startAccessWatch();
   }
   // Retrouve l'école et le profil d'un compte Firebase : { superAdmin } | { msg } | { user }
   async function resolveAccount(fu) {
@@ -8462,7 +8509,7 @@ let pendingPhoto = null;
       const cred = await firebase.auth().signInWithEmailAndPassword(login, pass);
       const r = await resolveAccount(cred.user);
       if (r.superAdmin) { failCount = 0; document.getElementById('loginPass').value = ''; superEnter(); return; }
-      if (r.msg) { SCHOOL = null; await firebase.auth().signOut(); return fail(r.msg); }
+      if (r.msg) { SCHOOL = null; cachePurge(login); await firebase.auth().signOut(); return fail(r.msg); }
       user = r.user;
       cachePut(login, pass, user);
     } catch (err) {
