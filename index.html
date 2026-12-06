@@ -589,15 +589,16 @@
   <div class="card no-print" id="contextBar" style="padding: .7rem 1.2rem;">
     <div class="grid-4" style="margin-bottom: 0;">
       <div id="cycleBox">
-        <label>Cycle Actif</label>
-        <select id="cycleSelect">
+        <label>Niveau</label>
+        <select id="niveauSelect" title="Niveau : préscolaire, primaire, collège ou lycée"><option value="Préscolaire">Préscolaire</option><option value="Primaire">Primaire (/10)</option><option value="Collège">Collège (/20)</option><option value="Lycée">Lycée (/20)</option></select>
+        <select id="cycleSelect" class="hidden" aria-hidden="true">
           <option value="COLLEGE">Collège / Lycée (Barème / 20)</option>
           <option value="PRIMAIRE">Primaire (Barème / 10)</option>
         </select>
       </div>
       <div id="classeBox">
         <label>Classe</label>
-        <select id="classeInput"></select>
+        <div style="display:flex; gap:6px;"><select id="classeInput" style="flex:1; min-width:0;"></select><button type="button" class="btn btn-outline hidden" id="btnQuickClass" title="Ajouter une classe à ce niveau (ex. 6ème B)" style="padding:4px 10px;">＋</button></div>
       </div>
       <div>
         <label>Période</label>
@@ -1126,7 +1127,7 @@
       <p style="font-size:0.82rem; color:var(--muted);">Les messages automatiques (même longs) sont les mêmes pour les deux canaux. Par SMS, chaque message s'ouvre dans l'application SMS du téléphone avec le numéro du parent, prêt à envoyer : il reste à toucher « Envoyer ». Pour un envoi 100 % automatique, réglez une passerelle SMS ci-dessous.</p>
       <details id="smsGwBox" style="margin-top:8px;">
         <summary style="cursor:pointer; font-weight:600;">Réglages SMS : envoi automatique par passerelle (facultatif)</summary>
-        <p style="font-size:0.8rem; color:var(--muted); margin:6px 0;">Installez sur un téléphone Android avec carte SIM une application « passerelle SMS » (par exemple <em>SMS Gateway for Android</em>) puis recopiez ici l'adresse d'envoi et les identifiants qu'elle affiche. Ces réglages restent sur cet appareil. L'application envoie alors un SMS par personne, sans rien toucher.</p>
+        <p style="font-size:0.8rem; color:var(--muted); margin:6px 0;">Chaque école installe sa propre application « passerelle SMS » (par exemple <em>SMS Gateway for Android</em>) sur le téléphone de l'école : les SMS partent avec la carte SIM et le numéro de ce téléphone. Recopiez ici l'adresse d'envoi et les identifiants qu'elle affiche. Ces réglages sont propres à cette école et restent sur cet appareil. L'application envoie alors un SMS par personne, sans rien toucher.</p>
         <div class="form-grid">
           <div><label for="smsGwUrl">Adresse de la passerelle</label><input type="url" id="smsGwUrl" placeholder="https://api.sms-gate.app/3rdparty/v1/message" autocomplete="off" /></div>
           <div><label for="smsGwUser">Identifiant</label><input type="text" id="smsGwUser" autocomplete="off" /></div>
@@ -3779,14 +3780,24 @@ return r('./index');})();
     if (orphans.length) groups.push({ classe: 'Sans classe', cycle: null, students: orphans });
     return keepEmpty ? groups : groups.filter(g => g.students.length);
   }
+  let uiNiveau = null;
+  const NIVEAUX = ['Préscolaire', 'Primaire', 'Collège', 'Lycée'];
+  const niveauOf = nom => { const l = levelOf(nom); return NIVEAUX.includes(l) ? l : 'Collège'; };
+  const nivCycle = n => (n === 'Préscolaire' || n === 'Primaire') ? 'PRIMAIRE' : 'COLLEGE';
   function populateClassSelect() {
     sortClasses();
     const sel = document.getElementById('classeInput');
-    let list = appState.classes.filter(c => c.cycle === appState.cycle);
+    const cur = appState.classes.find(c => c.nom === appState.classe);
+    const lv = NIVEAUX.includes(uiNiveau) ? uiNiveau : (cur ? niveauOf(cur.nom) : (appState.cycle === 'PRIMAIRE' ? 'Primaire' : 'Collège'));
+    let list = appState.classes.filter(c => niveauOf(c.nom) === lv);
     if (isScopedTeacher() && teacherClasses()) list = list.filter(c => teacherClasses().includes(c.nom));
     sel.innerHTML = list.map(c => `<option value="${esc(c.nom)}">${esc(c.nom)}</option>`).join('') || '<option value="">Aucune classe</option>';
     if (list.some(c => c.nom === appState.classe)) sel.value = appState.classe;
     else { sel.value = list.length ? list[0].nom : ''; appState.classe = sel.value; }
+    appState.cycle = list.length ? ((list.find(c => c.nom === appState.classe) || list[0]).cycle) : nivCycle(lv);
+    document.getElementById('cycleSelect').value = appState.cycle;
+    document.getElementById('niveauSelect').value = lv;
+    document.getElementById('btnQuickClass').classList.toggle('hidden', !can('config'));
     populateSubjectsSelect();
     if (typeof fillExchangeSelects === 'function') fillExchangeSelects();
   }
@@ -4135,8 +4146,9 @@ return r('./index');})();
       const cl = appState.classes.find(c => c.nom === student.classe);
       if (cl) {
         appState.classe = cl.nom;
-        appState.cycle = cl.cycle;
+        appState.cycle = cl.cycle; uiNiveau = null;
         document.getElementById('cycleSelect').value = cl.cycle;
+        document.getElementById('niveauSelect').value = niveauOf(cl.nom);
         syncPeriodSelect();
         return renderBulletinCore();
       }
@@ -6777,8 +6789,9 @@ return r('./index');})();
   function waLink(st) { return waUrl(st, buildParentMessage(st)); }
   let msgQueue = 0;
   // ----- Canal d'envoi : WhatsApp ou SMS -----
-  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const lsKey = k => k + '_' + (SCHOOL || 'local');
+  const lsGet = k => { try { return localStorage.getItem(lsKey(k)); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(lsKey(k), v); } catch (e) {} };
   const msgCanal = () => lsGet('erp_msg_canal') === 'SMS' ? 'SMS' : 'WA';
   const chanName = c => (c || msgCanal()) === 'SMS' ? 'SMS' : 'WhatsApp';
   const smsGw = () => { try { const g = JSON.parse(lsGet('erp_sms_gateway') || 'null'); return g && g.url ? g : null; } catch (e) { return null; } };
@@ -6924,7 +6937,7 @@ return r('./index');})();
       lsSet('erp_sms_gateway', JSON.stringify({ url, user: document.getElementById('smsGwUser').value.trim(), pass: document.getElementById('smsGwPass').value }));
       renderMsg(); return showAlert('Passerelle SMS enregistrée sur cet appareil.');
     }
-    if (id === 'btnSmsGwClear') { try { localStorage.removeItem('erp_sms_gateway'); } catch (er) {} ['smsGwUrl', 'smsGwUser', 'smsGwPass'].forEach(k => { document.getElementById(k).value = ''; }); renderMsg(); return; }
+    if (id === 'btnSmsGwClear') { try { localStorage.removeItem(lsKey('erp_sms_gateway')); } catch (er) {} ['smsGwUrl', 'smsGwUser', 'smsGwPass'].forEach(k => { document.getElementById(k).value = ''; }); renderMsg(); return; }
     if (!id || id.indexOf('btnMsg') !== 0) return;
     const list = msgList(), withTel = list.filter(x => waLink(x));
     if (id === 'btnMsgChecked') {
@@ -7294,6 +7307,30 @@ return r('./index');})();
     showAlert('Autorisations mises à jour.');
   });
 
+  document.getElementById('btnQuickClass').addEventListener('click', () => {
+    if (!can('config')) return;
+    const lv = document.getElementById('niveauSelect').value;
+    const cur = appState.classes.find(c => c.nom === appState.classe);
+    const sameLv = cur && niveauOf(cur.nom) === lv;
+    const hint = lv === 'Préscolaire' ? 'ex. Crèche B, Section 4…' : 'ex. 6ème B';
+    const nom = (prompt('Nom de la nouvelle classe du niveau ' + lv.toLowerCase() + ' (' + hint + ') :', sameLv ? nextClassName(cur.nom) : '') || '').trim();
+    if (!nom) return;
+    if (appState.classes.some(c => c.nom.toLowerCase() === nom.toLowerCase())) return alert('Cette classe existe déjà.');
+    const meta = lv === 'Préscolaire' ? { cycle: 'PRIMAIRE', niveau: 'PRESCOLAIRE' } : { cycle: nivCycle(lv) };
+    const src = sameLv ? cur.nom : (appState.classes.find(c => niveauOf(c.nom) === lv) || {}).nom;
+    addClassFrom(nom, meta, src);
+    sortClasses(); appState.classe = nom; uiNiveau = lv;
+    populateClassSelect(); syncPeriodSelect(); saveState(false); renderAll();
+    showAlert('Classe créée : ' + nom);
+  });
+  document.getElementById('niveauSelect').addEventListener('change', () => {
+    uiNiveau = document.getElementById('niveauSelect').value;
+    populateClassSelect();
+    syncPeriodSelect();
+    populateSubjectsSelect();
+    if (!isViewerOnly()) saveState(false);
+    renderAll();
+  });
   document.getElementById('cycleSelect').addEventListener('change', () => {
     const c = document.getElementById('cycleSelect').value;
     appState.cycle = c;
