@@ -488,20 +488,6 @@
       <p class="login-switch hidden" id="firstInstallP" style="margin-top:6px;"><a href="#" id="linkFirstInstall">Première installation : créer l'administrateur</a></p>
       <button type="button" class="btn btn-outline hidden" id="btnInstallLogin" style="width:100%; margin-top:10px;">📲 Installer l'application</button>
       <p class="login-switch hidden" id="iosInstallHint" style="font-size:0.78rem;">Sur iPhone / iPad : touchez <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.</p>
-      <details class="demo-accounts" id="demoAccounts">
-        <summary>Comptes de démonstration</summary>
-        <table>
-          <thead><tr><th>E-mail</th><th>Mot de passe</th><th>Rôle</th></tr></thead>
-          <tbody>
-            <tr><td>admin@ecole.gn</td><td>admin123</td><td>Administrateur</td></tr>
-            <tr><td>direction@ecole.gn</td><td>direction123</td><td>Direction</td></tr>
-            <tr><td>soumah@ecole.gn, toure@ecole.gn, barry@ecole.gn</td><td>prof123</td><td>Enseignant</td></tr>
-            <tr><td>mamadou@ecole.gn</td><td>eleve123</td><td>Élève</td></tr>
-            <tr><td>parent.camara@ecole.gn</td><td>parent123</td><td>Parent</td></tr>
-          </tbody>
-        </table>
-        <p style="margin-top: 8px;">Changez ces mots de passe dans l'onglet « Comptes &amp; accès » avant tout usage réel.</p>
-      </details>
     </div>
 
     <div id="registerBox" class="hidden">
@@ -609,6 +595,7 @@
         <select id="matiereSelect"></select>
       </div>
     </div>
+    <p id="lockNote" class="hidden" style="margin-top:8px; padding:8px 10px; border-radius:8px; background:#fef3c7; color:#92400e; font-size:0.85rem;"></p>
   </div>
 
   <!-- TABLEAU DE BORD PROFESSIONNEL -->
@@ -865,6 +852,11 @@
     </div>
     <div class="card">
       <label style="display:flex; gap:8px; align-items:flex-start; font-weight:600; text-transform:none; letter-spacing:0;"><input type="checkbox" id="cfgBloquerImpayes" style="margin-top:3px;" /> <span>Les élèves et parents voient leurs notes et bulletins seulement si la scolarité est à jour (inscription et mensualités échues réglées)</span></label>
+    </div>
+    <div class="card">
+      <h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Saisie des notes par période</h2>
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;">Cochez une période pour autoriser les enseignants à saisir ou modifier les notes ; décochez-la pour la fermer. L'administrateur peut toujours modifier. Les périodes sont ouvertes par défaut.</p>
+      <div id="periodLockBox"></div>
     </div>
     <div class="card">
       <h2 style="font-size: 1.05rem; margin-bottom: 1rem;">Classes &amp; frais de scolarité (GNF)</h2>
@@ -2883,7 +2875,7 @@ return r('./index');})();
     appState.anneeDebut = START_YEAR;
     (appState.students || []).forEach(fixStu); (appState.archives || []).forEach(a => (a.students || []).forEach(fixStu));
     if (!appState.namesV2) { appState.namesV2 = true; (appState.employes || []).forEach(e => { e.nom = prenomNom(e.nom); }); (appState.users || []).forEach(u => { u.nom = prenomNom(u.nom); }); }
-    if (!Array.isArray(appState.users) || !appState.users.length) appState.users = clone(DEFAULT_USERS);
+    if (!Array.isArray(appState.users) || !appState.users.length) appState.users = (window.ERP_CONFIG && window.ERP_CONFIG.firebase) ? [] : clone(DEFAULT_USERS);
     if (!appState.rolePerms) appState.rolePerms = clone(DEFAULT_PERMS);
     Object.keys(ROLES).forEach(r => { if (!Array.isArray(appState.rolePerms[r])) appState.rolePerms[r] = clone(DEFAULT_PERMS[r]); });
     if (!appState.permsV12) {
@@ -2922,11 +2914,13 @@ return r('./index');})();
       });
     }
     sortClasses();
-    if (!Array.isArray(appState.employes)) appState.employes = [
-      { id: 'm1', nom: 'M. Soumah', fonction: 'Enseignant', type: 'HORAIRE', montant: 45000 },
-      { id: 'm2', nom: 'Mme Barry', fonction: 'Enseignant', type: 'MENSUEL', montant: 1850000 },
-      { id: 'm3', nom: 'M. Touré', fonction: 'Enseignant', type: 'HORAIRE', montant: 45000 }
-    ];
+    if (!Array.isArray(appState.employes)) appState.employes = [];
+    if (!appState.demoEmpV1) {
+      const DE = { m1: ['soumah', 45000], m2: ['barry', 1850000], m3: ['toure', 45000] };
+      const nb0 = appState.employes.length;
+      appState.employes = appState.employes.filter(e => { const d = DE[e.id]; return !(d && String(e.nom || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(d[0]) && Number(e.montant) === d[1]); });
+      appState.demoEmpV1 = true; if (appState.employes.length !== nb0) window.__demoDirty = true;
+    }
     if (!Array.isArray(appState.edt)) appState.edt = [];
     if (!appState.empSeq) appState.empSeq = 0;
     if (!appState.paieSeq) appState.paieSeq = 0;
@@ -3737,8 +3731,10 @@ return r('./index');})();
     if (isScopedTeacher()) return all.filter(s => isAssigned(appState.classe, s.id));
     return all;
   }
+  // Saisie des notes : l'administrateur ouvre ou ferme chaque trimestre / semestre / mois (ouvert par défaut)
+  function periodClosed(pid) { return !!(appState.periodLock && appState.periodLock[pid]) && !can('config'); }
   function canEditSubject(subId) {
-    if (!can('notes_edit') || appState.periode === 'AN') return false;
+    if (!can('notes_edit') || appState.periode === 'AN' || periodClosed(appState.periode)) return false;
     if (currentUser.role === 'PROF') return isAssigned(appState.classe, subId);
     return true;
   }
@@ -4306,6 +4302,7 @@ return r('./index');})();
     const mInput = document.getElementById('nsMatricule');
     document.getElementById('anciensInfo').textContent = (appState.archives || []).length ? 'Années archivées : ' + appState.archives.map(a => a.annee + ' (' + a.students.length + ' élèves)').join(', ') + '.' : 'Aucune année archivée.';
     document.getElementById('cfgBloquerImpayes').checked = appState.bloquerImpayes !== false;
+    renderPeriodLocks();
     const copySel = document.getElementById('newClassCopy');
     const prevCopy = copySel.value;
     copySel.innerHTML = '<option value="__auto__">Matières : copier une classe du même cycle</option><option value="">Matières : aucune (à créer ensuite)</option>' +
@@ -5795,7 +5792,7 @@ return r('./index');})();
     const mi = SEM_MOIS[pid] || SEM_MOIS.S1;
     return { keys: ['m1', 'm2', 'm3', 'compo'], heads: [MOIS[mi[0]], MOIS[mi[1]], MOIS[mi[2]], 'Compo'] };
   }
-  const canEditSubjectIn = (classe, pid, subId) => { if (!can('notes_edit') || pid === 'AN') return false; if (currentUser.role === 'PROF') return isAssigned(classe, subId); return true; };
+  const canEditSubjectIn = (classe, pid, subId) => { if (!can('notes_edit') || pid === 'AN' || periodClosed(pid)) return false; if (currentUser.role === 'PROF') return isAssigned(classe, subId); return true; };
   function nxCtx(classe, pid) { const cyc = classCycle(classe) || 'COLLEGE'; return Object.assign({ classe, pid, cyc, max: cyc === 'PRIMAIRE' ? 10 : 20 }, notesImpCols(cyc, pid, classe)); }
   const nxHeaders = ctx => ['Matricule', 'Élève', 'Classe', 'Matière'].concat(ctx.heads);
   const fileSafe = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
@@ -7053,7 +7050,19 @@ return r('./index');})();
       return true;
     } catch (e) { return false; }
   }
+  function updateLockNote() {
+    const el = document.getElementById('lockNote'); if (!el) return;
+    const closed = can('notes_edit') && appState.periode !== 'AN' && periodClosed(appState.periode);
+    el.classList.toggle('hidden', !closed);
+    if (closed) el.textContent = '🔒 La saisie des notes est fermée pour « ' + periodLabel(appState.periode) + " ». Elle sera ouverte par l'administrateur au moment voulu.";
+  }
+  function renderPeriodLocks() {
+    const box = document.getElementById('periodLockBox'); if (!box) return;
+    const all = []; [...PERIODS.PRIMAIRE, ...PERIODS.COLLEGE, ...MONTH_PERIODS].forEach(p => { if (!all.some(x => x.id === p.id)) all.push(p); });
+    box.innerHTML = all.map(p => { const closed = !!(appState.periodLock && appState.periodLock[p.id]); return `<label style="display:flex; gap:8px; align-items:center; font-weight:500; text-transform:none; letter-spacing:0; margin:3px 0;"><input type="checkbox" data-plock="${p.id}" ${closed ? '' : 'checked'} /> <span>${esc(p.label)} — <strong style="color:${closed ? 'var(--danger)' : '#15803d'}">${closed ? 'saisie fermée' : 'saisie ouverte'}</strong></span></label>`; }).join('');
+  }
   function renderAll() {
+    updateLockNote();
     if (window.__demoDirty && currentUser && can('config')) { window.__demoDirty = false; try { populateClassSelect(); syncPeriodSelect(); saveState(false); showAlert('Données de démonstration supprimées (élèves, matières et classes par défaut).'); } catch (e) {} }
     healClasses();
     if (currentTab === 'DASH') renderDash();
@@ -7523,6 +7532,14 @@ return r('./index');})();
     showAlert(missing.length + ' classe(s) créée(s).');
   });
 
+  document.getElementById('periodLockBox').addEventListener('change', (e) => {
+    const id = e.target.dataset && e.target.dataset.plock; if (!id) return;
+    if (!can('config')) { renderPeriodLocks(); return; }
+    appState.periodLock = appState.periodLock || {};
+    if (e.target.checked) delete appState.periodLock[id]; else appState.periodLock[id] = true;
+    saveState(false); renderPeriodLocks(); updateLockNote();
+    showAlert(periodLabel(id) + ' : saisie ' + (e.target.checked ? 'ouverte' : 'fermée') + '.');
+  });
   document.getElementById('cfgBloquerImpayes').addEventListener('change', (e) => { if (!can('config')) { e.target.checked = appState.bloquerImpayes !== false; return; } appState.bloquerImpayes = e.target.checked; saveState(false); showAlert(e.target.checked ? 'Notes et bulletins réservés aux élèves à jour.' : 'Notes et bulletins visibles par tous.'); });
   document.getElementById('formAddClass').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -8187,7 +8204,7 @@ let pendingPhoto = null;
 
   // ===== Synchronisation Firebase (hors ligne / en ligne) =====
   const SYNC_CFG_KEY = 'erp_sync_cfg', SYNC_META_KEY = 'erp_sync_meta';
-  const SYNC_KEYS = ['classes', 'subjects', 'fees', 'direction', 'presenceCfg', 'employes', 'edt', 'rolePerms', 'profsPublic', 'anneeDebut', 'bloquerImpayes'];
+  const SYNC_KEYS = ['classes', 'subjects', 'fees', 'direction', 'presenceCfg', 'employes', 'edt', 'rolePerms', 'profsPublic', 'anneeDebut', 'bloquerImpayes', 'periodLock'];
   const SYNC_DICTS = { presence: 'pres', paie: 'paie', depenses: 'dep', gouv: 'gov', satisf: 'sat', dipl: 'dip', sigs: 'sig' };
   const SDK = 'https://www.gstatic.com/firebasejs/9.23.0/';
   const sync = { cfg: null, db: null, remote: new Map(), meta: {}, lct: {}, unsub: null, timer: null, running: false, again: false, mode: null, applying: false, pendingRender: false, state: 'off' };
@@ -8623,7 +8640,6 @@ let pendingPhoto = null;
   }
   async function cloudInit() {
     checkFirstInstall();
-    document.getElementById('demoAccounts').classList.add('hidden');
     const card = document.getElementById('syncCard');
     if (card) card.innerHTML = `<h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Synchronisation en ligne</h2><p style="font-size: 0.82rem; color: var(--muted);">Mode multi-utilisateurs actif : chaque personne se connecte avec son propre compte et les données de votre école sont partagées automatiquement.</p><div id="syncMsg" style="font-size:.85rem;margin-top:6px;"></div>`;
     try {
@@ -8832,13 +8848,14 @@ let pendingPhoto = null;
   }
 
   // profils (administrateur) -> appState.users
+  const isDemoUser = u => /^(admin|direction|soumah|toure|barry|mamadou|parent\.camara)@ecole\.gn$/i.test(String(u.username || '')) && (!currentUser || u.id !== currentUser.id);
   function updateProfsPublic() { appState.profsPublic = appState.users.filter(u => u.role === 'PROF' && u.statut === 'actif').map(u => ({ id: u.id, nom: u.nom })); }
   function attachProfiles() {
     if (sync.unsubProf) sync.unsubProf();
     sync.unsubProf = fcol('profils').onSnapshot(snap => {
       const list = []; sync.profJ = {};
       snap.forEach(d => { const data = d.data(); list.push({ id: d.id, ...data }); sync.profJ[d.id] = JSON.stringify(data); });
-      appState.users = list; sync.profReady = true;
+      appState.users = list.filter(u => !isDemoUser(u)); sync.profReady = true;
       updateProfsPublic();
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
       scheduleSync(); pushAnnuaire();
