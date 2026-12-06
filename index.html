@@ -403,6 +403,7 @@
     .login-card label { margin-bottom: 2px; }
     .login-card form > div { margin-bottom: 8px !important; }
     .login-card .login-switch { margin-top: .5rem; }
+    #loginUser, #loginPass { text-align: center; }
   
     #registerForm { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
     #registerForm > div { margin-bottom: 8px !important; min-width: 0; }
@@ -477,9 +478,9 @@
     <div id="loginBox">
       <div id="loginInfo" class="login-ok hidden"></div>
       <form id="loginForm">
-        <div style="margin-bottom: 12px;"><label for="loginUser">Adresse e-mail</label><input id="loginUser" type="email" autocomplete="username" autocapitalize="none" required /></div>
-        <div style="margin-bottom: 12px; max-width: 260px; margin-left: auto; margin-right: auto;"><label for="loginPass">Mot de passe</label><input id="loginPass" type="password" autocomplete="current-password" required /></div>
-        <p style="text-align:right; max-width:260px; margin:-4px auto 10px; font-size:0.85rem;"><a href="#" id="linkForgot">Mot de passe oublié ?</a></p>
+        <div style="margin-bottom: 12px; max-width: 250px; margin-left: auto; margin-right: auto;"><label for="loginUser">Adresse e-mail</label><input id="loginUser" type="email" autocomplete="username" autocapitalize="none" required /></div>
+        <div style="margin-bottom: 12px; max-width: 220px; margin-left: auto; margin-right: auto;"><label for="loginPass">Mot de passe</label><input id="loginPass" type="password" autocomplete="current-password" required /></div>
+        <p style="text-align:right; max-width:220px; margin:-4px auto 10px; font-size:0.85rem;"><a href="#" id="linkForgot">Mot de passe oublié ?</a></p>
         <div id="loginError" class="login-error hidden"></div>
         <button type="submit" class="btn btn-primary" style="width: 100%; padding: 10px;">Se connecter</button>
       </form>
@@ -5929,7 +5930,7 @@ return r('./index');})();
     if (!inp || inp.dataset.eye || inp.type !== 'password') return;
     inp.dataset.eye = '1';
     const w = document.createElement('span'); w.style.cssText = 'position:relative; display:block;';
-    inp.parentNode.insertBefore(w, inp); w.appendChild(inp); inp.style.paddingRight = '44px';
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp); inp.style.paddingRight = '40px'; if (inp.id === 'loginPass') inp.style.paddingLeft = '40px';
     const b = document.createElement('button'); b.type = 'button'; b.textContent = '👁'; b.title = 'Afficher le mot de passe'; b.setAttribute('aria-label', 'Afficher ou masquer le mot de passe');
     b.style.cssText = 'position:absolute; right:4px; top:50%; transform:translateY(-50%); border:0; background:transparent; font-size:1.15rem; cursor:pointer; padding:6px 8px; line-height:1;';
     b.addEventListener('click', () => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.textContent = show ? '🙈' : '👁'; b.title = show ? 'Masquer le mot de passe' : 'Afficher le mot de passe'; });
