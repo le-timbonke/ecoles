@@ -461,7 +461,12 @@
     #certPage .cc-tl { top: 6px; left: 6px; } #certPage .cc-tr { top: 6px; right: 6px; }
     #certPage .cc-bl { bottom: 6px; left: 6px; } #certPage .cc-br { bottom: 6px; right: 6px; }
     #certPage .bulletin-title { border: 2px double #0b5d4b !important; color: #0b5d4b; }
-  </style>
+      .pw-wrap { position: relative; display: block; width: 100%; }
+    .pw-wrap > input { width: 100%; box-sizing: border-box; padding-right: 46px; }
+    .pw-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; background: transparent; border: 0; color: #64748b; cursor: pointer; border-radius: 8px; padding: 0; }
+    .pw-eye:hover, .pw-eye:focus-visible { color: #0f172a; background: rgba(100,116,139,.12); outline: none; }
+    .pw-eye svg { width: 22px; height: 22px; }
+</style>
 </head>
 <body class="locked">
 <div class="theme-float no-print"><button type="button" class="btn btn-light ui-btn" id="btnZoomOut2">A−</button><button type="button" class="btn btn-light ui-btn" id="btnZoomIn2">A+</button><button type="button" class="btn btn-light ui-btn" id="btnTheme2">🌙</button></div>
@@ -482,8 +487,10 @@
         <div id="loginError" class="login-error hidden"></div>
         <button type="submit" class="btn btn-primary" style="width: 100%; padding: 10px;">Se connecter</button>
       </form>
+      <p class="login-switch" style="margin-top:8px;"><a href="#" id="linkForgot">Mot de passe oublié ?</a></p>
       <p class="login-switch">Pas encore de compte ? <a href="#" id="linkToRegister">Créer un compte</a></p>
       <p class="login-switch hidden" id="firstInstallP" style="margin-top:6px;"><a href="#" id="linkFirstInstall">Première installation : créer l'administrateur</a></p>
+      <p class="login-switch" style="margin-top:6px;"><a href="#" id="linkShareLogin">Partager l'application</a></p>
       <button type="button" class="btn btn-outline hidden" id="btnInstallLogin" style="width:100%; margin-top:10px;">📲 Installer l'application</button>
       <p class="login-switch hidden" id="iosInstallHint" style="font-size:0.78rem;">Sur iPhone / iPad : touchez <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.</p>
       <details class="demo-accounts" id="demoAccounts">
@@ -542,6 +549,7 @@
     <div class="user-box">
       <div class="user-info"><strong id="userName"></strong><span id="userRole"></span></div>
       <button type="button" class="btn btn-light hidden" id="btnChatBell" aria-label="Messages non lus" style="position:relative; padding:6px 10px;">✉️<span id="chatBellCount" style="position:absolute; top:-6px; right:-6px; background:#dc2626; color:#fff; border-radius:999px; min-width:18px; height:18px; font-size:0.7rem; line-height:18px; text-align:center; font-weight:700; padding:0 4px;"></span></button>
+      <button type="button" class="btn btn-light" id="btnShareApp" title="Partager le lien de l'application">🔗 Partager</button>
       <button type="button" class="btn btn-light hidden" id="btnInstallApp">📲 Installer</button>
       <button type="button" class="btn btn-light" id="btnMySig" title="Ajouter ma signature">✍ Ma signature</button><input type="file" id="mySigFile" accept="image/*" class="hidden" />
       <button type="button" class="btn btn-light ui-btn" id="btnZoomOut" title="Réduire la taille du texte">A−</button><button type="button" class="btn btn-light ui-btn" id="btnZoomIn" title="Agrandir la taille du texte">A+</button><button type="button" class="btn btn-light ui-btn" id="btnTheme" title="Mode sombre / clair">🌙</button>
@@ -586,10 +594,12 @@
   <div class="card no-print" id="contextBar" style="padding: .7rem 1.2rem;">
     <div class="grid-4" style="margin-bottom: 0;">
       <div id="cycleBox">
-        <label>Cycle Actif</label>
+        <label>Niveau</label>
         <select id="cycleSelect">
-          <option value="COLLEGE">Collège / Lycée (Barème / 20)</option>
-          <option value="PRIMAIRE">Primaire (Barème / 10)</option>
+          <option value="PRESCOLAIRE">Préscolaire (Crèche → Grande Section)</option>
+          <option value="PRIMAIRE">Primaire (1ère → 6ème, barème /10)</option>
+          <option value="COLLEGE">Collège (7ème → 10ème, barème /20)</option>
+          <option value="LYCEE">Lycée (11ème → Terminale, barème /20)</option>
         </select>
       </div>
       <div id="classeBox">
@@ -751,7 +761,7 @@
   <section id="sec_CONFIG" class="hidden">
     <div class="card no-print" id="syncCard">
       <h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Synchronisation en ligne (Firebase)</h2>
-      <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">Permet à plusieurs appareils de partager les mêmes données. Sans internet, l'application continue de fonctionner : les modifications sont envoyées dès que la connexion revient. Sont synchronisés : élèves, notes, classes, matières, frais, présences, paie, employés, emplois du temps, direction. Les photos des élèves sont aussi synchronisées. Ne le sont pas encore : comptes et droits d'accès, archives.</p>
+      <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">Permet à plusieurs appareils de partager les mêmes données. Sans internet, l'application continue de fonctionner : les modifications sont envoyées dès que la connexion revient. Sont synchronisés : élèves, notes, classes, matières, frais, présences, paie, employés, emplois du temps, direction. Ne le sont pas encore : comptes et droits d'accès, photos, archives.</p>
       <div style="margin-bottom: 8px;"><label for="syncCfg">Configuration Firebase (collez le bloc « firebaseConfig »)</label><textarea id="syncCfg" rows="5" style="width:100%; font-family:monospace; font-size:0.78rem;" placeholder='{ apiKey: "...", authDomain: "...", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..." }'></textarea></div>
       <div class="form-grid">
         <div><label for="syncEmail">E-mail du compte de l'école</label><input type="text" id="syncEmail" autocomplete="off" /></div>
@@ -806,22 +816,12 @@
     </div>
     <div class="card">
       <h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Photos des élèves</h2>
-      <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">Cliquez sur « Importer toutes les photos en un clic », choisissez le dossier « photos » (sur téléphone : sélectionnez toutes les photos dans la galerie) et validez. Chaque photo est attribuée à l'élève dont le matricule est le nom du fichier (ex. <code>MAT-001.jpg</code>, majuscules ou minuscules). Les noms des photos sont affichés en MAJUSCULES, y compris pour les photos déjà enregistrées.</p>
+      <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">Cliquez sur le bouton, ouvrez le dossier « photos » (sur le Bureau) et validez. Chaque photo est attribuée à l'élève dont le matricule est le nom du fichier (ex. <code>MAT-001.jpg</code>).</p>
       <input type="file" id="photosFolder" webkitdirectory directory multiple accept="image/*" class="hidden" />
       <input type="file" id="photosFiles" multiple accept="image/*" class="hidden" />
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" id="btnPhotosAll" style="font-weight:700;">📥 Importer toutes les photos en un clic</button>
-        <button type="button" class="btn btn-outline" id="btnPhotosFolder">Choisir le dossier « photos »</button>
+        <button type="button" class="btn btn-primary" id="btnPhotosFolder">Choisir le dossier « photos »</button>
         <button type="button" class="btn btn-outline" id="btnPhotosFiles">Ou choisir des fichiers</button>
-      </div>
-      <div style="margin-top:10px;">
-        <label style="display:flex; gap:8px; align-items:center; font-size:0.85rem; cursor:pointer;"><input type="checkbox" id="phAuto" checked /> Enregistrer automatiquement une copie de chaque photo importée, renommée <code>MATRICULE.jpg</code></label>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-          <button type="button" class="btn btn-outline" id="btnPhDir" style="display:none;">📁 Choisir le dossier de sauvegarde</button>
-          <button type="button" class="btn btn-outline" id="btnPhAllDir" style="display:none;">📥 Copier toutes les photos dans le dossier</button>
-          <button type="button" class="btn btn-outline" id="btnPhZip">⬇️ Télécharger toutes les photos renommées (ZIP)</button>
-        </div>
-        <p id="phDirInfo" style="font-size:0.78rem; color:var(--muted); margin-top:6px;"></p>
       </div>
       <p id="photosReport" style="font-size: 0.82rem; margin-top: 8px;"></p>
     </div>
@@ -863,10 +863,11 @@
       <h2 style="font-size: 1.05rem; margin-bottom: 1rem;">Classes &amp; frais de scolarité (GNF)</h2>
       <form id="formAddClass" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem;">
         <input type="text" id="newClassName" placeholder="Nom de la classe (ex. 6ème B)..." style="flex: 1; min-width: 180px;" required />
-        <select id="newClassCycle" style="width: 220px;"><option value="COLLEGE">Collège / Lycée (/20)</option><option value="PRIMAIRE">Primaire (/10)</option><option value="PRESCOLAIRE">Préscolaire (Petite / Moyenne / Grande Section)</option></select>
+        <select id="newClassCycle" style="width: 240px;"><option value="PRESCOLAIRE">Préscolaire (Crèche, Sections)</option><option value="PRIMAIRE">Primaire (1ère → 6ème, /10)</option><option value="COLLEGE">Collège (7ème → 10ème, /20)</option><option value="LYCEE">Lycée (11ème → Terminale, /20)</option></select>
         <select id="newClassCopy" style="width: 240px;" title="Matières de la nouvelle classe"></select>
         <button type="submit" class="btn btn-dark">+ Créer la classe</button>
       </form>
+      <p style="margin:-6px 0 12px;"><button type="button" class="btn btn-outline" id="btnStdClasses" style="padding:5px 10px; font-size:0.8rem;">+ Ajouter les classes standard (Crèche → Terminale)</button></p>
       <table>
         <thead><tr><th>Classe</th><th>Cycle</th><th>Maître / Prof. principal</th><th class="text-center">Effectif</th><th class="text-center">Inscription</th><th class="text-center">Réinscription</th><th class="text-center">Mensualité (×9)</th><th class="text-right">Total annuel (nouvel élève)</th><th class="text-right">Action</th></tr></thead>
         <tbody id="classesTableBody"></tbody>
@@ -980,7 +981,7 @@
           <div><label for="recouvClasse">Classe</label><select id="recouvClasse"></select></div>
           <div><label for="recouvStatut">Afficher</label><select id="recouvStatut"><option value="all">Tous les élèves</option><option value="due">Impayés seulement</option></select></div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="btn btn-primary" id="btnRecouvWaAll">Message à tous les parents (WhatsApp)</button><button type="button" class="btn btn-primary" id="btnPrintRecouv">Imprimer la liste de recouvrement</button></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="btn btn-primary" id="btnRecouvWaAll">Message à tous les parents</button><button type="button" class="btn btn-primary" id="btnPrintRecouv">Imprimer la liste de recouvrement</button></div>
       </div>
       <div id="recouvArea"></div>
     </div>
@@ -1109,9 +1110,28 @@
   </section>
   <!-- MESSAGES AUX PARENTS -->
   <section id="sec_MSG" class="hidden">
+    <div class="card no-print" id="msgCanalCard">
+      <h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Canal d'envoi</h2>
+      <p id="canalHint" style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;"></p>
+      <div class="form-grid">
+        <div><label for="msgCanal">Envoyer par</label><select id="msgCanal"><option value="wa">WhatsApp</option><option value="sms">SMS (application SMS de ce téléphone)</option><option value="gw">SMS automatique (téléphone passerelle)</option></select></div>
+        <div style="display:flex; align-items:flex-end;"><label style="display:flex; gap:8px; align-items:center; font-weight:400; text-transform:none; letter-spacing:0;"><input type="checkbox" id="smsNoAcc" /> SMS sans accents (moins de caractères)</label></div>
+      </div>
+      <details id="gwBox" style="margin-top:10px;">
+        <summary style="cursor:pointer; font-weight:600;">Configurer la passerelle SMS automatique</summary>
+        <p style="font-size:0.8rem; color:var(--muted); margin:8px 0;">Un navigateur ne peut pas envoyer de SMS seul. Pour l'envoi automatique, un téléphone Android sert de passerelle : installez l'application gratuite « SMS Gateway for Android » (sms-gate.app) sur ce téléphone, activez « Cloud server », touchez « Online », puis recopiez ici l'adresse, l'identifiant et le mot de passe affichés. Les SMS partent avec la carte SIM et le forfait de ce téléphone, qui doit rester allumé et connecté à internet.</p>
+        <div class="form-grid">
+          <div><label for="gwUrl">Adresse de la passerelle</label><input id="gwUrl" type="text" autocapitalize="none" /></div>
+          <div><label for="gwUser">Identifiant</label><input id="gwUser" type="text" autocapitalize="none" autocomplete="off" /></div>
+          <div><label for="gwPass">Mot de passe</label><input id="gwPass" type="password" autocomplete="off" /></div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;"><button type="button" class="btn btn-primary" id="gwSave">Enregistrer</button><button type="button" class="btn btn-outline" id="gwTest">Envoyer un SMS test</button></div>
+        <p style="font-size:0.75rem; color:var(--muted); margin-top:6px;">Ces informations restent uniquement sur cet appareil.</p>
+      </details>
+    </div>
     <div class="card no-print" id="msgPCard">
       <h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Message personnalisé</h2>
-      <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">Écrivez une information, cochez un, deux, trois… ou tous les destinataires, puis envoyez en un clic par WhatsApp. Vous pouvez utiliser <code>{nom}</code>, <code>{classe}</code> et <code>{matricule}</code> : ils seront remplacés pour chaque élève.</p>
+      <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">Écrivez une information, cochez un, deux, trois… ou tous les destinataires, puis envoyez en un clic (WhatsApp ou SMS, selon le canal d'envoi choisi ci-dessus). Vous pouvez utiliser <code>{nom}</code>, <code>{classe}</code> et <code>{matricule}</code> : ils seront remplacés pour chaque élève.</p>
       <div class="form-grid">
         <div><label for="msgPDest">S'adresser aux</label><select id="msgPDest"><option value="parent">Parents</option><option value="eleve">Élèves</option></select></div>
         <div><label for="msgPClasse">Classe</label><select id="msgPClasse"></select></div>
@@ -1140,13 +1160,14 @@
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="btn btn-primary" id="btnMsgAll">Envoyer à tous (un clic)</button>
+        <button type="button" class="btn btn-primary" id="btnMsgChecked">Envoyer aux cochés (chacun son message)</button>
         <button type="button" class="btn btn-outline" id="btnMsgNext">Envoyer au suivant</button>
         <button type="button" class="btn btn-outline" id="btnMsgCsv">Télécharger (Excel/SMS en masse)</button>
         <button type="button" class="btn btn-outline" id="btnMsgCopy">Copier tous les messages</button>
       </div>
       <p id="msgInfo" style="font-size: 0.82rem; margin-top: 8px;"></p>
     </div>
-    <div class="card"><div style="overflow-x:auto;"><table><thead><tr><th>Élève</th><th>Contact</th><th>Paiement</th><th>Message</th><th class="text-right">Envoi</th></tr></thead><tbody id="msgBody"></tbody></table></div></div>
+    <div class="card"><div style="overflow-x:auto;"><table><thead><tr><th><input type="checkbox" id="msgCheckAll" title="Tout cocher" /></th><th>Élève</th><th>Contact</th><th>Paiement</th><th>Message</th><th class="text-right">Envoi</th></tr></thead><tbody id="msgBody"></tbody></table></div></div>
   </section>
   <!-- ARCHIVES DES ANNÉES PRÉCÉDENTES -->
   <section id="sec_ARCHIVES" class="hidden">
@@ -2707,18 +2728,74 @@ return r('./index');})();
   if (warn) warn.style.display = 'none';
 
   const INITIAL_DATA = {
-    anciens: [],
+    anciens: [
+      { matricule: '25-014', prenom: 'Aminata', nomFamille: 'Konaté', sexe: 'F', naissance: '2013-04-12', lieuNaissance: 'Conakry', adresse: 'Ratoma, Conakry', pere: 'Mamadou Konaté', mere: 'Fanta Camara', contact: '+224 620 00 00 01', classe: 'CM2' },
+      { matricule: '25-021', prenom: 'Ibrahima', nomFamille: 'Soumah', sexe: 'M', naissance: '2010-09-03', lieuNaissance: 'Kindia', adresse: 'Kaloum, Conakry', pere: 'Sékou Soumah', mere: 'Hawa Diallo', contact: '+224 621 00 00 02', classe: '10ème Année A' },
+      { matricule: '25-033', prenom: 'Mariam', nomFamille: 'Traoré', sexe: 'F', naissance: '2011-01-25', lieuNaissance: 'Labé', adresse: 'Matoto, Conakry', pere: 'Alpha Traoré', mere: 'Kadiatou Bah', contact: '+224 622 00 00 03', classe: '10ème Année A' }
+    ],
     cycle: 'COLLEGE',
-    classe: '10ème A',
-    periode: 'M1',
+    classe: '10ème Année A',
+    periode: 'S1',
     classes: [
-      { nom: '10ème A', cycle: 'COLLEGE' },
+      { nom: '10ème Année A', cycle: 'COLLEGE' },
+      { nom: 'CM2', cycle: 'PRIMAIRE' },
       { nom: 'Petite Section', cycle: 'PRIMAIRE', niveau: 'PRESCOLAIRE' },
       { nom: 'Moyenne Section', cycle: 'PRIMAIRE', niveau: 'PRESCOLAIRE' },
       { nom: 'Grande Section', cycle: 'PRIMAIRE', niveau: 'PRESCOLAIRE' }
     ],
-    subjects: { PRIMAIRE: [], COLLEGE: [] },
-    students: []
+    subjects: {
+      PRIMAIRE: [
+        { id: 'p1', nom: 'Calcul / Arithmétique', coef: 2 },
+        { id: 'p2', nom: 'Lecture & Écriture', coef: 2 },
+        { id: 'p3', nom: 'Sciences d Observation', coef: 1 },
+        { id: 'p4', nom: 'Histoire - Géographie', coef: 1 }
+      ],
+      COLLEGE: [
+        { id: 'c1', nom: 'Mathématiques', coef: 4 },
+        { id: 'c2', nom: 'Physique - Chimie', coef: 3 },
+        { id: 'c3', nom: 'Français', coef: 3 },
+        { id: 'c4', nom: 'Biologie / SVT', coef: 2 },
+        { id: 'c5', nom: 'Anglais', coef: 2 }
+      ]
+    },
+    students: [
+      {
+        id: 1, matricule: '26-001', classe: '10ème Année A', nom: 'Diallo Mamadou', total: 2500000, paye: 2500000, absences: 0,
+        notes: {
+          p1: { n10: 8.5 }, p2: { n10: 8.0 }, p3: { n10: 7.5 }, p4: { n10: 9.0 },
+          c1: { cours: 15, compo: 16 }, c2: { cours: 14, compo: 15 }, c3: { cours: 13, compo: 14 }, c4: { cours: 16, compo: 15 }, c5: { cours: 14, compo: 14 }
+        }
+      },
+      {
+        id: 2, matricule: '26-002', classe: '10ème Année A', nom: 'Camara Fatoumata', total: 2500000, paye: 1500000, absences: 1,
+        notes: {
+          p1: { n10: 9.0 }, p2: { n10: 8.5 }, p3: { n10: 8.5 }, p4: { n10: 8.0 },
+          c1: { cours: 16, compo: 17.5 }, c2: { cours: 15, compo: 16 }, c3: { cours: 15, compo: 15 }, c4: { cours: 14, compo: 16 }, c5: { cours: 16, compo: 17 }
+        }
+      },
+      {
+        id: 3, matricule: '26-003', classe: '10ème Année A', nom: 'Bah Ibrahim', total: 2500000, paye: 1000000, absences: 3,
+        notes: {
+          p1: { n10: 6.5 }, p2: { n10: 6.0 }, p3: { n10: 5.5 }, p4: { n10: 7.0 },
+          c1: { cours: 10.5, compo: 9.5 }, c2: { cours: 11, compo: 10 }, c3: { cours: 12, compo: 11.5 }, c4: { cours: 10, compo: 11 }, c5: { cours: 11, compo: 10 }
+        }
+      },
+      {
+        id: 4, matricule: '26-004', classe: '10ème Année A', nom: 'Sylla Aïssatou', total: 2500000, paye: 2000000, absences: 0,
+        notes: {
+          p1: { n10: 7.5 }, p2: { n10: 8.0 }, p3: { n10: 7.0 }, p4: { n10: 7.5 },
+          c1: { cours: 13.5, compo: 14 }, c2: { cours: 12.5, compo: 13 }, c3: { cours: 14, compo: 14.5 }, c4: { cours: 13, compo: 13.5 }, c5: { cours: 15, compo: 14 }
+        }
+      },
+      {
+        id: 5, matricule: '26-005', classe: 'CM2', nom: 'Bangoura Mariama', total: 2500000, paye: 2500000, absences: 0,
+        notes: { p1: { n10: 9.0 }, p2: { n10: 8.5 }, p3: { n10: 8.0 }, p4: { n10: 9.0 } }
+      },
+      {
+        id: 6, matricule: '26-006', classe: 'CM2', nom: 'Keita Sékou', total: 2500000, paye: 1250000, absences: 2,
+        notes: { p1: { n10: 6.5 }, p2: { n10: 7.0 }, p3: { n10: 6.0 }, p4: { n10: 7.5 } }
+      }
+    ]
   };
 
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -2793,9 +2870,11 @@ return r('./index');})();
   const DEFAULT_USERS = [
     { id: 'u1', username: 'admin@ecole.gn',         nom: 'Administrateur',             role: 'ADMIN',     pwd: hashPwd('admin123'),     statut: 'actif', affect: [], eleves: [] },
     { id: 'u2', username: 'direction@ecole.gn',     nom: 'La Direction',               role: 'DIRECTION', pwd: hashPwd('direction123'), statut: 'actif', affect: [], eleves: [] },
-    { id: 'u3', username: 'soumah@ecole.gn',        nom: 'M. Soumah',                  role: 'PROF',      pwd: hashPwd('prof123'),      statut: 'actif', affect: [], eleves: [] },
-    { id: 'u4', username: 'toure@ecole.gn',         nom: 'M. Touré',                   role: 'PROF',      pwd: hashPwd('prof123'),      statut: 'actif', affect: [], eleves: [] },
-    { id: 'u5', username: 'barry@ecole.gn',         nom: 'Mme Barry',                  role: 'PROF',      pwd: hashPwd('prof123'),      statut: 'actif', affect: [], eleves: [] }
+    { id: 'u3', username: 'soumah@ecole.gn',        nom: 'M. Soumah',                  role: 'PROF',      pwd: hashPwd('prof123'),      statut: 'actif', affect: [{ classe: '10ème Année A', subId: 'c1' }], eleves: [] },
+    { id: 'u4', username: 'toure@ecole.gn',         nom: 'M. Touré',                   role: 'PROF',      pwd: hashPwd('prof123'),      statut: 'actif', affect: [{ classe: '10ème Année A', subId: 'c2' }], eleves: [] },
+    { id: 'u5', username: 'barry@ecole.gn',         nom: 'Mme Barry',                  role: 'PROF',      pwd: hashPwd('prof123'),      statut: 'actif', affect: [{ classe: 'CM2', subId: 'p1' }, { classe: 'CM2', subId: 'p2' }, { classe: 'CM2', subId: 'p3' }, { classe: 'CM2', subId: 'p4' }], eleves: [] },
+    { id: 'u6', username: 'mamadou@ecole.gn',       nom: 'Diallo Mamadou',             role: 'ELEVE',     pwd: hashPwd('eleve123'),     statut: 'actif', affect: [], eleves: [1] },
+    { id: 'u7', username: 'parent.camara@ecole.gn', nom: 'Parent de Camara Fatoumata', role: 'PARENT',    pwd: hashPwd('parent123'),    statut: 'actif', affect: [], eleves: [2] }
   ];
 
   // Périodes : trimestres au primaire, semestres au collège/lycée, puis moyenne annuelle
@@ -2807,17 +2886,21 @@ return r('./index');})();
 
   // Année scolaire : octobre à juin (9 mensualités)
   const MOIS = ['Octobre', 'Novembre', 'Décembre', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin'];
-  // Classes qui composent chaque mois, d'octobre à juin : 6ème A et 10ème A (une composition par mois et par matière)
-  const isMonthlyClass = c => /^(6|10)(è|e)me\s*A$/i.test(String(c || '').trim());
-  const monthDe = m => (/^[AEIOUÉÈ]/i.test(m) ? "d'" : 'de ') + m;
-  const MONTH_PERIODS = MOIS.map((m, i) => ({ id: 'M' + (i + 1), label: 'Composition du mois ' + monthDe(m), court: m, titre: 'RÉSULTAT de la composition du mois ' + monthDe(m), mensuel: true }));
-  const periodsFor = (cyc, classe) => isMonthlyClass(classe) ? MONTH_PERIODS : (PERIODS[cyc] || PERIODS.COLLEGE);
   let START_YEAR = 2026; // année de début de l'année scolaire en cours (modifiable : « Ouvrir une nouvelle année »)
   const DEFAULT_FEES = {
     COLLEGE:  { inscription: 250000, reinscription: 150000, mensualite: 250000 },
     PRIMAIRE: { inscription: 250000, reinscription: 150000, mensualite: 250000 }
   };
 
+  // Classes standard : Préscolaire (Crèche, sections) • Primaire (1ère → 6ème) • Collège (7ème → 10ème) • Lycée (11ème → Terminales)
+  const STD_CLASSES = [
+    { nom: 'Crèche', cycle: 'PRIMAIRE', niveau: 'PRESCOLAIRE' }, { nom: 'Petite Section', cycle: 'PRIMAIRE', niveau: 'PRESCOLAIRE' },
+    { nom: 'Moyenne Section', cycle: 'PRIMAIRE', niveau: 'PRESCOLAIRE' }, { nom: 'Grande Section', cycle: 'PRIMAIRE', niveau: 'PRESCOLAIRE' },
+    ...[1, 2, 3, 4, 5, 6].map(n => ({ nom: n + (n === 1 ? 'ère' : 'ème') + ' A', cycle: 'PRIMAIRE' })),
+    ...[7, 8, 9, 10].map(n => ({ nom: n + 'ème A', cycle: 'COLLEGE', niveau: 'COLLEGE' })),
+    { nom: '11ème A', cycle: 'COLLEGE', niveau: 'LYCEE' }, { nom: '12ème A', cycle: 'COLLEGE', niveau: 'LYCEE' },
+    { nom: 'Terminale SM', cycle: 'COLLEGE', niveau: 'LYCEE' }, { nom: 'Terminale SE', cycle: 'COLLEGE', niveau: 'LYCEE' }, { nom: 'Terminale SS', cycle: 'COLLEGE', niveau: 'LYCEE' }
+  ];
   const STORAGE_KEY = 'erp_scolaire_v5';
   // Multi-écoles : toutes les données d'une école sont rangées sous ecoles/{SCHOOL}/...
   let SCHOOL = null, SCHOOL_NAME = '';
@@ -2905,37 +2988,12 @@ return r('./index');})();
     appState.rolePerms.ADMIN = Object.keys(PERM_LABELS); // l'administrateur garde toujours tous les droits
 
     if (!Array.isArray(appState.classes) || !appState.classes.length) {
-      appState.classes = [{ nom: appState.classe || '10ème A', cycle: appState.cycle || 'COLLEGE' }];
+      const cur = appState.classe || '10ème Année A';
+      appState.classes = [{ nom: cur, cycle: appState.cycle || 'COLLEGE' }];
+      const other = appState.classes[0].cycle === 'PRIMAIRE' ? { nom: '10ème Année A', cycle: 'COLLEGE' } : { nom: 'CM2', cycle: 'PRIMAIRE' };
+      if (other.nom !== cur) appState.classes.push(other);
     }
     appState.students.forEach(st => { if (!st.classe) st.classe = appState.classes[0].nom; });
-
-    // Suppression (une fois) des élèves, matières et classes de démonstration créés par défaut dans les anciennes versions
-    if (!appState.demoCleanV2) {
-      const DEMO_STU = { '26-001': 'Diallo Mamadou', '26-002': 'Camara Fatoumata', '26-003': 'Bah Ibrahim', '26-004': 'Sylla Aïssatou', '26-005': 'Bangoura Mariama', '26-006': 'Keita Sékou' };
-      const DEMO_SUB = { p1: ['Calcul / Arithmétique', 2], p2: ['Lecture & Écriture', 2], p3: ['Sciences d Observation', 1], p4: ['Histoire - Géographie', 1], c1: ['Mathématiques', 4], c2: ['Physique - Chimie', 3], c3: ['Français', 3], c4: ['Biologie / SVT', 2], c5: ['Anglais', 2] };
-      let removed = 0;
-      const nb = appState.students.length;
-      const wk = t => String(t || '').trim().split(/\s+/).sort().join(' '); // « Diallo Mamadou » ou « Mamadou Diallo »
-      appState.students = appState.students.filter(st => !(DEMO_STU[st.matricule] && wk(DEMO_STU[st.matricule]) === wk(st.nom) && /^[1-6]$/.test(String(st.id))));
-      removed += nb - appState.students.length;
-      const hasNote = (cl, sid) => appState.students.some(st => st.classe === cl && (((st.periodes) && Object.keys(st.periodes).some(pid => st.periodes[pid] && st.periodes[pid][sid] && Object.keys(st.periodes[pid][sid]).length)) || (st.notes && st.notes[sid] && Object.keys(st.notes[sid]).length)));
-      Object.keys(appState.subjects || {}).forEach(cl => {
-        if (!Array.isArray(appState.subjects[cl])) return;
-        const before = appState.subjects[cl].length;
-        appState.subjects[cl] = appState.subjects[cl].filter(sb => !(DEMO_SUB[sb.id] && DEMO_SUB[sb.id][0] === sb.nom && DEMO_SUB[sb.id][1] === sb.coef && !hasNote(cl, sb.id)));
-        removed += before - appState.subjects[cl].length;
-      });
-      ['10ème Année A', 'CM2'].forEach(nm => {
-        const i = appState.classes.findIndex(c => c.nom === nm);
-        if (i < 0 || appState.students.some(st => st.classe === nm) || (appState.subjects[nm] || []).length) return;
-        appState.classes.splice(i, 1); delete appState.subjects[nm]; if (appState.fees) delete appState.fees[nm]; removed++;
-      });
-      if (Array.isArray(appState.archives)) {
-        const k = appState.archives.findIndex(a => a.id === 'a_seed' && a.partial && (a.students || []).every(x => ['25-014', '25-021', '25-033'].includes(x.matricule)));
-        if (k >= 0) { appState.archives.splice(k, 1); removed++; }
-      }
-      if (removed || appState.students.length) { appState.demoCleanV2 = true; if (removed) window.__demoDirty = true; }
-    }
 
     // Notes par période : les notes déjà saisies passent dans la 1ère période de leur cycle
     appState.students.forEach(st => {
@@ -2948,8 +3006,8 @@ return r('./index');})();
         st.periodes[pid][subId] = st.notes[subId];
       });
     });
-    if (![...periodsFor(appState.cycle, appState.classe), ANNUEL].some(p => p.id === appState.periode)) {
-      appState.periode = periodsFor(appState.cycle, appState.classe)[0].id;
+    if (![...(PERIODS[appState.cycle] || PERIODS.COLLEGE), ANNUEL].some(p => p.id === appState.periode)) {
+      appState.periode = (PERIODS[appState.cycle] || PERIODS.COLLEGE)[0].id;
     }
 
     // Matières par classe (avant : une liste par cycle)
@@ -2960,10 +3018,11 @@ return r('./index');})();
       appState.subjects = bySubject;
     }
     appState.classes.forEach(c => { if (!Array.isArray(appState.subjects[c.nom])) appState.subjects[c.nom] = []; });
+    if (typeof appState.niveau !== 'string' || !appState.niveau) appState.niveau = curLevelKey();
 
     if (!Array.isArray(appState.archives)) {
       const old = Array.isArray(appState.anciens) ? appState.anciens : clone(INITIAL_DATA.anciens);
-      appState.archives = !old.length ? [] : [{
+      appState.archives = [{
         id: 'a_seed', annee: '2025-2026', date: '', partial: true, classes: [], subjects: {}, fees: {},
         students: old.map((o, i) => ({ id: i + 1, matricule: o.matricule, prenom: o.prenom || '', nomFamille: o.nomFamille || o.nom || '', nom: ((o.prenom || '') + ' ' + (o.nomFamille || o.nom || '')).trim(), sexe: o.sexe || '', naissance: o.naissance || '', lieuNaissance: o.lieuNaissance || '', adresse: o.adresse || '', pere: o.pere || '', mere: o.mere || '', contact: o.contact || '', classe: o.classe || '', typeInsc: 'INSCRIPTION', paiements: [], absences: 0, notes: {} }))
       }];
@@ -3118,14 +3177,12 @@ return r('./index');})();
   // Mode réseau local (LAN) : activé automatiquement quand l'application est ouverte depuis le serveur de l'école (config.js « lan »)
   const LAN = !!(window.ERP_CONFIG && window.ERP_CONFIG.lan);
   function saveState(notify = false) {
-    appState.cycle = document.getElementById('cycleSelect').value;
+    { const lv = document.getElementById('cycleSelect').value; appState.niveau = lv; appState.cycle = levelCycle(lv); }
     appState.classe = document.getElementById('classeInput').value;
     appState.periode = document.getElementById('periodeSelect').value;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-    } catch (e) {
-      if (!window.__quotaWarned) { window.__quotaWarned = true; showAlert("Mémoire de cet appareil pleine : les données restent enregistrées en ligne, mais plus sur cet appareil."); }
-    }
+    } catch (e) {}
     if (typeof scheduleSync === 'function') scheduleSync();
     if (notify) showAlert('Toutes les données et moyennes ont été sauvegardées !');
   }
@@ -3714,13 +3771,12 @@ return r('./index');})();
   }
   function periodLabel(pid) {
     pid = pid || appState.periode;
-    const all = [...PERIODS.PRIMAIRE, ...PERIODS.COLLEGE, ...MONTH_PERIODS, ANNUEL];
+    const all = [...PERIODS.PRIMAIRE, ...PERIODS.COLLEGE, ANNUEL];
     const f = all.find(p => p.id === pid);
     return f ? f.label : pid;
   }
   function syncPeriodSelect() {
-    const cl = (document.getElementById('classeInput') || {}).value || appState.classe;
-    const list = periodsFor(appState.cycle, cl);
+    const list = PERIODS[appState.cycle] || PERIODS.COLLEGE;
     const opts = list.concat([ANNUEL]);
     if (!opts.some(p => p.id === appState.periode)) appState.periode = list[0].id;
     const sel = document.getElementById('periodeSelect');
@@ -3753,7 +3809,8 @@ return r('./index');})();
   function populateClassSelect() {
     sortClasses();
     const sel = document.getElementById('classeInput');
-    let list = appState.classes.filter(c => c.cycle === appState.cycle);
+    const wantLv = appState.niveau || curLevelKey();
+    let list = appState.classes.filter(c => levelKey(c.nom) === wantLv);
     if (isScopedTeacher() && teacherClasses()) list = list.filter(c => teacherClasses().includes(c.nom));
     sel.innerHTML = list.map(c => `<option value="${esc(c.nom)}">${esc(c.nom)}</option>`).join('') || '<option value="">Aucune classe</option>';
     if (list.some(c => c.nom === appState.classe)) sel.value = appState.classe;
@@ -3781,7 +3838,7 @@ return r('./index');})();
     const mine = teacherClasses() || [];
     if (mine.includes(appState.classe)) return;
     const first = appState.classes.find(c => mine.includes(c.nom));
-    if (first) { appState.cycle = first.cycle; appState.classe = first.nom; }
+    if (first) { appState.cycle = first.cycle; appState.classe = first.nom; appState.niveau = levelKey(first.nom); }
   }
 
   // ===== Durée de validité des accès (fixée par l'administrateur, renouvelable) =====
@@ -3816,7 +3873,8 @@ return r('./index');})();
     try { sessionStorage.setItem(SESSION_KEY, user.id); } catch (e) {}
     document.body.classList.remove('locked');
     scopeCycleForUser();
-    document.getElementById('cycleSelect').value = appState.cycle;
+    appState.niveau = curLevelKey();
+    document.getElementById('cycleSelect').value = appState.niveau;
     populateClassSelect();
     syncPeriodSelect();
     populateSubjectsSelect();
@@ -3900,9 +3958,8 @@ return r('./index');})();
     return !(appState.subjects[st.classe] || []).some(sb => { const n = rawNote(st, pid, sb.id); return n && ['cours', 'compo', 'm1', 'm2', 'm3', 'n10'].some(k => (parseFloat(n[k]) || 0) > 0); });
   }
   function isAbandon(st, cycle) {
-    const pl = periodsFor(cycle, st.classe);
-    if (!pl || pl.length < 2) return false;
-    const last = pl[pl.length - 1].id;
+    if (!PERIODS[cycle] || PERIODS[cycle].length < 2) return false;
+    const last = PERIODS[cycle][PERIODS[cycle].length - 1].id;
     if (!periodEmpty(st, last)) return false;
     return appState.students.some(o => o.classe === st.classe && o.id !== st.id && !periodEmpty(o, last));
   }
@@ -3932,7 +3989,7 @@ return r('./index');})();
     const pid = pidArg || appState.periode;
     if (pid === 'AN') {
       const sb = (appState.subjects[student.classe] || []).find(x => x.id === subId);
-      const list = periodsFor(cycle, student.classe).map(p => ({ n: rawNote(student, p.id, subId), p })).filter(x => x.n).map(x => calcNote(x.n, cycle, cmFor(sb, x.p.id), noCoursClass(student.classe)));
+      const list = (PERIODS[cycle] || []).map(p => ({ n: rawNote(student, p.id, subId), p })).filter(x => x.n).map(x => calcNote(x.n, cycle, cmFor(sb, x.p.id), noCoursClass(student.classe)));
       const avg = k => list.length ? list.reduce((a, x) => a + x[k], 0) / list.length : 0;
       return cycle === 'PRIMAIRE' ? { moy: avg('moy') } : { cours: avg('cours'), compo: avg('compo'), moy: avg('moy'), noC: noCoursClass(student.classe) };
     }
@@ -3967,9 +4024,9 @@ return r('./index');})();
   }
 
   function renderNotesAnnual(sub, cycle, head, body) {
-    const periods = periodsFor(cycle, appState.classe);
+    const periods = PERIODS[cycle];
     document.getElementById('formulaHint').textContent = "Lecture seule — la moyenne annuelle est la moyenne des périodes déjà saisies. Choisissez un trimestre / semestre pour saisir les notes.";
-    head.innerHTML = `<tr><th>Matricule</th><th>Élève</th>${periods.map(p => `<th class="text-center">${p.court || p.label}</th>`).join('')}<th class="text-center highlight-green">Moy. annuelle</th></tr>`;
+    head.innerHTML = `<tr><th>Matricule</th><th>Élève</th>${periods.map(p => `<th class="text-center">${p.label}</th>`).join('')}<th class="text-center highlight-green">Moy. annuelle</th></tr>`;
     body.innerHTML = classStudents().map(st => `<tr>
       <td><code>${st.matricule}</code></td>
       <td><strong>${esc(st.nom)}</strong></td>
@@ -4044,8 +4101,8 @@ return r('./index');})();
   }
 
   function renderAnnualTable(student, bul, cycle, bHead, bBody, bFoot) {
-    const periods = periodsFor(cycle, student.classe), ab = isAbandon(student, cycle);
-    bHead.innerHTML = `<tr><th>Matières</th>${periods.map(p => `<th class="text-center">${p.court || p.label}</th>`).join('')}<th class="text-center">Moyenne annuelle</th><th class="text-center">Coef</th><th class="text-center">Moy. Pondérée</th><th>Appréciation</th></tr>`;
+    const periods = PERIODS[cycle], ab = isAbandon(student, cycle);
+    bHead.innerHTML = `<tr><th>Matières</th>${periods.map(p => `<th class="text-center">${p.label}</th>`).join('')}<th class="text-center">Moyenne annuelle</th><th class="text-center">Coef</th><th class="text-center">Moy. Pondérée</th><th>Appréciation</th></tr>`;
     bBody.innerHTML = bul.rows.map(r => `<tr>
       <td><strong>${esc(r.nom)}</strong></td>
       ${periods.map(p => `<td class="text-center">${rawNote(student, p.id, r.id) ? getSubjectNote(student, r.id, cycle, p.id).moy.toFixed(3) : '—'}</td>`).join('')}
@@ -4094,8 +4151,8 @@ return r('./index');})();
       const cl = appState.classes.find(c => c.nom === student.classe);
       if (cl) {
         appState.classe = cl.nom;
-        appState.cycle = cl.cycle;
-        document.getElementById('cycleSelect').value = cl.cycle;
+        appState.cycle = cl.cycle; appState.niveau = levelKey(cl.nom);
+        document.getElementById('cycleSelect').value = appState.niveau;
         syncPeriodSelect();
         return renderBulletinCore();
       }
@@ -4503,14 +4560,14 @@ return r('./index');})();
     const bareme = cycle === 'PRIMAIRE' ? 10 : 20;
     const seuil = bareme / 2;
     const fmt = n => n.toFixed(3);
-    const periods = periodsFor(cycle, appState.classe);
+    const periods = PERIODS[cycle] || [];
     const sts = classStudents();
     const curIdx = periods.findIndex(p => p.id === appState.periode); // -1 si moyenne annuelle
     document.getElementById('resSub').textContent = `${appState.classe || 'Aucune classe'} • ${periodLabel()} • Barème sur ${bareme} • ${sts.length} élève(s)`;
 
     { const cl = appState.classes.find(c => c.nom === appState.classe) || {};
       document.getElementById('rpPeriode').textContent = periodLabel();
-      document.getElementById('resTitre').textContent = curIdx >= 0 ? (periods[curIdx].titre || 'Résultat du ' + periods[curIdx].label) : 'Résultat annuel';
+      document.getElementById('resTitre').textContent = curIdx >= 0 ? 'Résultat du ' + periods[curIdx].label : 'Résultat annuel';
       document.getElementById('rpClasse').textContent = appState.classe || '';
       const dh = appState.direction || {};
       document.getElementById('rhIre').textContent = dh.ire || '………………';
@@ -5672,16 +5729,16 @@ return r('./index');})();
     const k = impNorm(nom);
     if (/section|maternelle|creche|jardin/.test(k)) return { cycle: 'PRIMAIRE', presco: true };
     if (/^(cp|ce|cm)\d?/.test(k)) return { cycle: 'PRIMAIRE' };
-    if (/^terminale/.test(k)) return { cycle: 'COLLEGE' };
+    if (/^terminale/.test(k)) return { cycle: 'COLLEGE', niveau: 'LYCEE' };
     const m = k.match(/^(\d{1,2})/);
-    if (m) return { cycle: +m[1] <= 6 ? 'PRIMAIRE' : 'COLLEGE' };
+    if (m) return { cycle: +m[1] <= 6 ? 'PRIMAIRE' : 'COLLEGE', niveau: +m[1] >= 11 ? 'LYCEE' : (+m[1] >= 7 ? 'COLLEGE' : undefined) };
     return null;
   }
   function createClassAuto(nom, g) {
     const same = appState.classes.find(c => c.cycle === g.cycle && !c.niveau) || appState.classes.find(c => c.cycle === g.cycle);
     appState.subjects[nom] = clone((same && appState.subjects[same.nom]) || appState.subjects[g.cycle] || []);
     appState.fees[nom] = (same && appState.fees[same.nom]) ? clone(appState.fees[same.nom]) : clone(DEFAULT_FEES[g.cycle]);
-    appState.classes.push(g.presco ? { nom, cycle: g.cycle, niveau: 'PRESCOLAIRE' } : { nom, cycle: g.cycle });
+    appState.classes.push(g.presco ? { nom, cycle: g.cycle, niveau: 'PRESCOLAIRE' } : (g.niveau ? { nom, cycle: g.cycle, niveau: g.niveau } : { nom, cycle: g.cycle }));
   }
   function importRows(rows) {
     const msg = document.getElementById('impMsg');
@@ -5716,8 +5773,7 @@ return r('./index');})();
         updated++;
       } else {
         if (!data.prenom || !data.nomFamille) return skipped.push(`ligne ${line} : prénom ou nom manquant`);
-        // Import : on accepte les matricules déjà utilisés par l'école (le lien avec le nom n'est pas exigé) ; seule la forme est vérifiée
-        if (!/^[A-Za-z0-9][A-Za-z0-9-]{5,}$/.test(mat)) return skipped.push(`ligne ${line} : matricule « ${mat} » invalide (6 caractères minimum, lettres, chiffres ou tirets)`);
+        { const me = matriculeError(mat, data.nomFamille, data.prenom); if (me) return skipped.push(`ligne ${line} : matricule « ${mat} » invalide (8 caractères min., 2 lettres du nom ou du prénom + chiffres)`); }
         appState.students.push({ id: newStudentId(), matricule: mat, classe: cl ? cl.nom : (appState.classe || appState.classes[0].nom), ...data, sexe: sx || 'M', nom: data.prenom + ' ' + data.nomFamille, typeInsc: 'INSCRIPTION', paiements: [], absences: 0, notes: {} });
         added++;
       }
@@ -5735,14 +5791,13 @@ return r('./index');})();
   });
   // ===== Notes et élèves : import / export Excel (le fichier exporté a le même format que le fichier à importer) =====
   const numFr = v => { const t = String(v == null ? '' : v).trim().replace(',', '.'); return t === '' || isNaN(parseFloat(t)) ? null : parseFloat(t); };
-  function notesImpCols(cyc, pid, classe) {
+  function notesImpCols(cyc, pid) {
     if (cyc === 'PRIMAIRE') return { keys: ['n10'], heads: ['Note'] };
-    if (noCoursClass(classe)) return { keys: ['compo'], heads: ['Compo'] }; // 10ème A et Terminale : pas de mois, seulement la composition
     const mi = SEM_MOIS[pid] || SEM_MOIS.S1;
     return { keys: ['m1', 'm2', 'm3', 'compo'], heads: [MOIS[mi[0]], MOIS[mi[1]], MOIS[mi[2]], 'Compo'] };
   }
   const canEditSubjectIn = (classe, pid, subId) => { if (!can('notes_edit') || pid === 'AN') return false; if (currentUser.role === 'PROF') return isAssigned(classe, subId); return true; };
-  function nxCtx(classe, pid) { const cyc = classCycle(classe) || 'COLLEGE'; return Object.assign({ classe, pid, cyc, max: cyc === 'PRIMAIRE' ? 10 : 20 }, notesImpCols(cyc, pid, classe)); }
+  function nxCtx(classe, pid) { const cyc = classCycle(classe) || 'COLLEGE'; return Object.assign({ classe, pid, cyc, max: cyc === 'PRIMAIRE' ? 10 : 20 }, notesImpCols(cyc, pid)); }
   const nxHeaders = ctx => ['Matricule', 'Élève', 'Classe', 'Matière'].concat(ctx.heads);
   const fileSafe = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
   function nxRows(ctx, withValues, onlySubId) {
@@ -5818,7 +5873,7 @@ return r('./index');})();
   const cardCtx = () => nxCtx(document.getElementById('nxClasse').value, document.getElementById('nxPeriode').value);
   function fillNxPeriods() {
     const nc = document.getElementById('nxClasse'), np = document.getElementById('nxPeriode'); if (!nc || !np) return;
-    const list = periodsFor(classCycle(nc.value) || 'COLLEGE', nc.value), cur = np.value;
+    const list = PERIODS[classCycle(nc.value) || 'COLLEGE'] || PERIODS.COLLEGE, cur = np.value;
     np.innerHTML = list.map(p => `<option value="${p.id}">${esc(p.label)}</option>`).join('');
     if (list.some(p => p.id === cur)) np.value = cur; else if (list.some(p => p.id === appState.periode)) np.value = appState.periode;
   }
@@ -6014,12 +6069,12 @@ return r('./index');})();
   document.getElementById('dashTiles').addEventListener('click', (e) => { const t = e.target.closest('[data-go]'); if (t) setTab(t.dataset.go); });
   function isPresco(nom) {
     const c = appState.classes.find(x => x.nom === nom);
-    return c ? c.niveau === 'PRESCOLAIRE' : /section\s*$|^\s*(petite|moyenne|grande)\s+section/i.test(String(nom));
+    return c ? c.niveau === 'PRESCOLAIRE' : /section\s*$|^\s*(petite|moyenne|grande)\s+section|^\s*cr[eè]che/i.test(String(nom));
   }
   function classSub(nom) {
     const t = String(nom).toLowerCase();
     let m;
-    if (/petite/.test(t)) return 1; if (/moyenne/.test(t)) return 2; if (/grande/.test(t)) return 3;
+    if (/cr[eè]che/.test(t)) return 0; if (/petite/.test(t)) return 1; if (/moyenne/.test(t)) return 2; if (/grande/.test(t)) return 3;
     if ((m = t.match(/^\s*(cp|ce|cm)\s*(\d)?/))) return ({ cp: 10, ce: 20, cm: 30 })[m[1]] + (parseInt(m[2]) || 0);
     if (/^\s*t(erm|le)/.test(t)) return 13;
     m = t.match(/\d+/); return m ? parseInt(m[0]) : 99;
@@ -6034,11 +6089,21 @@ return r('./index');})();
   function levelOf(classe) {
     const c = appState.classes.find(x => x.nom === classe);
     if (isPresco(classe)) return 'Préscolaire';
+    if (c && c.niveau === 'LYCEE') return 'Lycée';
+    if (c && c.niveau === 'COLLEGE') return 'Collège';
     if (c && c.cycle === 'PRIMAIRE') return 'Primaire';
     const n = parseInt((String(classe).match(/\d+/) || [0])[0]);
     if (/^\s*t(erm|le)/i.test(classe) || n >= 11) return 'Lycée';
     return n >= 7 ? 'Collège' : 'Secondaire';
   }
+  // Niveau (liste de choix) d'une classe : PRESCOLAIRE / PRIMAIRE / COLLEGE / LYCEE
+  function levelKey(classe) { return ({ 'Préscolaire': 'PRESCOLAIRE', 'Primaire': 'PRIMAIRE', 'Collège': 'COLLEGE', 'Lycée': 'LYCEE', 'Secondaire': 'COLLEGE' })[levelOf(classe)] || 'COLLEGE'; }
+  function curLevelKey() {
+    const c = (appState.classes || []).find(x => x.nom === appState.classe);
+    if (c) return levelKey(c.nom);
+    return appState.niveau || (appState.cycle === 'PRIMAIRE' ? 'PRIMAIRE' : 'COLLEGE');
+  }
+  const levelCycle = v => (v === 'PRESCOLAIRE' || v === 'PRIMAIRE') ? 'PRIMAIRE' : 'COLLEGE';
   // ===== Tableau d'honneur =====
   // Appréciations selon la moyenne (sur 20) ; 19 et plus = la plus élogieuse, 10 et moins = la plus sobre
   const HON_MSG = [
@@ -6176,7 +6241,7 @@ return r('./index');})();
         <div><label for="satPhoto">Photo ${ph ? '(déjà enregistrée)' : '(à ajouter)'}</label><input type="file" id="satPhoto" accept="image/*" ${edit ? '' : 'disabled'} /></div>
         <div><label for="satMotifSel">Motif (modèle)</label><select id="satMotifSel">${SAT_MOTIFS.map(m => `<option>${esc(m)}</option>`).join('')}</select></div>
         <div><label for="satDate">Date</label><input type="date" id="satDate" value="${todayISO()}" /></div>
-        <div><label for="satClasses">Classe(s) tenue(s)</label><input type="text" id="satClasses" value="${esc(cur ? empTeaching(cur).classes.join(', ') : '')}" placeholder="ex. 10ème A, 11ème B" /></div>
+        <div><label for="satClasses">Classe(s) tenue(s)</label><input type="text" id="satClasses" value="${esc(cur ? empTeaching(cur).classes.join(', ') : '')}" placeholder="ex. 10ème Année A, 11ème Année B" /></div>
         <div><label for="satMat">Matière(s) enseignée(s)</label><input type="text" id="satMat" value="${esc(cur ? empTeaching(cur).matieres.join(', ') : '')}" placeholder="ex. Mathématiques" /></div>
       </div>
       <div style="margin-top:8px;"><label for="satMotif">Motif (modifiable)</label><textarea id="satMotif" rows="2" style="width:100%;">${esc(SAT_MOTIFS[0])}</textarea></div>
@@ -6369,8 +6434,6 @@ return r('./index');})();
   });
 
   // ===== Gestion des photos =====
-  // Les photos sont rangées sous le matricule en minuscules (clé interne) ; on les affiche toujours en MAJUSCULES
-  const phName = k => String(k == null ? '' : k).toUpperCase();
   function photoOwner(key) {
     const st = appState.students.find(x => String(x.matricule || '').trim().toLowerCase() === key);
     if (st) return { n: prenomNom(st.nom) + ' (' + st.classe + ')' };
@@ -6390,7 +6453,7 @@ return r('./index');})();
         <select id="phClassF" style="max-width:200px;"><option value="">Toutes les classes</option>${appState.classes.map(c => `<option value="${esc(c.nom)}" ${c.nom === phClassF ? 'selected' : ''}>${esc(c.nom)}</option>`).join('')}</select></div>
       ${shown.length ? `<div class="table-wrap" style="max-height:380px; overflow:auto;"><table><thead><tr><th>Élève</th><th>Classe</th><th>Matricule</th><th>Action</th></tr></thead><tbody>${shown.map(st => `<tr data-mat="${esc(String(st.matricule || '').trim().toLowerCase())}"><td>${esc(stuFull(st))}</td><td>${esc(st.classe)}</td><td><code>${esc(st.matricule)}</code></td>
         <td style="white-space:nowrap;"><button type="button" class="btn btn-dark" data-phcam="1" style="padding:3px 9px;">📷 Photographier</button> <button type="button" class="btn btn-outline" data-phfile="1" style="padding:3px 9px;">📁 Fichier</button>
-        ${orphanKeys.length ? ` <select data-phassign="1" style="max-width:150px;"><option value="">Attribuer une photo importée…</option>${orphanKeys.map(k => `<option value="${esc(k)}">${esc(phName(k))}</option>`).join('')}</select>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p style="color:var(--muted); font-size:0.85rem;">Aucun élève sans photo à afficher.</p>'}
+        ${orphanKeys.length ? ` <select data-phassign="1" style="max-width:150px;"><option value="">Attribuer une photo importée…</option>${orphanKeys.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('')}</select>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p style="color:var(--muted); font-size:0.85rem;">Aucun élève sans photo à afficher.</p>'}
       <input type="file" id="phPickFile" accept="image/*" class="hidden" /></div>`;
     if (!keys.length) { box.innerHTML = missHtml + '<p style="color:var(--muted); font-size:0.85rem;">Aucune photo enregistrée.</p>'; return; }
     const orphans = orphanKeys.length;
@@ -6399,7 +6462,7 @@ return r('./index');})();
       <button type="button" class="btn btn-outline" data-phdel="__all" style="color:var(--danger);">Tout supprimer</button></div>
       <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; max-height:420px; overflow:auto;">${keys.map(k => { const o = photoOwner(k); return `<div style="border:1px solid var(--border); border-radius:8px; padding:6px; text-align:center; font-size:0.74rem;">
         <img src="${appState.photos[k]}" alt="" style="width:64px;height:80px;object-fit:cover;border-radius:4px;" />
-        <div style="word-break:break-all;"><code>${esc(phName(k))}</code></div><div style="color:${o ? 'inherit' : 'var(--danger)'};">${o ? esc(o.n) : 'Aucun élève'}</div>
+        <div style="word-break:break-all;"><code>${esc(k)}</code></div><div style="color:${o ? 'inherit' : 'var(--danger)'};">${o ? esc(o.n) : 'Aucun élève'}</div>
         <button type="button" class="btn btn-outline" data-phdel="${esc(k)}" style="padding:2px 8px; margin-top:4px; color:var(--danger);">Supprimer</button></div>`; }).join('')}</div>`;
   }
   function delPhotoKey(k) {
@@ -6407,7 +6470,7 @@ return r('./index');})();
     appState.students.forEach(st => { if (String(st.matricule || '').trim().toLowerCase() === k) delete st.photo; });
   }
   async function phSet(mat, blobOrData) {
-    try { appState.photos = appState.photos || {}; let d = blobOrData; if (typeof d !== 'string') { d = await editPhoto(d); if (!d) return; } appState.photos[mat] = d; saveState(false); showAlert('Photo enregistrée.'); phAutoDir([mat]); } catch (err) { alert('Photo illisible ou mémoire pleine.'); }
+    try { appState.photos = appState.photos || {}; let d = blobOrData; if (typeof d !== 'string') { d = await editPhoto(d); if (!d) return; } appState.photos[mat] = d; saveState(false); showAlert('Photo enregistrée.'); } catch (err) { alert('Photo illisible ou mémoire pleine.'); }
     renderPhotoMgr();
   }
   document.getElementById('photoMgr').addEventListener('change', (e) => {
@@ -6575,8 +6638,8 @@ return r('./index');})();
   document.getElementById('rechBody').addEventListener('click', (e) => {
     if (e.target.dataset.rech !== 'bul') return;
     const st = appState.students.find(x => String(x.id) === e.target.dataset.id); if (!st) return;
-    appState.classe = st.classe; appState.cycle = classCycle(st.classe) || appState.cycle; saveState(false);
-    initUI(); setTab('BULLETIN');
+    appState.classe = st.classe; appState.cycle = classCycle(st.classe) || appState.cycle; appState.niveau = levelKey(st.classe);
+    initUI(); saveState(false); setTab('BULLETIN');
     const sl = document.getElementById('bulletinStudentSelect'); sl.value = st.id; renderBulletin();
   });
 
@@ -6671,7 +6734,115 @@ return r('./index');})();
       <div style="flex: 2; text-align: center;"><h2 style="font-size: 1.25rem; color: var(--primary-dark); margin-top: 2px;">${esc(schoolName())}</h2><p style="font-size: 0.8rem;">${esc(d.ville || 'Conakry')} • Année Scolaire ${START_YEAR} - ${START_YEAR + 1}</p><p style="font-size: 0.8rem;">Tél : ${esc(d.telephone || '—')} • E-mail : ${esc(d.email || '—')}</p></div>
       ${logo}<div class="text-right" style="flex: 1;"><p style="font-weight: 800; font-size: 0.85rem;">REPUBLIQUE DE GUINEE</p><p style="font-weight: 800; font-size: 0.78rem;"><span style="color:#ce1126;">Travail</span>-<span style="color:#e6b800;">Justice</span>-<span style="color:#009460;">Solidarité</span></p>${rightHtml || ''}</div></div>`;
   }
-  // ===== Messages aux parents (WhatsApp depuis l'ordinateur) =====
+  // ===== Canaux d'envoi : WhatsApp, SMS de ce téléphone, SMS automatique par passerelle =====
+  const CANAL_KEY = 'erp_msg_canal', GW_KEY = 'erp_sms_gw', NOACC_KEY = 'erp_sms_noacc';
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const getCanal = () => lsGet(CANAL_KEY, 'wa');
+  const canalLabel = () => ({ wa: 'WhatsApp', sms: 'SMS', gw: 'SMS automatique' })[getCanal()] || 'WhatsApp';
+  const phoneOf = st => { let d = String(st.contact || '').replace(/[^\d]/g, ''); if (d.length === 9) d = '224' + d; return d; };
+  const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const smsText = msg => lsGet(NOACC_KEY, '0') === '1' ? String(msg).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, '-').replace(/\u00a0/g, ' ') : String(msg);
+  function smsUrl(st, msg) { const d = phoneOf(st); return d ? 'sms:+' + d + (IS_IOS ? '&' : '?') + 'body=' + encodeURIComponent(smsText(msg)) : ''; }
+  const gwCfg = () => { try { return JSON.parse(lsGet(GW_KEY, '{}')) || {}; } catch (e) { return {}; } };
+  async function gwSend(st, msg) {
+    const c = gwCfg();
+    if (!c.url || !c.user || !c.pass) throw new Error('GW_CONFIG');
+    const to = '+' + phoneOf(st), text = smsText(msg);
+    const headers = { 'Content-Type': 'application/json', 'Authorization': 'Basic ' + btoa(unescape(encodeURIComponent(c.user + ':' + c.pass))) };
+    const post = (body) => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 25000); return fetch(c.url, { method: 'POST', headers, body: JSON.stringify(body), signal: ac.signal }).finally(() => clearTimeout(t)); };
+    let r = await post({ message: text, phoneNumbers: [to] });
+    if (r.status === 400 || r.status === 422) r = await post({ textMessage: { text }, phoneNumbers: [to] });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return true;
+  }
+  function gwError(e) {
+    const m = String((e && e.message) || e || '');
+    if (m === 'GW_CONFIG') return "La passerelle SMS n'est pas configurée : ouvrez « Configurer la passerelle SMS automatique » en haut de cette page.";
+    if (/HTTP 401|HTTP 403/.test(m)) return 'Identifiant ou mot de passe de la passerelle incorrect.';
+    if (/HTTP/.test(m)) return 'La passerelle a refusé le message (' + m + ').';
+    return "Connexion à la passerelle impossible. Vérifiez internet, l'adresse (mode Cloud : https://api.sms-gate.app/3rdparty/v1/message) et que le téléphone passerelle est allumé et en ligne. Une adresse locale en http:// est bloquée sur un site https.";
+  }
+  function sendOverlay() {
+    let ov = document.getElementById('sendOv'); if (ov) ov.remove();
+    ov = document.createElement('div'); ov.id = 'sendOv'; ov.className = 'no-print';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99970;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:14px;';
+    document.body.appendChild(ov); return ov;
+  }
+  async function openOne(st, msg) {
+    if (!phoneOf(st)) return alert('Pas de numéro pour ' + st.nom + '.');
+    const c = getCanal();
+    if (c === 'gw') { try { await gwSend(st, msg); showAlert('SMS envoyé à ' + st.nom + '.'); } catch (e) { alert(gwError(e)); } }
+    else if (c === 'sms') location.href = smsUrl(st, msg);
+    else window.open(waUrl(st, msg), '_blank');
+  }
+  // Un message différent par personne : items = [{ st, msg }]
+  async function sendBatch(items) {
+    const ok = items.filter(it => phoneOf(it.st));
+    if (!ok.length) return alert('Aucun destinataire avec un numéro valide.');
+    const c = getCanal();
+    if (c === 'gw') return gwBatch(ok);
+    if (c === 'sms') return sendQueue(ok);
+    if (!confirm(`Ouvrir ${ok.length} conversation(s) WhatsApp ? Si le navigateur bloque les fenêtres, autorisez les pop-up pour cette page, puis recommencez (ou utilisez « Envoyer au suivant »).`)) return;
+    ok.forEach(it => window.open(waUrl(it.st, it.msg), '_blank'));
+  }
+  async function gwBatch(items) {
+    const c = gwCfg(); if (!c.url || !c.user || !c.pass) return alert(gwError(new Error('GW_CONFIG')));
+    if (!confirm(`Envoyer ${items.length} SMS automatiquement depuis le téléphone passerelle ? Chaque destinataire reçoit son propre message.`)) return;
+    const ov = sendOverlay(); let sent = 0; const failed = []; let stop = false;
+    const draw = (i, done) => {
+      ov.innerHTML = `<div class="card" style="max-width:460px;width:100%;"><h2 style="font-size:1.05rem;margin-bottom:8px;">${done ? 'Envoi terminé' : 'Envoi des SMS…'}</h2><p style="font-size:0.9rem;">${done ? '' : 'Ne fermez pas cette page. '}<strong>${sent}</strong> envoyé(s) sur ${items.length}${failed.length ? ' • <span style="color:var(--danger)">' + failed.length + ' échec(s)</span>' : ''}</p>${failed.length ? '<div style="font-size:0.78rem;max-height:25vh;overflow:auto;margin:6px 0;color:var(--danger);">' + failed.map(f => esc(f)).join('<br>') + '</div>' : ''}<div style="display:flex;gap:8px;margin-top:10px;">${done ? '<button type="button" class="btn btn-primary" id="gwClose">Fermer</button>' : '<button type="button" class="btn btn-outline" id="gwStop">Arrêter</button>'}</div></div>`;
+      const cl = ov.querySelector('#gwClose'); if (cl) cl.onclick = () => ov.remove();
+      const sp = ov.querySelector('#gwStop'); if (sp) sp.onclick = () => { stop = true; };
+    };
+    draw(0, false);
+    for (let i = 0; i < items.length && !stop; i++) {
+      try { await gwSend(items[i].st, items[i].msg); sent++; }
+      catch (e) { failed.push(items[i].st.nom + ' — ' + gwError(e).slice(0, 80)); if (/GW_CONFIG|HTTP 401|HTTP 403/.test(String(e && e.message))) { stop = true; } }
+      draw(i + 1, false);
+      await new Promise(r => setTimeout(r, 300));
+    }
+    draw(items.length, true);
+  }
+  // SMS de ce téléphone, plusieurs personnes : un écran présente chaque message, un clic ouvre l'application SMS
+  function sendQueue(items) {
+    let i = 0; const ov = sendOverlay();
+    const render = () => {
+      if (i >= items.length) { ov.innerHTML = `<div class="card" style="max-width:460px;width:100%;"><h2 style="font-size:1.05rem;margin-bottom:8px;">Terminé</h2><p style="font-size:0.9rem;">${items.length} message(s) présentés. Vérifiez dans votre application SMS que tous sont bien partis.</p><button type="button" class="btn btn-primary" id="sqClose" style="margin-top:10px;">Fermer</button></div>`; ov.querySelector('#sqClose').onclick = () => ov.remove(); return; }
+      const it = items[i];
+      ov.innerHTML = `<div class="card" style="max-width:480px;width:100%;"><h2 style="font-size:1.05rem;margin-bottom:6px;">Envoi des SMS</h2><p style="font-size:0.88rem;margin-bottom:6px;">Message <strong>${i + 1} / ${items.length}</strong> — <strong>${esc(it.st.nom)}</strong> (${esc(it.st.contact || '')})</p><div style="white-space:pre-wrap;max-height:34vh;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:8px;font-size:0.8rem;">${esc(smsText(it.msg))}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><a id="sqGo" class="btn btn-primary" href="${esc(smsUrl(it.st, it.msg))}" style="text-decoration:none;">Ouvrir le SMS</a><button type="button" class="btn btn-outline" id="sqSkip">Passer</button><button type="button" class="btn btn-outline" id="sqStop">Arrêter</button></div><p style="font-size:0.75rem;color:var(--muted);margin-top:8px;">Touchez « Envoyer » dans l'application SMS, puis revenez ici : le message suivant est prêt.</p></div>`;
+      ov.querySelector('#sqGo').addEventListener('click', () => { setTimeout(() => { i++; render(); }, 500); });
+      ov.querySelector('#sqSkip').onclick = () => { i++; render(); };
+      ov.querySelector('#sqStop').onclick = () => ov.remove();
+    };
+    render();
+  }
+  function renderCanal() {
+    const sel = document.getElementById('msgCanal'); if (!sel) return;
+    sel.value = getCanal(); document.getElementById('smsNoAcc').checked = lsGet(NOACC_KEY, '0') === '1';
+    const c = gwCfg(), setv = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v; };
+    setv('gwUrl', c.url || 'https://api.sms-gate.app/3rdparty/v1/message'); setv('gwUser', c.user || ''); setv('gwPass', c.pass || '');
+    document.getElementById('canalHint').textContent = ({
+      wa: "Chaque message s'ouvre dans WhatsApp, prêt à envoyer.",
+      sms: "Chaque message s'ouvre dans l'application SMS de ce téléphone (avec son numéro et son forfait SMS). Pour plusieurs personnes, un écran présente les messages l'un après l'autre.",
+      gw: "Les SMS partent automatiquement, sans toucher le téléphone, depuis le téléphone passerelle (sa carte SIM). Chaque personne reçoit son propre message, même long."
+    })[getCanal()];
+  }
+  document.getElementById('msgCanalCard').addEventListener('change', (e) => {
+    if (e.target.id === 'msgCanal') lsSet(CANAL_KEY, e.target.value);
+    if (e.target.id === 'smsNoAcc') lsSet(NOACC_KEY, e.target.checked ? '1' : '0');
+    renderCanal();
+  });
+  document.getElementById('msgCanalCard').addEventListener('click', async (e) => {
+    if (e.target.id === 'gwSave') {
+      lsSet(GW_KEY, JSON.stringify({ url: document.getElementById('gwUrl').value.trim(), user: document.getElementById('gwUser').value.trim(), pass: document.getElementById('gwPass').value }));
+      showAlert('Passerelle enregistrée sur cet appareil.');
+    } else if (e.target.id === 'gwTest') {
+      const num = prompt('Numéro qui recevra le SMS test (ex. 620 00 00 00) :'); if (!num) return;
+      try { await gwSend({ contact: num }, 'Test : la passerelle SMS fonctionne.'); showAlert('SMS test envoyé.'); } catch (err) { alert(gwError(err)); }
+    }
+  });
+  // ===== Messages aux parents (WhatsApp ou SMS) =====
   function arrieres(st) {
     const idx = moisIndexNow(), mois = [], noms = []; let reste = 0;
     for (let i = 0; i < idx; i++) { const r = moisReste(st, i); if (r > 0) { mois.push(i); noms.push(MOIS[i] + ' ' + moisYear(i)); reste += r; } }
@@ -6686,7 +6857,7 @@ return r('./index');})();
   }
   function resultInfo(st) {
     const cyc = classCycle(st.classe) || 'COLLEGE', bar = cyc === 'PRIMAIRE' ? 10 : 20;
-    const per = periodsFor(cyc, st.classe).filter(p => hasPeriodData(st, p.id));
+    const per = (PERIODS[cyc] || []).filter(p => hasPeriodData(st, p.id));
     if (!per.length) return null;
     const p = per[per.length - 1], r2 = v => parseFloat(v.toFixed(3));
     const mates = appState.students.filter(s => s.classe === st.classe);
@@ -6717,7 +6888,7 @@ return r('./index');})();
     return 'https://wa.me/' + d + '?text=' + encodeURIComponent(msg);
   }
   function waLink(st) { return waUrl(st, buildParentMessage(st)); }
-  let msgQueue = 0;
+  let msgQueue = 0; const msgASel = new Set();
   function msgList() {
     const cl = document.getElementById('msgClasse').value, f = document.getElementById('msgFiltre').value;
     let l = (cl ? appState.students.filter(x => x.classe === cl) : appState.students).slice().sort((a, b) => String(a.classe).localeCompare(String(b.classe)) || String(a.nom).localeCompare(String(b.nom)));
@@ -6769,10 +6940,8 @@ return r('./index');})();
         const txt = pk.map(st => `${st.nom} — ${st.contact || 'sans numéro'}\n${msgPText(st)}`).join('\n\n----------\n\n');
         (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => showAlert('Messages copiés.')).catch(() => alert('Copie impossible.'));
       } else if (!ok.length) return alert('Aucun des destinataires cochés n\'a un numéro valide.');
-      else if (id === 'btnPSend') {
-        if (!confirm(`Ouvrir ${ok.length} conversation(s) WhatsApp ? Si le navigateur bloque les fenêtres, autorisez les pop-up pour cette page, puis recommencez (ou utilisez « Envoyer au suivant »).`)) return;
-        ok.forEach(st => window.open(waUrl(st, msgPText(st)), '_blank'));
-      } else { window.open(waUrl(ok[msgPQueue % ok.length], msgPText(ok[msgPQueue % ok.length])), '_blank'); msgPQueue = (msgPQueue + 1) % ok.length; showAlert(`Message ${msgPQueue || ok.length}/${ok.length} ouvert.`); }
+      else if (id === 'btnPSend') { sendBatch(ok.map(st => ({ st, msg: msgPText(st) }))); }
+      else { const st0 = ok[msgPQueue % ok.length]; openOne(st0, msgPText(st0)); msgPQueue = (msgPQueue + 1) % ok.length; showAlert(`Message ${msgPQueue || ok.length}/${ok.length} traité.`); }
     }
   });
 
@@ -6785,27 +6954,47 @@ return r('./index');})();
     if (msgQueue > withTel.length) msgQueue = 0;
     document.getElementById('msgInfo').textContent = `${list.length} élève(s) • ${withTel.length} parent(s) avec un numéro valide${list.length - withTel.length ? ' • ' + (list.length - withTel.length) + ' sans contact' : ''} • Mois en cours (non compté) : ${MOIS[Math.max(0, moisIndexNow())]}.`;
     document.getElementById('btnMsgNext').textContent = withTel.length ? `Envoyer au suivant (${Math.min(msgQueue + 1, withTel.length)}/${withTel.length})` : 'Envoyer au suivant';
+    const gw = getCanal() === 'gw';
     document.getElementById('msgBody').innerHTML = list.map(st => {
-      const ar = arrieres(st), url = waLink(st);
-      return `<tr><td><strong>${esc(st.nom)}</strong><br><small style="color:var(--muted)">${esc(st.classe)} • ${esc(st.matricule)}</small></td><td>${esc(st.contact || '—')}</td>
+      const ar = arrieres(st), url = waLink(st), msg = buildParentMessage(st);
+      const smsBtn = !url ? '' : (gw ? `<button type="button" class="btn btn-outline" data-gwsend="${esc(st.id)}" style="padding:4px 10px; font-size:0.75rem;">SMS auto</button>` : `<a href="${esc(smsUrl(st, msg))}" class="btn btn-outline" style="padding:4px 10px; font-size:0.75rem; text-decoration:none; display:inline-block;">SMS</a>`);
+      return `<tr><td><input type="checkbox" data-msel="${esc(st.id)}" ${msgASel.has(String(st.id)) ? 'checked' : ''} ${url ? '' : 'disabled'} /></td><td><strong>${esc(st.nom)}</strong><br><small style="color:var(--muted)">${esc(st.classe)} • ${esc(st.matricule)}</small></td><td>${esc(st.contact || '—')}</td>
         <td><span class="badge ${ar.reste === 0 ? 'badge-ok' : 'badge-warn'}">${ar.reste === 0 ? 'À jour' : ar.mois.length + ' mois • ' + formatGNF(ar.reste)}</span></td>
-        <td style="white-space:pre-wrap; font-size:0.78rem; max-width:420px;">${esc(buildParentMessage(st))}</td>
-        <td class="text-right">${url ? `<a href="${url}" target="_blank" rel="noopener" class="btn btn-primary" style="padding:4px 10px; font-size:0.75rem; text-decoration:none; display:inline-block;">WhatsApp</a>` : '<small style="color:var(--danger)">Pas de numéro</small>'}</td></tr>`;
-    }).join('') || '<tr><td colspan="5" style="color:var(--muted);">Aucun élève.</td></tr>';
+        <td style="white-space:pre-wrap; font-size:0.78rem; max-width:420px;">${esc(msg)}</td>
+        <td class="text-right" style="white-space:nowrap;">${url ? `<a href="${url}" target="_blank" rel="noopener" class="btn btn-primary" style="padding:4px 10px; font-size:0.75rem; text-decoration:none; display:inline-block;">WhatsApp</a> ${smsBtn}` : '<small style="color:var(--danger)">Pas de numéro</small>'}</td></tr>`;
+    }).join('') || '<tr><td colspan="6" style="color:var(--muted);">Aucun élève.</td></tr>';
+    renderCanal();
   }
   const secMsg = document.getElementById('sec_MSG');
+  document.getElementById('msgBody').addEventListener('change', (e) => {
+    if (e.target.dataset.msel === undefined) return;
+    e.stopPropagation();
+    const k = String(e.target.dataset.msel); if (e.target.checked) msgASel.add(k); else msgASel.delete(k);
+  });
+  document.getElementById('msgBody').addEventListener('click', (e) => {
+    const id = e.target.dataset && e.target.dataset.gwsend; if (id === undefined) return;
+    const st = appState.students.find(x => String(x.id) === String(id)); if (st) openOne(st, buildParentMessage(st));
+  });
+  document.getElementById('msgCheckAll').addEventListener('change', (e) => {
+    e.stopPropagation();
+    msgList().forEach(x => { if (phoneOf(x)) { if (e.target.checked) msgASel.add(String(x.id)); else msgASel.delete(String(x.id)); } });
+    renderMsg();
+  });
   secMsg.addEventListener('change', (e) => { if (e.target.closest && e.target.closest('#msgPCard')) return; msgQueue = 0; renderMsg(); });
   secMsg.addEventListener('click', (e) => {
     const id = e.target.id; if (!id || id.indexOf('btnMsg') !== 0) return;
     const list = msgList(), withTel = list.filter(x => waLink(x));
     if (id === 'btnMsgAll') {
-      if (!withTel.length) return alert('Aucun parent avec un numéro valide.');
-      if (!confirm(`Ouvrir ${withTel.length} conversation(s) WhatsApp ? Si le navigateur bloque les fenêtres, autorisez les pop-up pour cette page, puis recommencez (ou utilisez « Envoyer au suivant »).`)) return;
-      withTel.forEach(st => window.open(waLink(st), '_blank'));
+      sendBatch(withTel.map(st => ({ st, msg: buildParentMessage(st) })));
     } else if (id === 'btnMsgNext') {
       if (!withTel.length) return alert('Aucun parent avec un numéro valide.');
-      window.open(waLink(withTel[msgQueue % withTel.length]), '_blank');
+      const st0 = withTel[msgQueue % withTel.length];
+      openOne(st0, buildParentMessage(st0));
       msgQueue = (msgQueue + 1) % withTel.length; renderMsg();
+    } else if (id === 'btnMsgChecked') {
+      const pk = list.filter(x => msgASel.has(String(x.id)));
+      if (!pk.length) return alert('Cochez au moins un parent dans le tableau ci-dessous.');
+      sendBatch(pk.map(st => ({ st, msg: buildParentMessage(st) })));
     } else if (id === 'btnMsgCsv') {
       const q = v => '"' + String(v).replace(/"/g, '""') + '"';
       downloadBlob('Matricule;Eleve;Classe;Telephone;Message\n' + list.map(st => [st.matricule, st.nom, st.classe, st.contact || '', buildParentMessage(st)].map(q).join(';')).join('\n'), 'messages_parents_' + new Date().toLocaleDateString('sv-SE') + '.csv', 'text/csv;charset=utf-8');
@@ -6863,29 +7052,12 @@ return r('./index');})();
     const cl = document.getElementById('recouvClasse').value, onlyDue = document.getElementById('recouvStatut').value === 'due';
     let l = cl ? appState.students.filter(x => x.classe === cl) : appState.students;
     if (onlyDue) l = l.filter(x => arrieres(x).reste > 0);
-    l = l.filter(x => waLink(x));
+    l = l.filter(x => phoneOf(x));
     if (!l.length) return alert('Aucun parent avec un numéro valide pour cette sélection.');
-    if (!confirm(`Envoyer un message à ${l.length} parent(s) ? Une conversation WhatsApp s'ouvre par parent (autorisez les pop-up si le navigateur les bloque).`)) return;
-    l.forEach(x => window.open(waLink(x), '_blank'));
+    sendBatch(l.map(st => ({ st, msg: buildParentMessage(st) })));
   });
 
-  // Reconstitue les classes qui manquent dans la liste alors que des élèves y sont inscrits (sinon les statistiques les rangent en « Secondaire » et les classes n'apparaissent pas)
-  function healClasses() {
-    try {
-      if (!currentUser || !can('config') || !Array.isArray(appState.classes)) return false;
-      const have = new Set(appState.classes.map(c => impNorm(c.nom))), miss = [];
-      (appState.students || []).forEach(st => { const c = String(st.classe || '').trim(); if (c && !have.has(impNorm(c)) && !miss.some(m => impNorm(m) === impNorm(c))) miss.push(c); });
-      const made = [];
-      miss.forEach(c => { const g = guessClassCycle(c); if (g) { createClassAuto(c, g); made.push(c); } });
-      if (!made.length) return false;
-      sortClasses(); populateClassSelect(); saveState(false);
-      showAlert('Classes recréées automatiquement : ' + made.join(', '));
-      return true;
-    } catch (e) { return false; }
-  }
   function renderAll() {
-    if (window.__demoDirty && currentUser && can('config')) { window.__demoDirty = false; try { populateClassSelect(); syncPeriodSelect(); saveState(false); showAlert('Données de démonstration supprimées (élèves, matières et classes par défaut).'); } catch (e) {} }
-    healClasses();
     if (currentTab === 'DASH') renderDash();
     if (currentTab === 'RESULTS') renderResults();
     if (currentTab === 'HONNEUR') renderHonneur();
@@ -7142,7 +7314,7 @@ return r('./index');})();
 
   document.getElementById('cycleSelect').addEventListener('change', () => {
     const c = document.getElementById('cycleSelect').value;
-    appState.cycle = c;
+    appState.niveau = c; appState.cycle = levelCycle(c);
     populateClassSelect();
     syncPeriodSelect();
     populateSubjectsSelect();
@@ -7151,8 +7323,7 @@ return r('./index');})();
   });
 
   document.getElementById('classeInput').addEventListener('change', () => {
-    appState.classe = document.getElementById('classeInput').value; syncPeriodSelect();
-    if (!isViewerOnly()) saveState(false);
+    if (isViewerOnly()) appState.classe = document.getElementById('classeInput').value; else saveState(false);
     populateSubjectsSelect();
     renderAll();
   });
@@ -7268,8 +7439,8 @@ return r('./index');})();
     e.preventDefault();
     if (!can('config')) return;
     const nom = document.getElementById('newClassName').value.trim();
-    let cycle = document.getElementById('newClassCycle').value;
-    const presco = cycle === 'PRESCOLAIRE'; if (presco) cycle = 'PRIMAIRE';
+    const lvSel = document.getElementById('newClassCycle').value;
+    const presco = lvSel === 'PRESCOLAIRE', cycle = levelCycle(lvSel);
     if (!nom) return;
     if (appState.classes.some(c => c.nom.toLowerCase() === nom.toLowerCase())) return alert('Cette classe existe déjà.');
     const copyFrom = document.getElementById('newClassCopy').value;
@@ -7283,7 +7454,7 @@ return r('./index');})();
     appState.subjects[nom] = subs;
     const srcName = (copyFrom && copyFrom !== '__auto__') ? copyFrom : ((appState.classes.find(c => c.cycle === cycle) || {}).nom);
     appState.fees[nom] = (srcName && appState.fees[srcName]) ? clone(appState.fees[srcName]) : clone(DEFAULT_FEES[cycle]);
-    appState.classes.push(presco ? { nom, cycle, niveau: 'PRESCOLAIRE' } : { nom, cycle });
+    appState.classes.push(presco ? { nom, cycle, niveau: 'PRESCOLAIRE' } : (lvSel === 'COLLEGE' || lvSel === 'LYCEE') ? { nom, cycle, niveau: lvSel } : { nom, cycle });
     sortClasses();
     document.getElementById('newClassName').value = '';
     populateClassSelect();
@@ -7419,78 +7590,6 @@ let pendingPhoto = null;
       reader.readAsDataURL(file);
     });
   }
-  // ----- Copie renommée des photos : dossier choisi (ordinateur) ou fichier ZIP (téléphone) -----
-  const PH_DIR_OK = typeof window.showDirectoryPicker === 'function';
-  const phIdb = () => new Promise((res, rej) => { const r = indexedDB.open('erp_photo_dir', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  async function phDirGet() { try { const db = await phIdb(); return await new Promise(res => { const q = db.transaction('h').objectStore('h').get('dir'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } }
-  async function phDirSet(h) { const db = await phIdb(); await new Promise((res, rej) => { const t = db.transaction('h', 'readwrite'); t.objectStore('h').put(h, 'dir'); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
-  function phEntry(k, dataUrl) {
-    const m = /^data:image\/(\w+);base64,(.*)$/.exec(String(dataUrl || ''));
-    if (!m) return null;
-    const bin = atob(m[2]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    return { name: phName(k).replace(/[\\/:*?"<>|]/g, '_') + '.' + (m[1] === 'jpeg' ? 'jpg' : m[1]), data: u };
-  }
-  function zipBytes(files) {
-    const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
-    files.forEach(f => {
-      const name = enc.encode(f.name), data = f.data, crc = crc32(data);
-      const lh = new DataView(new ArrayBuffer(30));
-      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
-      lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
-      const ch = new DataView(new ArrayBuffer(46));
-      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
-      ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true); ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true); ch.setUint32(42, off, true);
-      parts.push(new Uint8Array(lh.buffer), name, data); cen.push(new Uint8Array(ch.buffer), name);
-      off += 30 + name.length + data.length;
-    });
-    const cenLen = cen.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22));
-    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cenLen, true); end.setUint32(16, off, true);
-    const all = [...parts, ...cen, new Uint8Array(end.buffer)], out = new Uint8Array(all.reduce((a, b) => a + b.length, 0));
-    let p = 0; all.forEach(b => { out.set(b, p); p += b.length; });
-    return out;
-  }
-  const phZipName = () => 'photos_renommees_' + new Date().toISOString().slice(0, 10) + '.zip';
-  // Enregistre les photos dans le dossier choisi ; sinon télécharge un ZIP. Retourne un texte pour le compte rendu.
-  // Copie silencieuse dans le dossier choisi (si la case est cochée et qu'un dossier est choisi)
-  function phAutoDir(keys) { try { const a = document.getElementById('phAuto'); if (PH_DIR_OK && a && a.checked) phBackup(keys, true).then(t => { if (t) showAlert(t.replace(/<[^>]+>/g, '')); }).catch(() => {}); } catch (e) {} }
-  async function phBackup(keys, dirOnly) {
-    const entries = keys.map(k => phEntry(k, appState.photos[k])).filter(Boolean);
-    if (!entries.length) return '';
-    if (PH_DIR_OK) {
-      try {
-        const h = await phDirGet();
-        if (h) {
-          let perm = await h.queryPermission({ mode: 'readwrite' });
-          if (perm !== 'granted') perm = await h.requestPermission({ mode: 'readwrite' });
-          if (perm === 'granted') {
-            for (const e of entries) { const fh = await h.getFileHandle(e.name, { create: true }), w = await fh.createWritable(); await w.write(e.data); await w.close(); }
-            return `${entries.length} photo(s) copiée(s) dans le dossier « ${esc(h.name)} » (noms en majuscules).`;
-          }
-        }
-      } catch (err) { /* on retombe sur le ZIP */ }
-    }
-    if (dirOnly) return '';
-    downloadBytes(zipBytes(entries), phZipName(), 'application/zip');
-    return `Copie renommée : ${entries.length} photo(s) téléchargée(s) dans le fichier ZIP ${esc(phZipName())} (dossier Téléchargements).`;
-  }
-  (async () => {
-    const auto = document.getElementById('phAuto'), info = document.getElementById('phDirInfo'), bd = document.getElementById('btnPhDir');
-    try { if (localStorage.getItem('erp_ph_auto') === '0') auto.checked = false; } catch (e) {}
-    auto.addEventListener('change', () => { try { localStorage.setItem('erp_ph_auto', auto.checked ? '1' : '0'); } catch (e) {} });
-    const showInfo = async () => {
-      if (!PH_DIR_OK) { info.textContent = "Sur cet appareil, une copie ZIP des photos renommées est téléchargée automatiquement après chaque import (dossier Téléchargements)."; return; }
-      const h = await phDirGet();
-      info.textContent = h ? `Dossier de sauvegarde : « ${h.name} » — chaque photo importée y est enregistrée automatiquement.` : "Aucun dossier choisi : un ZIP est téléchargé après chaque import. Choisissez un dossier pour un enregistrement direct.";
-    };
-    if (PH_DIR_OK) { const ba = document.getElementById('btnPhAllDir'); ba.style.display = ''; ba.addEventListener('click', async () => { if (!(await phDirGet())) return alert("Choisissez d'abord le dossier de sauvegarde."); const keys = Object.keys(appState.photos || {}); if (!keys.length) return alert('Aucune photo enregistrée.'); const t = await phBackup(keys, true); document.getElementById('photosReport').innerHTML = t || 'Copie impossible : autorisez l\'accès au dossier puis réessayez.'; }); bd.style.display = ''; bd.addEventListener('click', async () => { try { const h = await window.showDirectoryPicker({ mode: 'readwrite' }); await phDirSet(h); } catch (e) { return; } showInfo(); }); }
-    document.getElementById('btnPhZip').addEventListener('click', () => {
-      const keys = Object.keys(appState.photos || {});
-      if (!keys.length) return alert('Aucune photo enregistrée.');
-      const entries = keys.map(k => phEntry(k, appState.photos[k])).filter(Boolean);
-      downloadBytes(zipBytes(entries), phZipName(), 'application/zip');
-    });
-    showInfo();
-  })();
   async function importPhotos(fileList) {
     const files = Array.from(fileList || []).filter(f => /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name) || (f.type || '').startsWith('image/'));
     const report = document.getElementById('photosReport');
@@ -7498,35 +7597,20 @@ let pendingPhoto = null;
     report.textContent = 'Import en cours…';
     const mats = new Set(appState.students.map(st => String(st.matricule || '').trim().toLowerCase()));
     appState.photos = appState.photos || {};
-    let ok = 0; const missing = [], doneKeys = [];
+    let ok = 0; const missing = [];
     for (const f of files) {
       const base = f.name.replace(/\.[^.]+$/, '').trim().toLowerCase();
       try {
-        appState.photos[base] = await resizePhoto(f); doneKeys.push(base);
-        const shown = phName(base) + ((f.name.match(/\.[^.]+$/) || [''])[0]).toLowerCase();
-        if (mats.has(base)) ok++; else missing.push(shown);
+        appState.photos[base] = await resizePhoto(f);
+        if (mats.has(base)) ok++; else missing.push(f.name);
       } catch (err) { missing.push(f.name + ' (illisible)'); }
     }
     try { saveState(false); } catch (err) { alert("Mémoire pleine : certaines photos n'ont pas pu être enregistrées."); }
     report.innerHTML = `<strong>${ok}</strong> photo(s) attribuée(s).` + (missing.length ? ` <span style="color:var(--danger);">${missing.length} fichier(s) sans élève pour l'instant (conservés : la photo s'affichera dès qu'un élève aura ce matricule) : ${esc(missing.slice(0, 8).join(', '))}${missing.length > 8 ? '…' : ''}</span>` : '');
-    if (document.getElementById('phAuto').checked && doneKeys.length) {
-      try { const t = await phBackup(Array.from(new Set(doneKeys))); if (t) report.insertAdjacentHTML('beforeend', '<br>' + t); } catch (err) { report.insertAdjacentHTML('beforeend', '<br><span style="color:var(--danger);">Copie renommée impossible.</span>'); }
-    }
     if (currentTab === 'BULLETIN') renderBulletin();
   }
   document.getElementById('btnPhotosFolder').addEventListener('click', () => document.getElementById('photosFolder').click());
   document.getElementById('btnPhotosFiles').addEventListener('click', () => document.getElementById('photosFiles').click());
-  // Un seul clic : choisir le dossier (ordinateur) -> toutes les images du dossier et de ses sous-dossiers sont importées.
-  // Sur téléphone (pas de choix de dossier) : la galerie s'ouvre, sélectionnez toutes les photos d'un coup.
-  document.getElementById('btnPhotosAll').addEventListener('click', async () => {
-    if (typeof window.showDirectoryPicker !== 'function') { document.getElementById('photosFiles').click(); return; }
-    try {
-      const dir = await window.showDirectoryPicker({ mode: 'read' }), files = [];
-      const walk = async (d, depth) => { for await (const [name, h] of d.entries()) { if (h.kind === 'file') { if (/\.(jpe?g|png|webp|gif|bmp)$/i.test(name)) files.push(await h.getFile()); } else if (depth < 3) await walk(h, depth + 1); } };
-      await walk(dir, 0);
-      await importPhotos(files);
-    } catch (err) { if (!err || err.name !== 'AbortError') alert("Dossier illisible : " + ((err && err.message) || '')); }
-  });
   ['photosFolder', 'photosFiles'].forEach(id => document.getElementById(id).addEventListener('change', (e) => { importPhotos(e.target.files).then(() => { e.target.value = ''; }); }));
 
   document.getElementById('sheetCard').addEventListener('change', (e) => {
@@ -7611,7 +7695,7 @@ let pendingPhoto = null;
     const rows = withArchive(arch, () => {
       const cycOf = st => classCycle(st.classe) || 'COLLEGE';
       const moys = {};
-      if (full) arch.students.forEach(st => { moys[st.id] = periodsFor(cycOf(st), st.classe).some(p => hasPeriodData(st, p.id)) ? computeStudentBulletin(st, cycOf(st), 'AN').moyGen : null; });
+      if (full) arch.students.forEach(st => { moys[st.id] = PERIODS[cycOf(st)].some(p => hasPeriodData(st, p.id)) ? computeStudentBulletin(st, cycOf(st), 'AN').moyGen : null; });
       const r2 = x => parseFloat(x.toFixed(3));
       return arch.students
         .filter(st => (!cSel.value || st.classe === cSel.value) && (!q || (st.nom || '').toLowerCase().includes(q) || (st.matricule || '').toLowerCase().includes(q)))
@@ -7638,7 +7722,7 @@ let pendingPhoto = null;
       const st = arch.students.find(x => x.id === sid);
       if (!st) return '';
       const cyc = classCycle(st.classe) || 'COLLEGE';
-      const periods = periodsFor(cyc, st.classe);
+      const periods = PERIODS[cyc];
       let notes = '<p style="color:var(--muted); margin-top:10px;">Pas de notes ni de paiements dans cette archive.</p>';
       if (!arch.partial) {
         const bul = computeStudentBulletin(st, cyc, 'AN');
@@ -7646,7 +7730,7 @@ let pendingPhoto = null;
         const pays = (st.paiements || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
         const lib = p => p.type === 'DROIT' ? droitLabel(st) : 'Mensualité ' + MOIS[p.mois] + ' ' + moisYear(p.mois);
         notes = `<h3 style="margin-top:14px;">Notes de l'année</h3>
-          <table><thead><tr><th>Matière</th><th class="text-center">Coef</th>${periods.map(p => `<th class="text-center">${p.court || p.label}</th>`).join('')}<th class="text-center">Moy. annuelle</th></tr></thead>
+          <table><thead><tr><th>Matière</th><th class="text-center">Coef</th>${periods.map(p => `<th class="text-center">${p.label}</th>`).join('')}<th class="text-center">Moy. annuelle</th></tr></thead>
           <tbody>${bul.rows.map(r => `<tr><td><strong>${esc(r.nom)}</strong></td><td class="text-center">${r.coef}</td>${periods.map(p => `<td class="text-center">${rawNote(st, p.id, r.id) ? getSubjectNote(st, r.id, cyc, p.id).moy.toFixed(3) : '—'}</td>`).join('')}<td class="text-center"><strong>${r.moy.toFixed(3)}</strong></td></tr>`).join('')}</tbody>
           <tfoot><tr style="background:#f8fafc; font-weight:800;"><td colspan="2" class="text-right">MOYENNE GÉNÉRALE</td>${gens.map(g => `<td class="text-center">${g}</td>`).join('')}<td class="text-center">${bul.moyGen.toFixed(3)}</td></tr></tfoot></table>
           <p style="margin-top:6px; font-size:0.85rem;">Absences : <strong>${st.absences || 0} h</strong> • Mention : <strong>${getMention(bul.moyGen, cyc)}</strong></p>
@@ -7870,8 +7954,7 @@ let pendingPhoto = null;
     renderFinances();
     const paysRecu = (st.paiements || []).filter(p => p.recu === recu);
     if (confirm('Paiement enregistré. Imprimer le reçu ' + recu + ' ?')) printReceipt(st, recu);
-    const turl = waUrl(st, thanksMessage(st, paysRecu));
-    if (turl && confirm('Envoyer un message de remerciement aux parents par WhatsApp ?')) window.open(turl, '_blank');
+    if (phoneOf(st) && confirm('Envoyer un message de remerciement aux parents (' + canalLabel() + ') ?')) openOne(st, thanksMessage(st, paysRecu));
   });
 
   document.getElementById('sec_FINANCES').addEventListener('click', (e) => {
@@ -7941,8 +8024,6 @@ let pendingPhoto = null;
       d['arcm_' + a.id] = JSON.stringify({ id: a.id, annee: a.annee, date: a.date || '', partial: !!a.partial, classes: a.classes || [], subjects: a.subjects || {}, fees: a.fees || {}, paie: a.paie || {}, depenses: a.depenses || {} });
       (a.students || []).forEach(st => { d['arcs_' + a.id + '__' + st.id] = JSON.stringify(st); });
     });
-    // Photos des élèves et du personnel : synchronisées en ligne (sinon elles n'existent que dans le navigateur de l'appareil et disparaissent quand ses données sont effacées)
-    Object.keys(appState.photos || {}).forEach(k => { if (typeof appState.photos[k] === 'string' && appState.photos[k].length < 900000) d['pho_' + k] = JSON.stringify(appState.photos[k]); });
     SYNC_KEYS.forEach(k => { if (appState[k] !== undefined) d['key_' + k] = JSON.stringify(appState[k]); });
     Object.keys(SYNC_DICTS).forEach(k => Object.keys(appState[k] || {}).forEach(sub => { d[SYNC_DICTS[k] + '_' + sub] = JSON.stringify(appState[k][sub]); }));
     return d;
@@ -8155,6 +8236,10 @@ let pendingPhoto = null;
     const st = clone(INITIAL_DATA);
     st.students = []; st.anciens = []; st.users = []; st.employes = []; st.archives = []; st.photos = {}; st.messages = []; st.cours = [];
     st.direction = Object.assign({}, st.direction || {}, { nom: name || '' });
+    st.classes = STD_CLASSES.map(c => Object.assign({}, c));
+    st.subjects = {}; st.fees = {};
+    st.classes.forEach(c => { st.subjects[c.nom] = clone((INITIAL_DATA.subjects || {})[c.cycle] || []); st.fees[c.nom] = clone(DEFAULT_FEES[c.cycle]); });
+    st.classe = '1ère A'; st.cycle = 'PRIMAIRE'; st.niveau = 'PRIMAIRE'; st.periode = 'T1';
     return st;
   }
   // Si cet appareil contenait les données d'une autre école, on repart d'un état vierge (jamais de mélange entre écoles)
@@ -8347,25 +8432,6 @@ let pendingPhoto = null;
 
   // ===== Panneau du super-administrateur : création et gestion des écoles =====
   let SUPER_ON = false;
-  // Suppression définitive d'une école : toutes ses données Firestore (les comptes de connexion Firebase Authentication restent à supprimer dans la console Firebase)
-  async function superDeleteSchool(db, id, setTxt) {
-    const eref = db.collection('ecoles').doc(id);
-    const wipe = async (ref) => { for (;;) { const snap = await ref.limit(300).get(); if (snap.empty) return; const b = db.batch(); snap.forEach(d => b.delete(d.ref)); await b.commit(); } };
-    setTxt('Suppression des données…');
-    for (const n of ['donnees', 'annuaire', 'messages', 'journal_support']) await wipe(eref.collection(n));
-    setTxt('Suppression des cours…');
-    const cs = await eref.collection('cours').get();
-    for (const c of cs.docs) { await wipe(c.ref.collection('fichiers')); await wipe(c.ref.collection('comments')); }
-    await wipe(eref.collection('cours'));
-    setTxt('Suppression des comptes…');
-    const ps = await eref.collection('profils').get();
-    for (const pr of ps.docs) {
-      if (pr.id === SUPER_UID) continue;
-      try { const ix = await db.collection('utilisateurs').doc(pr.id).get(); if (ix.exists && ix.data().ecole === id) await ix.ref.delete(); } catch (e) { /* index orphelin sans gravité */ }
-    }
-    await wipe(eref.collection('profils'));
-    await eref.delete();
-  }
   function superEnter() {
     if (SUPER_ON) { const p0 = document.getElementById('superPanel'); if (p0) p0.style.display = ''; return; }
     SUPER_ON = true;
@@ -8460,7 +8526,7 @@ let pendingPhoto = null;
         box.innerHTML = rows.map(r => { const sus = r.statut === 'suspendu'; return `<div class="card" style="padding:12px;">
           <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;"><strong>${esc(r.nom || r.id)}</strong><span style="font-size:.75rem;padding:2px 8px;border-radius:999px;background:${sus ? '#fee2e2' : '#dcfce7'};color:${sus ? '#b91c1c' : '#15803d'};">${sus ? 'Suspendue' : 'Active'}</span></div>
           <div style="font-size:.82rem;color:#475569;margin:4px 0 8px;">Code : <strong>${esc(r.id)}</strong><br>Administrateur : ${esc(r.adminEmail || '—')}<br>Créée le ${esc(String(r.createdAt || '').slice(0, 10))}</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-primary" type="button" data-act="open" data-id="${esc(r.id)}" data-nom="${esc(r.nom || r.id)}">Ouvrir l'école</button><button class="btn btn-outline" type="button" data-act="${sus ? 'react' : 'susp'}" data-id="${esc(r.id)}">${sus ? 'Réactiver' : 'Suspendre'}</button><button class="btn btn-outline" type="button" data-act="reset" data-mail="${esc(r.adminEmail || '')}">Réinitialiser le mot de passe de l'admin</button><button class="btn btn-outline" type="button" data-act="edit" data-id="${esc(r.id)}" data-nom="${esc(r.nom || r.id)}">✏️ Modifier</button><button class="btn btn-outline" type="button" data-act="del" data-id="${esc(r.id)}" data-nom="${esc(r.nom || r.id)}" style="color:#b91c1c;border-color:#b91c1c;">🗑️ Supprimer</button></div></div>`; }).join('');
+          <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-primary" type="button" data-act="open" data-id="${esc(r.id)}" data-nom="${esc(r.nom || r.id)}">Ouvrir l'école</button><button class="btn btn-outline" type="button" data-act="${sus ? 'react' : 'susp'}" data-id="${esc(r.id)}">${sus ? 'Réactiver' : 'Suspendre'}</button><button class="btn btn-outline" type="button" data-act="reset" data-mail="${esc(r.adminEmail || '')}">Réinitialiser le mot de passe de l'admin</button></div></div>`; }).join('');
       } catch (e) { box.innerHTML = '<div style="color:#b91c1c;font-size:.9rem;">Chargement impossible : ' + esc((e && e.message) || '') + '</div>'; }
     }
     $('spList').addEventListener('click', async (e) => {
@@ -8475,20 +8541,6 @@ let pendingPhoto = null;
         } else if (act === 'susp' || act === 'react') {
           if (act === 'susp' && !confirm("Suspendre cette école ? Plus personne ne pourra s'y connecter.")) return;
           await db.collection('ecoles').doc(b.dataset.id).update({ statut: act === 'susp' ? 'suspendu' : 'actif' });
-          load();
-        } else if (act === 'edit') {
-          const nn = prompt("Nouveau nom de l'école :", b.dataset.nom); if (nn === null) return;
-          const v = nn.trim(); if (!v) return alert('Le nom ne peut pas être vide.');
-          await db.collection('ecoles').doc(b.dataset.id).update({ nom: v });
-          load();
-        } else if (act === 'del') {
-          const sid = b.dataset.id;
-          const t = prompt("SUPPRESSION DÉFINITIVE de « " + b.dataset.nom + " » : élèves, notes, paiements, comptes, photos, messages… Cette action est irréversible.\n\nPour confirmer, tapez le code de l'école : " + sid);
-          if (t === null) return;
-          if (t.trim().toLowerCase() !== sid) return alert('Code incorrect : suppression annulée.');
-          const old = b.textContent; b.disabled = true;
-          try { await superDeleteSchool(db, sid, x => { b.textContent = x; }); alert('École « ' + b.dataset.nom + ' » supprimée.'); }
-          finally { b.disabled = false; b.textContent = old; }
           load();
         } else if (act === 'reset') {
           if (!b.dataset.mail) return alert("Pas d'adresse e-mail enregistrée.");
@@ -8652,7 +8704,8 @@ let pendingPhoto = null;
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
   })();
   function initUI() {
-    document.getElementById('cycleSelect').value = appState.cycle;
+    appState.niveau = curLevelKey();
+    document.getElementById('cycleSelect').value = appState.niveau;
     populateClassSelect();
     syncPeriodSelect();
     populateSubjectsSelect();
@@ -8665,6 +8718,82 @@ let pendingPhoto = null;
     const sid = sessionStorage.getItem(SESSION_KEY);
     if (sid) restored = appState.users.find(u => u.id === sid) || null;
   } catch (e) {}
+  // ===== Œil afficher/masquer, mot de passe oublié, partage de l'application, classes standard =====
+  const EYE_SHOW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_HIDE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.9 10.9 0 0 1 12 4c7 0 11 7 11 7a19.7 19.7 0 0 1-3.17 4.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+  function addEyes() {
+    document.querySelectorAll('input[type=password]:not([data-eye])').forEach(inp => {
+      inp.dataset.eye = '1';
+      const hadFocus = document.activeElement === inp;
+      const wrap = document.createElement('span'); wrap.className = 'pw-wrap';
+      inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pw-eye'; b.tabIndex = -1;
+      b.setAttribute('aria-label', 'Afficher le mot de passe'); b.innerHTML = EYE_SHOW;
+      b.addEventListener('click', () => {
+        const show = inp.type === 'password'; inp.type = show ? 'text' : 'password';
+        b.innerHTML = show ? EYE_HIDE : EYE_SHOW; b.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+        try { inp.focus(); } catch (e) {}
+      });
+      wrap.appendChild(b);
+      if (hadFocus) { try { inp.focus(); } catch (e) {} }
+    });
+  }
+  // à l'envoi d'un formulaire, tous les mots de passe redeviennent masqués
+  document.addEventListener('submit', () => { document.querySelectorAll('.pw-wrap > input[data-eye]').forEach(i => { if (i.type === 'text') { i.type = 'password'; const b = i.parentNode.querySelector('.pw-eye'); if (b) { b.innerHTML = EYE_SHOW; b.setAttribute('aria-label', 'Afficher le mot de passe'); } } }); }, true);
+  addEyes();
+  { let eyeQ = false; new MutationObserver(() => { if (eyeQ) return; eyeQ = true; requestAnimationFrame(() => { eyeQ = false; addEyes(); }); }).observe(document.body, { childList: true, subtree: true }); }
+
+  function loginSay(text, ok) {
+    const info = document.getElementById('loginInfo'), err = document.getElementById('loginError');
+    if (ok) { err.classList.add('hidden'); info.textContent = text; info.classList.remove('hidden'); }
+    else { info.classList.add('hidden'); err.textContent = text; err.classList.remove('hidden'); }
+  }
+  document.getElementById('linkForgot').addEventListener('click', async (e) => {
+    e.preventDefault();
+    if (!isCloud()) return loginSay("Mot de passe oublié : demandez à l'administrateur de votre école de le réinitialiser dans « Comptes & accès ».", true);
+    let em = document.getElementById('loginUser').value.trim();
+    if (!isEmail(em)) em = (prompt("Entrez votre adresse e-mail pour recevoir le lien de réinitialisation du mot de passe :", em) || '').trim();
+    if (!em) return;
+    if (!isEmail(em)) return loginSay('Adresse e-mail invalide.');
+    const okMsg = "Si un compte existe avec l'adresse " + em + ", un e-mail contenant un lien de réinitialisation vient d'être envoyé. Pensez à vérifier vos courriers indésirables.";
+    try { await ensureFirebase(); await firebase.auth().sendPasswordResetEmail(em); loginSay(okMsg, true); }
+    catch (err) {
+      const c = (err && err.code) || '';
+      if (/user-not-found/.test(c)) loginSay(okMsg, true);
+      else if (/invalid-email/.test(c)) loginSay('Adresse e-mail invalide.');
+      else if (/too-many-requests/.test(c)) loginSay('Trop de demandes. Réessayez dans quelques minutes.');
+      else loginSay("Envoi impossible : vérifiez votre connexion internet puis réessayez. Détail : " + (c || (err && err.message) || ''));
+    }
+  });
+
+  async function shareApp() {
+    const base = location.origin + location.pathname.replace(/index\.html$/, '');
+    const code = SCHOOL || '', nom = code ? (SCHOOL_NAME || '') : '';
+    const txt = "Installez l'application de gestion scolaire" + (nom ? ' de ' + nom : '') + '.' + (code ? "\nCode de l'école pour créer votre compte : " + code : '');
+    try { if (navigator.share) { await navigator.share({ title: 'Gestion Scolaire', text: txt, url: base }); return; } }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+    const full = txt + '\nLien : ' + base;
+    try { await navigator.clipboard.writeText(full); showAlert('Lien copié : collez-le dans WhatsApp, un SMS ou un e-mail.'); }
+    catch (e) { prompt('Copiez ce message pour le partager :', full); }
+  }
+  document.getElementById('linkShareLogin').addEventListener('click', (e) => { e.preventDefault(); shareApp(); });
+  document.getElementById('btnShareApp').addEventListener('click', shareApp);
+
+  // Classes standard : Préscolaire (Crèche → Grande Section) • Primaire (1ère → 6ème) • Collège (7ème → 10ème) • Lycée (11ème → Terminales)
+  document.getElementById('btnStdClasses').addEventListener('click', () => {
+    if (!can('config')) return;
+    let n = 0;
+    STD_CLASSES.forEach(c => {
+      if (appState.classes.some(x => impNorm(x.nom) === impNorm(c.nom))) return;
+      const same = appState.classes.find(x => x.cycle === c.cycle && !x.niveau) || appState.classes.find(x => x.cycle === c.cycle);
+      appState.subjects[c.nom] = clone((same && appState.subjects[same.nom]) || appState.subjects[c.cycle] || []);
+      appState.fees[c.nom] = (same && appState.fees[same.nom]) ? clone(appState.fees[same.nom]) : clone(DEFAULT_FEES[c.cycle]);
+      appState.classes.push(Object.assign({}, c)); n++;
+    });
+    sortClasses(); populateClassSelect(); saveState(false); renderConfig();
+    showAlert(n ? n + ' classe(s) ajoutée(s).' : 'Toutes les classes standard existent déjà.');
+  });
+
   applyPlatformLogo();
   if (isCloud()) cloudInit(); else if (restored) enterApp(restored);
   if (LAN) lanStart();
