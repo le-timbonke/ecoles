@@ -244,6 +244,8 @@
     .id-head .fl, .id-head img.fl { height: 5.2mm; width: 7.8mm; border-radius: .5mm; border: .2mm solid rgba(255,255,255,.75); object-fit: cover; background: #fff; padding: 0; display: block; }
     .id-head .t { flex: 1; min-width: 0; text-align: center; }
     .id-head .t b { display: block; font-size: 8.4pt; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .id-head .t b.long { font-size: 7pt; white-space: normal; line-height: 1.12; overflow: visible; }
+    .id-head .t b.vlong { font-size: 6.2pt; white-space: normal; line-height: 1.12; overflow: visible; }
     .id-head .t span { font-size: 5.6pt; letter-spacing: .18em; color: #f6d98a; font-weight: 700; }
     .id-body { display: flex; gap: 2.4mm; padding: 2mm 2.6mm 0; flex: 1; min-height: 0; }
     .id-phwrap { position: relative; width: 22mm; height: 28mm; flex-shrink: 0; }
@@ -5622,6 +5624,7 @@ return r('./index');})();
   function applySchoolName() {
     const n = schoolName();
     document.querySelectorAll('.school-name').forEach(el => { if (el.textContent !== n) el.textContent = n; });
+    document.querySelectorAll('.id-head .t b').forEach(b => { b.classList.toggle('long', n.length > 24 && n.length <= 34); b.classList.toggle('vlong', n.length > 34); });
     const dd = appState.direction || {}, mp = dd.mepu || 'MEPU-A', vl = dd.ville || 'Conakry';
     document.querySelectorAll('.mepu-txt').forEach(el => { if (el.textContent !== mp) el.textContent = mp; });
     document.querySelectorAll('.ville-txt').forEach(el => { if (el.textContent !== vl) el.textContent = vl; });
@@ -5694,6 +5697,7 @@ return r('./index');})();
       return `<div class="card-row${cardPicked.has(st.id) ? ' picked' : ''}" data-sid="${st.id}"><label class="card-pick no-print"><input type="checkbox" data-pick="${st.id}" ${cardPicked.has(st.id) ? 'checked' : ''} />Choisir : ${esc(name)} (${esc(st.classe)})</label>${recto}${verso}</div>`;
     }).join('') || '<p style="color:var(--muted);">Aucun élève.</p>';
     document.getElementById('cardSelN').textContent = cardPicked.size;
+    applySchoolName();
   }
   const cardPicked = new Set();
   document.getElementById('cardClasse').addEventListener('change', renderCartes);
