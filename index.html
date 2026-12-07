@@ -3867,6 +3867,7 @@ return r('./index');})();
     populateClassSelect();
     syncPeriodSelect();
     populateSubjectsSelect();
+    if (can('users') && syncAllTeachers()) saveState(false);
     applyAccess();
     window.scrollTo(0, 0);
   }
@@ -5242,6 +5243,7 @@ return r('./index');})();
   function photoOfEmp(e) { return ((appState.photos || {})[String(e.matricule || '').trim().toLowerCase()]) || e.photo || ''; }
   function paieCanEdit() { return can('fin_edit') || can('config'); }
   function renderPaie() {
+    if (can('users') && syncAllTeachers()) saveState(false);
     const canEdit = paieCanEdit();
     document.getElementById('paieEmpCard').classList.toggle('hidden', !canEdit);
     document.getElementById('paieMois').innerHTML = MOIS.map((m, i) => `<option value="${i}">${m} ${moisYear(i)}</option>`).join('');
@@ -5250,7 +5252,7 @@ return r('./index');})();
     document.getElementById('paieContact').textContent = '';
     document.getElementById('paieLogoHead').innerHTML = docHeaderHtml(`<p style="font-size:0.85rem; margin-top:0.7rem;">Mois : <strong>${MOIS[paieMois]} ${moisYear(paieMois)}</strong></p>`);
     document.getElementById('paieTitre').textContent = `État de paie du personnel — ${MOIS[paieMois]} ${moisYear(paieMois)}`;
-    const ef = (e, f, w, type) => `<input type="${type || 'text'}" value="${esc(e[f] === undefined ? '' : e[f])}" data-efield="${f}" data-eid="${esc(e.id)}" style="width:${w}px;" />`;
+    const ef = (e, f, w, type, ro) => `<input type="${type || 'text'}" value="${esc(e[f] === undefined ? '' : e[f])}" data-efield="${f}" data-eid="${esc(e.id)}" style="width:${w}px;" ${ro ? 'readonly title="Défini dans Comptes &amp; accès (compte enseignant)"' : ''} />`;
     document.getElementById('empBody').innerHTML = appState.employes.map(e => `<tr>
       <td><code>${esc(e.matricule)}</code></td><td>${ef(e, 'nom', 150)}</td><td>${ef(e, 'fonction', 110)}</td>
       <td><select data-efield="type" data-eid="${esc(e.id)}" style="width:120px;"><option value="HORAIRE" ${e.type === 'HORAIRE' ? 'selected' : ''}>Taux horaire</option><option value="MENSUEL" ${e.type === 'HORAIRE' ? '' : 'selected'}>Salaire mensuel</option></select></td>
@@ -5259,7 +5261,7 @@ return r('./index');})();
       <td class="text-center"><input type="number" min="0" value="${blank(e.hsPct) ? 25 : e.hsPct}" data-efield="hsPct" data-eid="${esc(e.id)}" style="width:55px;" /></td>
       <td class="text-right">${ef(e, 'cotisation', 80, 'number')}</td><td class="text-right">${ef(e, 'tontine', 80, 'number')}</td>
       <td>${photoOfEmp(e) ? `<img src="${photoOfEmp(e)}" alt="" style="width:30px;height:38px;object-fit:cover;vertical-align:middle;" /> ` : ''}<input type="file" accept="image/*" data-ephoto="${esc(e.id)}" style="width:95px;" /></td>
-      <td>${ef(e, 'matiere', 110)}</td><td>${ef(e, 'classes', 110)}</td><td>${ef(e, 'tel', 100)}</td><td>${ef(e, 'email', 150)}</td>
+      <td>${ef(e, 'matiere', 110, 'text', !!e.userId)}</td><td>${ef(e, 'classes', 110, 'text', !!e.userId)}</td><td>${ef(e, 'tel', 100)}</td><td>${ef(e, 'email', 150, 'text', !!e.userId)}</td>
       <td class="text-right"><button type="button" class="btn btn-outline" data-cert="${esc(e.id)}" style="padding:3px 8px; font-size:0.72rem; margin-right:4px;">📄 Certificat</button><button type="button" class="btn btn-danger" data-edel="${esc(e.id)}" style="padding:3px 8px; font-size:0.72rem;">Retirer</button></td></tr>`).join('') || '<tr><td colspan="15" style="color:var(--muted);">Aucun employé.</td></tr>';
     document.getElementById('paieHead').innerHTML = `<tr><th>Employé</th><th>Fonction</th><th class="text-center">H. prévues</th><th class="text-center">H. travaillées</th><th class="text-center">H. sup.</th><th class="text-right">Prime</th><th class="text-right">Indemnité</th><th class="text-right">Cotisation</th><th class="text-right">Tontine</th><th class="text-right">Avance</th><th class="text-right">Salaire brut</th><th class="text-right">Net à payer</th><th class="text-center">Payé</th><th class="no-print"></th></tr>`;
     let tBrut = 0, tNet = 0;
@@ -5461,6 +5463,7 @@ return r('./index');})();
       if (!e) return;
       const f = t.dataset.efield;
       e[f] = ['montant', 'tauxHoraire', 'hsPct', 'cotisation', 'tontine'].includes(f) ? num(t.value) : t.value.trim();
+      if (e.userId) syncUserFromEmployee(e);
       saveState(false); renderPaie();
     } else if (t.dataset.prec || t.dataset.pay) {
       const id = t.dataset.eid || t.dataset.pay;
@@ -7174,18 +7177,54 @@ return r('./index');})();
     }
   });
 
+  // Synchronisation compte enseignant <-> table du personnel (la création de compte fait foi)
   function syncEmployeeFromUser(u) {
-    if (u.role !== 'PROF') return;
-    let emp = appState.employes.find(e => e.userId === u.id);
+    if (!u || u.role !== 'PROF' || u.statut === 'refuse') return false;
+    if (!Array.isArray(appState.employes)) appState.employes = [];
+    const mail = String(u.username || '').trim().toLowerCase();
+    let emp = appState.employes.find(e => e.userId === u.id)
+      || appState.employes.find(e => !e.userId && mail && String(e.email || '').trim().toLowerCase() === mail);
+    const before = emp ? JSON.stringify(emp) : '';
     if (!emp) {
-      emp = { id: 'm' + Date.now().toString(36), userId: u.id, matricule: 'E-' + String(++appState.empSeq).padStart(4, '0'), fonction: 'Enseignant', type: 'HORAIRE' };
+      emp = { id: 'm' + Date.now().toString(36) + (appState.empSeq + 1), matricule: 'E-' + String(++appState.empSeq).padStart(4, '0'), fonction: 'Enseignant', type: 'HORAIRE' };
       appState.employes.push(emp);
     }
-    emp.nom = u.nom; emp.email = u.username; emp.tel = u.tel || '';
-    emp.montant = parseFloat(u.tauxHoraire) || 0; emp.cotisation = parseFloat(u.cotisation) || 0; emp.tontine = parseFloat(u.tontine) || 0;
+    emp.userId = u.id;
+    emp.nom = u.nom; emp.email = u.username;
+    // Champ vide dans le compte (créé par l'administrateur) : on reprend la valeur déjà saisie dans la table du personnel
+    if (u.tel === undefined) u.tel = emp.tel || '';
+    if (u.tauxHoraire === undefined) u.tauxHoraire = (emp.type === 'HORAIRE' ? num(emp.montant) : num(emp.tauxHoraire)) || 0;
+    if (u.cotisation === undefined) u.cotisation = num(emp.cotisation);
+    if (u.tontine === undefined) u.tontine = num(emp.tontine);
+    emp.tel = u.tel || '';
+    const taux = parseFloat(u.tauxHoraire) || 0;
+    if (emp.type === 'HORAIRE') emp.montant = taux; else emp.tauxHoraire = taux;
+    emp.cotisation = parseFloat(u.cotisation) || 0; emp.tontine = parseFloat(u.tontine) || 0;
     const aff = u.affect || [];
-    emp.matiere = [...new Set(aff.map(a => { const sb = (appState.subjects[a.classe] || []).find(x => x.id === a.subId); return sb ? sb.nom : ''; }).filter(Boolean))].join('/');
-    emp.classes = [...new Set(aff.map(a => a.classe))].join('/');
+    if (aff.length) {
+      emp.matiere = [...new Set(aff.map(a => { const sb = (appState.subjects[a.classe] || []).find(x => x.id === a.subId); return sb ? sb.nom : ''; }).filter(Boolean))].join('/');
+      emp.classes = [...new Set(aff.map(a => a.classe))].join('/');
+    }
+    return JSON.stringify(emp) !== before;
+  }
+  // Modification dans la table du personnel -> on répercute sur le compte lié
+  function syncUserFromEmployee(e) {
+    const u = e && e.userId ? appState.users.find(x => x.id === e.userId) : null;
+    if (!u || u.role !== 'PROF') return;
+    if (e.nom) u.nom = e.nom;
+    u.tel = e.tel || '';
+    u.tauxHoraire = e.type === 'HORAIRE' ? num(e.montant) : num(e.tauxHoraire);
+    u.cotisation = num(e.cotisation); u.tontine = num(e.tontine);
+  }
+  // Tous les comptes enseignants (actifs ou en attente) -> table du personnel
+  function syncAllTeachers() {
+    let changed = false;
+    (appState.users || []).forEach(u => {
+      const uj = JSON.stringify(u);
+      if (syncEmployeeFromUser(u)) changed = true;
+      if (JSON.stringify(u) !== uj) changed = true;
+    });
+    return changed;
   }
 
   // --- Création de compte depuis la page de connexion (validation par l'administrateur)
@@ -7274,6 +7313,7 @@ return r('./index');})();
         try { await fcol('profils').doc(uid).set(rec); }
         catch (e5) { throw new Error("le compte de connexion existe mais le profil n'a pas pu être enregistré (" + ((e5 && e5.message) || 'erreur') + "). Vérifiez les règles Firestore, puis recommencez avec la même adresse et le même mot de passe."); }
         if (!appState.users.some(u => u.id === uid)) appState.users.push({ id: uid, ...rec });
+        syncAllTeachers();
         saveState(false);
         document.getElementById('formAddUser').reset();
         renderUsers();
@@ -7282,6 +7322,7 @@ return r('./index');})();
       return;
     }
     appState.users.push({ id: 'u_' + Date.now(), username, nom, role, pwd: hashPwd(pass), statut: 'actif', affect: acc.affect, eleves: acc.eleves, expireLe: document.getElementById('uExpire').value || '' });
+    syncAllTeachers();
     saveState(false);
     document.getElementById('formAddUser').reset();
     renderUsers();
@@ -8858,6 +8899,7 @@ let pendingPhoto = null;
       snap.forEach(d => { const data = d.data(); list.push({ id: d.id, ...data }); sync.profJ[d.id] = JSON.stringify(data); });
       appState.users = list.filter(u => !isDemoUser(u)); sync.profReady = true;
       updateProfsPublic();
+      if (currentUser && can('users')) syncAllTeachers();
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
       scheduleSync(); pushAnnuaire();
       const ae = document.activeElement;
