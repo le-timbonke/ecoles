@@ -244,6 +244,7 @@
     .id-head .fl, .id-head img.fl { height: 5.2mm; width: 7.8mm; border-radius: .5mm; border: .2mm solid rgba(255,255,255,.75); object-fit: cover; background: #fff; padding: 0; display: block; }
     .id-head .t { flex: 1; min-width: 0; text-align: center; }
     .id-head .t b { display: block; font-size: 8.4pt; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .id-head .t b.two { font-size: 7.2pt; white-space: normal; line-height: 1.12; overflow: visible; }
     .id-head .t b.long { font-size: 7pt; white-space: normal; line-height: 1.12; overflow: visible; }
     .id-head .t b.vlong { font-size: 6.2pt; white-space: normal; line-height: 1.12; overflow: visible; }
     .id-head .t span { font-size: 5.6pt; letter-spacing: .18em; color: #f6d98a; font-weight: 700; }
@@ -5621,10 +5622,21 @@ return r('./index');})();
   });
 
   function schoolName() { return (((appState.direction || {}).nom) || 'Groupe Scolaire Excellence').toUpperCase(); }
+  // Retour à la ligne après « GROUPE SCOLAIRE », « GROUPE SCOLAIRE PRIVÉ », « COMPLEXE SCOLAIRE » ou « COMPLEXE SCOLAIRE PRIVÉ »
+  function schoolNameParts(n) {
+    n = String(n == null ? schoolName() : n);
+    const m = n.match(/^\s*((?:GROUPE|COMPLEXE)\s+SCOLAIRE(?:\s+PRIV[ÉE]E?)?)\s+(\S.*)$/i);
+    return m ? [m[1], m[2]] : [n];
+  }
+  const schoolNameHtml = n => schoolNameParts(n).map(esc).join('<br>');
   function applySchoolName() {
-    const n = schoolName();
-    document.querySelectorAll('.school-name').forEach(el => { if (el.textContent !== n) el.textContent = n; });
-    document.querySelectorAll('.id-head .t b').forEach(b => { b.classList.toggle('long', n.length > 24 && n.length <= 34); b.classList.toggle('vlong', n.length > 34); });
+    const n = schoolName(), nh = schoolNameHtml(n);
+    document.querySelectorAll('.school-name').forEach(el => { if (el.dataset.nh !== nh) { el.innerHTML = nh; el.dataset.nh = nh; } });
+    const parts = schoolNameParts(n), two = parts.length > 1, maxL = Math.max(...parts.map(x => x.length));
+    document.querySelectorAll('.id-head .t b').forEach(b => {
+      b.classList.toggle('two', two && maxL <= 26); b.classList.toggle('vlong', (two && maxL > 26) || (!two && n.length > 34));
+      b.classList.toggle('long', !two && n.length > 24 && n.length <= 34);
+    });
     const dd = appState.direction || {}, mp = dd.mepu || 'MEPU-A', vl = dd.ville || 'Conakry';
     document.querySelectorAll('.mepu-txt').forEach(el => { if (el.textContent !== mp) el.textContent = mp; });
     document.querySelectorAll('.ville-txt').forEach(el => { if (el.textContent !== vl) el.textContent = vl; });
@@ -6266,7 +6278,7 @@ return r('./index');})();
   const certHeader = (inner) => {
     const d = appState.direction || {}, lg = d.logo ? `<img class="d-logo" src="${d.logo}" alt="" />` : '';
     return `<div class="d-head"><div style="flex:1;"><div>${esc(d.mepu || 'MEPU-A')}</div><div>IRE : ${esc(d.ire || '………………')}</div><div>DCE : ${esc(d.dce || '………………')}</div><div>DSEE : ${esc(d.dsee || '………………')}</div></div>
-      <div class="d-mid">${lg}<div style="font-size:.95rem; color:var(--doc-ink);">${esc(schoolName())}</div><div style="font-weight:400;">${esc(d.ville || 'Conakry')}</div></div>
+      <div class="d-mid">${lg}<div style="font-size:.95rem; color:var(--doc-ink); line-height:1.25;">${schoolNameHtml()}</div><div style="font-weight:400;">${esc(d.ville || 'Conakry')}</div></div>
       <div style="flex:1; text-align:right;"><div>REPUBLIQUE DE GUINEE</div><div style="font-weight:600; font-size:.68rem;">Travail - Justice - Solidarité</div></div></div>`;
   };
   const certSign = (a, na, ka, b, nb, kb) => `<div class="d-sign"><div><strong>${a}</strong><div class="sigbox">${sigImg(ka, na)}</div><span>${esc(na || '')}</span></div><div><strong>${b}</strong><div class="sigbox big">${sigImg(kb, nb)}</div><span>${esc(nb || '')}</span></div></div>`;
@@ -6832,7 +6844,7 @@ return r('./index');})();
     const logo = d.logo ? `<div class="b-logo"><img src="${d.logo}" alt="" /></div>` : '';
     return `<div class="bulletin-header doc-header" style="align-items: flex-start; gap: 8px; margin-bottom: 0.75rem;">
       <div style="flex: 1; font-size: 0.8rem; font-weight: 700; line-height: 1.35;"><div>${esc(d.mepu || 'MEPU-A')}</div><div>IRE : ${esc(d.ire || '………………')}</div><div>DCE : ${esc(d.dce || '………………')}</div><div>DSEE : ${esc(d.dsee || '………………')}</div></div>${logo}
-      <div style="flex: 2; text-align: center;"><h2 style="font-size: 1.25rem; color: var(--primary-dark); margin-top: 2px;">${esc(schoolName())}</h2><p style="font-size: 0.8rem;">${esc(d.ville || 'Conakry')} • Année Scolaire ${START_YEAR} - ${START_YEAR + 1}</p><p style="font-size: 0.8rem;">Tél : ${esc(d.telephone || '—')} • E-mail : ${esc(d.email || '—')}</p></div>
+      <div style="flex: 2; text-align: center;"><h2 style="font-size: 1.25rem; color: var(--primary-dark); margin-top: 2px;">${schoolNameHtml()}</h2><p style="font-size: 0.8rem;">${esc(d.ville || 'Conakry')} • Année Scolaire ${START_YEAR} - ${START_YEAR + 1}</p><p style="font-size: 0.8rem;">Tél : ${esc(d.telephone || '—')} • E-mail : ${esc(d.email || '—')}</p></div>
       ${logo}<div class="text-right" style="flex: 1;"><p style="font-weight: 800; font-size: 0.85rem;">REPUBLIQUE DE GUINEE</p><p style="font-weight: 800; font-size: 0.78rem;"><span style="color:#ce1126;">Travail</span>-<span style="color:#e6b800;">Justice</span>-<span style="color:#009460;">Solidarité</span></p>${rightHtml || ''}</div></div>`;
   }
   // ===== Messages aux parents (WhatsApp depuis l'ordinateur) =====
