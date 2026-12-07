@@ -855,6 +855,30 @@
       <label style="display:flex; gap:8px; align-items:flex-start; font-weight:600; text-transform:none; letter-spacing:0;"><input type="checkbox" id="cfgBloquerImpayes" style="margin-top:3px;" /> <span>Les élèves et parents voient leurs notes et bulletins seulement si la scolarité est à jour (inscription et mensualités échues réglées)</span></label>
     </div>
     <div class="card">
+      <h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Couleurs de l'application</h2>
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;">Choisissez les couleurs de votre école. Elles s'appliquent à tous les utilisateurs de l'école.</p>
+      <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end;">
+        <div><label for="colPrimary">Couleur principale</label><input type="color" id="colPrimary" style="width:70px; height:38px; padding:2px;" /></div>
+        <div><label for="colAccent">Couleur d'accent</label><input type="color" id="colAccent" style="width:70px; height:38px; padding:2px;" /></div>
+        <button type="button" class="btn btn-outline" id="btnColReset">Couleurs d'origine</button>
+      </div>
+      <p style="font-size:0.8rem; font-weight:600; margin:12px 0 4px;">Combinaisons toutes prêtes (principale + accent)</p>
+      <div id="colPresets" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      <p style="font-size:0.8rem; font-weight:600; margin:12px 0 4px;">Couleur principale : touchez une couleur</p>
+      <div id="colSwatchP" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      <p style="font-size:0.8rem; font-weight:600; margin:12px 0 4px;">Couleur d'accent : touchez une couleur</p>
+      <div id="colSwatchA" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      <p style="font-size:0.8rem; font-weight:600; margin:12px 0 4px;">Mélanger deux couleurs</p>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+        <input type="color" id="mixA" value="#1d4ed8" style="width:60px; height:36px; padding:2px;" />
+        <input type="range" id="mixT" min="0" max="100" value="50" style="width:160px;" />
+        <input type="color" id="mixB" value="#dc2626" style="width:60px; height:36px; padding:2px;" />
+        <span id="mixOut" title="Résultat du mélange" style="display:inline-block; width:44px; height:36px; border-radius:8px; border:1px solid var(--border);"></span>
+        <button type="button" class="btn btn-outline" id="mixToP" style="padding:5px 10px; font-size:0.8rem;">Utiliser comme principale</button>
+        <button type="button" class="btn btn-outline" id="mixToA" style="padding:5px 10px; font-size:0.8rem;">Utiliser comme accent</button>
+      </div>
+    </div>
+    <div class="card">
       <h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Saisie des notes par période</h2>
       <p style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;">Cochez une période pour autoriser les enseignants à saisir ou modifier les notes ; décochez-la pour la fermer. L'administrateur peut toujours modifier. Les périodes sont ouvertes par défaut.</p>
       <div id="periodLockBox"></div>
@@ -4303,7 +4327,7 @@ return r('./index');})();
     const mInput = document.getElementById('nsMatricule');
     document.getElementById('anciensInfo').textContent = (appState.archives || []).length ? 'Années archivées : ' + appState.archives.map(a => a.annee + ' (' + a.students.length + ' élèves)').join(', ') + '.' : 'Aucune année archivée.';
     document.getElementById('cfgBloquerImpayes').checked = appState.bloquerImpayes !== false;
-    renderPeriodLocks();
+    renderPeriodLocks(); renderColors();
     const copySel = document.getElementById('newClassCopy');
     const prevCopy = copySel.value;
     copySel.innerHTML = '<option value="__auto__">Matières : copier une classe du même cycle</option><option value="">Matières : aucune (à créer ensuite)</option>' +
@@ -7051,6 +7075,49 @@ return r('./index');})();
       return true;
     } catch (e) { return false; }
   }
+  // ----- Couleurs choisies par l'école -----
+  const COL_DEF = { primary: '#0b5d4b', accent: '#d9a21b' };
+  const COL_PRESETS = [['Vert forêt', '#0b5d4b', '#d9a21b'], ['Bleu roi', '#1d4ed8', '#f59e0b'], ['Violet', '#6d28d9', '#f59e0b'], ['Rouge', '#b91c1c', '#facc15'], ['Orange', '#c2410c', '#0f766e'], ['Noir', '#1f2937', '#22c55e'],
+    ['Bleu marine', '#1e3a8a', '#fbbf24'], ['Turquoise', '#0f766e', '#f97316'], ['Bordeaux', '#7f1d1d', '#fcd34d'], ['Rose', '#be185d', '#14b8a6'], ['Indigo', '#4338ca', '#34d399'], ['Ciel', '#0369a1', '#fb923c'],
+    ['Vert lime', '#3f6212', '#f59e0b'], ['Brun', '#78350f', '#fde047'], ['Gris ardoise', '#475569', '#f43f5e'], ['Émeraude', '#047857', '#fb7185'], ['Prune', '#86198f', '#fde68a'], ['Cuivre', '#9a3412', '#38bdf8'],
+    ['Bleu nuit', '#0f172a', '#38bdf8'], ['Olive', '#4d7c0f', '#e11d48'], ['Corail', '#e11d48', '#1e3a8a'], ['Sable', '#a16207', '#0f766e'], ['Cyan', '#0e7490', '#f43f5e'], ['Lavande', '#7c3aed', '#fb7185']];
+  const COL_SWATCHES = ['#0b5d4b', '#047857', '#3f6212', '#4d7c0f', '#0f766e', '#0e7490', '#0369a1', '#1d4ed8', '#1e3a8a', '#4338ca', '#6d28d9', '#86198f', '#be185d', '#e11d48', '#b91c1c', '#7f1d1d', '#c2410c', '#9a3412', '#a16207', '#78350f', '#475569', '#1f2937', '#0f172a', '#facc15'];
+  const COL_ACCENTS = ['#d9a21b', '#f59e0b', '#facc15', '#fde68a', '#fb923c', '#f97316', '#fb7185', '#f43f5e', '#e11d48', '#14b8a6', '#34d399', '#22c55e', '#38bdf8', '#0ea5e9', '#a78bfa', '#c084fc', '#f472b6', '#ffffff'];
+  const hex2rgb = h => { h = String(h || '').replace('#', ''); return h.length === 6 ? [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)) : [11, 93, 75]; };
+  const rgb2hex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const mixCol = (a, b, t) => rgb2hex(hex2rgb(a).map((v, i) => v + (hex2rgb(b)[i] - v) * t));
+  function applyColors() {
+    const c = appState.couleurs, root = document.documentElement.style;
+    if (!c || !c.primary) { ['--primary', '--primary-dark', '--primary-light', '--accent'].forEach(k => root.removeProperty(k)); return; }
+    root.setProperty('--primary', c.primary); root.setProperty('--primary-dark', mixCol(c.primary, '#000000', 0.38));
+    root.setProperty('--primary-light', mixCol(c.primary, '#ffffff', 0.9)); root.setProperty('--accent', c.accent || COL_DEF.accent);
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', c.primary);
+  }
+  function renderColors() {
+    const c = appState.couleurs || {};
+    document.getElementById('colPrimary').value = c.primary || COL_DEF.primary; document.getElementById('colAccent').value = c.accent || COL_DEF.accent;
+    document.getElementById('colPresets').innerHTML = COL_PRESETS.map((x, i) => `<button type="button" class="btn btn-outline" data-colp="${i}" title="${x[0]}" style="padding:4px 8px; font-size:0.75rem;"><span style="display:inline-block; width:14px; height:14px; border-radius:50% 0 0 50%; background:${x[1]}; vertical-align:-2px;"></span><span style="display:inline-block; width:14px; height:14px; border-radius:0 50% 50% 0; background:${x[2]}; margin-right:5px; vertical-align:-2px;"></span>${x[0]}</button>`).join('');
+    const sw = (arr, attr, cur) => arr.map(h => `<button type="button" ${attr}="${h}" title="${h}" style="width:30px; height:30px; border-radius:50%; background:${h}; border:${String(cur).toLowerCase() === h ? '3px solid var(--text)' : '1px solid var(--border)'}; cursor:pointer; padding:0;"></button>`).join('');
+    document.getElementById('colSwatchP').innerHTML = sw(COL_SWATCHES, 'data-swp', c.primary || COL_DEF.primary);
+    document.getElementById('colSwatchA').innerHTML = sw(COL_ACCENTS, 'data-swa', c.accent || COL_DEF.accent);
+    updateMix();
+  }
+  function setColors(pr, ac) {
+    if (!can('config')) return;
+    appState.couleurs = pr ? { primary: pr, accent: ac } : null; if (!pr) delete appState.couleurs;
+    applyColors(); renderColors(); saveState(false);
+  }
+  document.getElementById('colPrimary').addEventListener('input', () => setColors(document.getElementById('colPrimary').value, document.getElementById('colAccent').value));
+  document.getElementById('colAccent').addEventListener('input', () => setColors(document.getElementById('colPrimary').value, document.getElementById('colAccent').value));
+  const mixVal = () => mixCol(document.getElementById('mixA').value, document.getElementById('mixB').value, document.getElementById('mixT').value / 100);
+  function updateMix() { document.getElementById('mixOut').style.background = mixVal(); }
+  ['mixA', 'mixB', 'mixT'].forEach(id => document.getElementById(id).addEventListener('input', updateMix));
+  document.getElementById('mixToP').addEventListener('click', () => setColors(mixVal(), (appState.couleurs && appState.couleurs.accent) || COL_DEF.accent));
+  document.getElementById('mixToA').addEventListener('click', () => setColors((appState.couleurs && appState.couleurs.primary) || COL_DEF.primary, mixVal()));
+  document.getElementById('colSwatchP').addEventListener('click', (e) => { const b = e.target.closest('[data-swp]'); if (b) setColors(b.dataset.swp, (appState.couleurs && appState.couleurs.accent) || COL_DEF.accent); });
+  document.getElementById('colSwatchA').addEventListener('click', (e) => { const b = e.target.closest('[data-swa]'); if (b) setColors((appState.couleurs && appState.couleurs.primary) || COL_DEF.primary, b.dataset.swa); });
+  document.getElementById('btnColReset').addEventListener('click', () => setColors(null));
+  document.getElementById('colPresets').addEventListener('click', (e) => { const i = e.target.closest('[data-colp]'); if (!i) return; const x = COL_PRESETS[+i.dataset.colp]; setColors(x[1], x[2]); });
   function updateLockNote() {
     const el = document.getElementById('lockNote'); if (!el) return;
     const closed = can('notes_edit') && appState.periode !== 'AN' && periodClosed(appState.periode);
@@ -7063,6 +7130,7 @@ return r('./index');})();
     box.innerHTML = all.map(p => { const closed = !!(appState.periodLock && appState.periodLock[p.id]); return `<label style="display:flex; gap:8px; align-items:center; font-weight:500; text-transform:none; letter-spacing:0; margin:3px 0;"><input type="checkbox" data-plock="${p.id}" ${closed ? '' : 'checked'} /> <span>${esc(p.label)} — <strong style="color:${closed ? 'var(--danger)' : '#15803d'}">${closed ? 'saisie fermée' : 'saisie ouverte'}</strong></span></label>`; }).join('');
   }
   function renderAll() {
+    applyColors();
     updateLockNote();
     if (window.__demoDirty && currentUser && can('config')) { window.__demoDirty = false; try { populateClassSelect(); syncPeriodSelect(); saveState(false); showAlert('Données de démonstration supprimées (élèves, matières et classes par défaut).'); } catch (e) {} }
     healClasses();
@@ -8225,7 +8293,7 @@ let pendingPhoto = null;
 
   // ===== Synchronisation Firebase (hors ligne / en ligne) =====
   const SYNC_CFG_KEY = 'erp_sync_cfg', SYNC_META_KEY = 'erp_sync_meta';
-  const SYNC_KEYS = ['classes', 'subjects', 'fees', 'direction', 'presenceCfg', 'employes', 'edt', 'rolePerms', 'profsPublic', 'anneeDebut', 'bloquerImpayes', 'periodLock'];
+  const SYNC_KEYS = ['classes', 'subjects', 'fees', 'direction', 'presenceCfg', 'employes', 'edt', 'rolePerms', 'profsPublic', 'anneeDebut', 'bloquerImpayes', 'periodLock', 'couleurs'];
   const SYNC_DICTS = { presence: 'pres', paie: 'paie', depenses: 'dep', gouv: 'gov', satisf: 'sat', dipl: 'dip', sigs: 'sig' };
   const SDK = 'https://www.gstatic.com/firebasejs/9.23.0/';
   const sync = { cfg: null, db: null, remote: new Map(), meta: {}, lct: {}, unsub: null, timer: null, running: false, again: false, mode: null, applying: false, pendingRender: false, state: 'off' };
