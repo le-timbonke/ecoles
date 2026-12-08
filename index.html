@@ -1045,7 +1045,8 @@
           <div><label for="payDossier">Dossier</label><select id="payDossier"><option value="INSCRIPTION">Nouvelle inscription</option><option value="REINSCRIPTION">Réinscription</option></select></div>
           <div><label for="payType">Paiement de</label><select id="payType"><option value="DROIT">Frais d'inscription</option><option value="MENSUALITE">Mensualités</option></select></div>
           <div><label for="payAmount">Montant (GNF)</label><input type="number" id="payAmount" min="1" step="1" required /></div>
-          <div><label for="payMode">Mode de paiement</label><select id="payMode"><option>Espèces</option><option>Mobile Money</option><option>Virement</option><option>Chèque</option></select></div>
+          <div><label for="payMode">Mode de paiement</label><select id="payMode"><option>Espèces</option><option>Orange Money</option><option>MTN Mobile Money</option><option>Mobile Money</option><option>Virement</option><option>Chèque</option></select></div>
+          <div id="payRefBox" class="hidden"><label for="payRef">Numéro de référence (transaction, virement, chèque)</label><input type="text" id="payRef" maxlength="40" placeholder="Ex. MP240912.1234.A56789" autocomplete="off" /></div>
           <div><label for="payDate">Date</label><input type="date" id="payDate" /></div>
         </div>
         <div id="payMonthsBox" class="hidden"><label>Mois à payer (le montant est réparti sur les mois cochés)</label><div id="payMonths" class="check-list"></div></div>
@@ -7118,7 +7119,7 @@ return r('./index');})();
     w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Reçu ${esc(recu)}</title><style>${css}</style></head><body>
       <h1>${esc(schoolName())}</h1><p style="text-align:center">${esc(d.adresse || '')} ${d.telephone ? '• Tél : ' + esc(d.telephone) : ''}</p>
       <h1 style="margin-top:14px;border-top:2px solid #111;border-bottom:2px solid #111;padding:4px">REÇU DE PAIEMENT N° ${esc(recu)}</h1>
-      <p>Date : <strong>${fmtDate(pays[0].date)}</strong> &nbsp; Mode : <strong>${esc(pays[0].mode || '—')}</strong></p>
+      <p>Date : <strong>${fmtDate(pays[0].date)}</strong> &nbsp; Mode : <strong>${esc(pays[0].mode || '—')}</strong>${pays[0].ref ? ' &nbsp; Réf. : <strong>' + esc(pays[0].ref) + '</strong>' : ''}</p>
       <p>Élève : <strong>${esc(st.nom)}</strong> &nbsp; Matricule : <strong>${esc(st.matricule)}</strong> &nbsp; Classe : <strong>${esc(st.classe)}</strong></p>
       <table><thead><tr><th>Objet</th><th class="r">Montant</th></tr></thead><tbody>${pays.map(p => `<tr><td>${esc(lib(p))}</td><td class="r">${formatGNF(p.montant)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><th>TOTAL PAYÉ</th><th class="r">${formatGNF(total)}</th></tr><tr><td>Reste à payer sur l'année</td><td class="r">${formatGNF(resteTotal(st))}</td></tr></tfoot></table>
@@ -8159,7 +8160,7 @@ let pendingPhoto = null;
           <h3 style="margin-top:14px;">Scolarité</h3>
           <p style="font-size:0.85rem;">${droitLabel(st)} • Payé : <strong>${formatGNF(feePaid(st))}</strong> sur ${formatGNF(feeDue(st))} • Reste : <strong>${formatGNF(resteTotal(st))}</strong></p>
           <table><thead><tr><th>Date</th><th>N° reçu</th><th>Objet</th><th>Mode</th><th class="text-right">Montant</th></tr></thead>
-          <tbody>${pays.map(p => `<tr><td>${fmtDate(p.date)}</td><td><code>${esc(p.recu || '—')}</code></td><td>${esc(lib(p))}</td><td>${esc(p.mode || '—')}</td><td class="text-right">${formatGNF(p.montant)}</td></tr>`).join('') || '<tr><td colspan="5" style="color:var(--muted);">Aucun paiement.</td></tr>'}</tbody></table>`;
+          <tbody>${pays.map(p => `<tr><td>${fmtDate(p.date)}</td><td><code>${esc(p.recu || '—')}</code></td><td>${esc(lib(p))}</td><td>${esc(p.mode || '—')}${p.ref ? '<br><small>Réf. ' + esc(p.ref) + '</small>' : ''}</td><td class="text-right">${formatGNF(p.montant)}</td></tr>`).join('') || '<tr><td colspan="5" style="color:var(--muted);">Aucun paiement.</td></tr>'}</tbody></table>`;
       }
       return `<div class="flex-between"><h2 style="font-size:1.05rem;">${esc(st.nom)} <small style="color:var(--muted)">(${esc(st.matricule)}) • ${esc(st.classe || '—')} • ${esc(arch.annee)}</small></h2>
         <span class="no-print" style="display:flex; gap:8px;"><button type="button" class="btn btn-primary" data-action="arch-print">Imprimer</button><button type="button" class="btn btn-outline" data-action="arch-close">Fermer</button></span></div>
@@ -8355,6 +8356,9 @@ let pendingPhoto = null;
     renderPayForm();
   });
 
+  const payRefToggle = () => { const cash = document.getElementById('payMode').value === 'Espèces'; document.getElementById('payRefBox').classList.toggle('hidden', cash); document.getElementById('payRef').required = !cash; if (cash) document.getElementById('payRef').value = ''; };
+  document.getElementById('payMode').addEventListener('change', payRefToggle);
+  payRefToggle();
   document.getElementById('formPay').addEventListener('submit', (e) => {
     e.preventDefault();
     if (!can('fin_edit')) return;
@@ -8363,11 +8367,14 @@ let pendingPhoto = null;
     const type = document.getElementById('payType').value;
     const montant = Math.round(parseFloat(document.getElementById('payAmount').value) || 0);
     const mode = document.getElementById('payMode').value;
+    const ref = mode === 'Espèces' ? '' : document.getElementById('payRef').value.trim();
+    if (mode !== 'Espèces' && !ref) { document.getElementById('payRef').focus(); return alert("Indiquez le numéro de référence du paiement (obligatoire hors espèces)."); }
+    if (ref && (st.paiements || []).some(p => p.ref && p.ref.toLowerCase() === ref.toLowerCase() && p.mode === mode) && !confirm('Ce numéro de référence est déjà utilisé pour un autre paiement. Continuer quand même ?')) return;
     const date = document.getElementById('payDate').value || new Date().toISOString().slice(0, 10);
     if (montant <= 0) return alert('Saisissez un montant supérieur à zéro.');
     const recu = 'R-' + Date.now().toString(36).toUpperCase();
     let n = 0;
-    const mk = (mois, m) => ({ id: 'p_' + Date.now() + '_' + (n++) + Math.random().toString(36).slice(2, 6), date, type, mois, montant: m, mode, recu, par: currentUser ? prenomNom(currentUser.nom) : '' });
+    const mk = (mois, m) => ({ id: 'p_' + Date.now() + '_' + (n++) + Math.random().toString(36).slice(2, 6), date, type, mois, montant: m, mode, ref, recu, par: currentUser ? prenomNom(currentUser.nom) : '' });
     st.paiements = st.paiements || [];
     if (type === 'DROIT') {
       const r = droitReste(st);
@@ -9306,6 +9313,7 @@ let pendingPhoto = null;
   X("Reste à payer sur l'année","Balance due for the year","Pendiente del año","المتبقي للسنة");X('Le Parent','The Parent','El Padre','الولي');X('Le Comptable','The Accountant','El Contable','المحاسب');
   X('Très Bien','Very Good','Muy Bien','جيد جدا');X('Bien','Good','Bien','جيد');X('Assez Bien','Fairly Good','Bastante bien','قريب من الجيد');X('Passable','Pass','Aprobado','مقبول');X('Insuffisant','Insufficient','Insuficiente','ضعيف');
   X('très bonne','very good','muy buena','جيدة جدا');X('bonne','good','buena','جيدة');X('moyenne','average','media','متوسطة');X('insuffisante','insufficient','insuficiente','غير كافية');
+  X('Orange Money','Orange Money','Orange Money','أورنج موني');X('MTN Mobile Money','MTN Mobile Money','MTN Mobile Money','MTN موبايل موني');X('Numéro de référence (transaction, virement, chèque)','Reference number (transaction, transfer, cheque)','Número de referencia (transacción, transferencia, cheque)','رقم المرجع (العملية، التحويل، الشيك)');X('Réf. :','Ref.:','Ref.:','المرجع:');
   var MONL = {}; Object.keys(MON).forEach(function(k){MONL[k.toLowerCase()]=MON[k];});
   var lang = 'fr';
   try { lang = localStorage.getItem('erp_lang') || 'fr'; } catch(e){}
