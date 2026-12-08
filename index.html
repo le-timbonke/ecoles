@@ -7117,6 +7117,7 @@ return r('./index');})();
       <tfoot><tr><th>TOTAL PAYÉ</th><th class="r">${formatGNF(total)}</th></tr><tr><td>Reste à payer sur l'année</td><td class="r">${formatGNF(resteTotal(st))}</td></tr></tfoot></table>
       <div class="sig"><div>Le Parent<br><br><br>……………………</div><div>Le Comptable<br>${accountant().img ? '<img src="' + accountant().img + '" style="max-height:44px;max-width:150px;" alt="" />' : '<br><br>'}<br>${esc(accountant().nom || '……………………')}</div></div>
       <script>window.onload=function(){window.print();}<\/script></body></html>`);
+    try { w.document.close(); if (window.__i18nDoc) window.__i18nDoc(w.document); } catch (e) {}
     w.document.close();
   }
   function renderRecouv() {
@@ -9220,6 +9221,11 @@ let pendingPhoto = null;
     'Mai':['May','Mayo','مايو'],'Juin':['June','Junio','يونيو'],'Juillet':['July','Julio','يوليو'],'Août':['August','Agosto','أغسطس'],
     'Septembre':['September','Septiembre','سبتمبر'],'Octobre':['October','Octubre','أكتوبر'],'Novembre':['November','Noviembre','نوفمبر'],'Décembre':['December','Diciembre','ديسمبر']};
   var DAYS = {'lundi':['Monday','lunes','الاثنين'],'mardi':['Tuesday','martes','الثلاثاء'],'mercredi':['Wednesday','miércoles','الأربعاء'],'jeudi':['Thursday','jueves','الخميس'],'vendredi':['Friday','viernes','الجمعة'],'samedi':['Saturday','sábado','السبت'],'dimanche':['Sunday','domingo','الأحد']};
+
+  var X=function(f,e,s,a){ if(!DICT[f]) DICT[f]={en:e,es:s,ar:a}; };
+  X('Date :','Date:','Fecha:','التاريخ:');X('Mode :','Method:','Forma:','الطريقة:');X('Élève :','Student:','Alumno:','التلميذ:');X('Matricule :','ID no.:','Matrícula:','رقم التسجيل:');X('Classe :','Class:','Clase:','القسم:');
+  X('Objet','Item','Concepto','البيان');X('Montant','Amount','Importe','المبلغ');X('TOTAL PAYÉ','TOTAL PAID','TOTAL PAGADO','المجموع المدفوع');
+  X("Reste à payer sur l'année","Balance due for the year","Pendiente del año","المتبقي للسنة");X('Le Parent','The Parent','El Padre','الولي');X('Le Comptable','The Accountant','El Contable','المحاسب');
   var MONL = {}; Object.keys(MON).forEach(function(k){MONL[k.toLowerCase()]=MON[k];});
   var lang = 'fr';
   try { lang = localStorage.getItem('erp_lang') || 'fr'; } catch(e){}
@@ -9233,6 +9239,9 @@ let pendingPhoto = null;
     if ((m=s.match(/^(.*?) ?: ?([\d\s.,]+) GNF encaissés sur ([\d\s.,]+) GNF attendus(.*)$/))) return [m[1]+': '+m[2]+' GNF collected out of '+m[3]+' GNF expected'+m[4], m[1]+': '+m[2]+' GNF cobrados de '+m[3]+' GNF esperados'+m[4], m[1]+': تم تحصيل '+m[2]+' GNF من أصل '+m[3]+' GNF'+m[4]][i];
     if ((m=s.match(/^([\d\s.,]+) GNF encaissés sur ([\d\s.,]+) GNF attendus(.*)$/))) return [m[1]+' GNF collected out of '+m[2]+' GNF expected'+m[3], m[1]+' GNF cobrados de '+m[2]+' GNF esperados'+m[3], 'تم تحصيل '+m[1]+' GNF من أصل '+m[2]+' GNF'+m[3]][i];
     if ((m=s.match(/^([\d\s.,]+) GNF encaissés$/))) return [m[1]+' GNF collected', m[1]+' GNF cobrados', 'تم تحصيل '+m[1]+' GNF'][i];
+    if ((m=s.match(/^REÇU DE PAIEMENT N° (.+)$/))) return ['PAYMENT RECEIPT No. '+m[1],'RECIBO DE PAGO N.º '+m[1],'وصل دفع رقم '+m[1]][i];
+    if ((m=s.match(/^Reçu (.+)$/))) return ['Receipt '+m[1],'Recibo '+m[1],'وصل '+m[1]][i];
+    if ((m=s.match(/^Mensualité (\S+) (\d{4})$/))) return [['Monthly fee ','Mensualidad ','قسط شهر '][i]+mon(m[1])+' '+m[2]][0];
     if ((m=s.match(/^Classe (.+)$/))) return [ 'Class '+m[1], 'Clase '+m[1], 'القسم '+m[1]][i];
     if ((m=s.match(/^(.+?) — Moyenne \/10 : (.+)$/))) return [m[1]+' — Average /10: '+m[2], m[1]+' — Promedio /10: '+m[2], m[1]+' — المعدل /10: '+m[2]][i];
     if ((m=s.match(/^(.+?) — Recouvrement : (.+)$/))) return [m[1]+' — Collection: '+m[2], m[1]+' — Cobro: '+m[2], m[1]+' — التحصيل: '+m[2]][i];
@@ -9250,8 +9259,9 @@ let pendingPhoto = null;
     var e=DICT[t], out=null;
     if (e) out=e[IDX[lang]];
     else out=pat(t);
-    if (!out) return s;
-    var a=s.indexOf(t); return s.slice(0,a)+out+s.slice(a+t.length);
+    var res = s;
+    if (out) { var a=s.indexOf(t); res = s.slice(0,a)+out+s.slice(a+t.length); }
+    return lang==='ar' ? res.replace(/[0-9]/g,function(d){ return '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.charAt(+d); }) : res;
   }
   window.__tr = tr;
   var busy=false, pending=false;
@@ -9270,7 +9280,7 @@ let pendingPhoto = null;
     }
   }
   function walk(root){
-    var w=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:function(n){
+    var w=(root.ownerDocument||root).createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:function(n){
       if(n.nodeType===1){ var tn=n.tagName; if(tn==='SCRIPT'||tn==='STYLE'||tn==='TEXTAREA') return NodeFilter.FILTER_REJECT; if(n.getAttribute&&n.getAttribute('data-noi18n')!==null) return NodeFilter.FILTER_REJECT; return NodeFilter.FILTER_ACCEPT; }
       return n.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP; }});
     var n; while((n=w.nextNode())){ if(n.nodeType===3) doText(n); else doEl(n); }
@@ -9291,6 +9301,10 @@ let pendingPhoto = null;
     try{ localStorage.setItem('erp_lang',l); }catch(e){}
     run();
   }
+  // documents ouverts dans une autre fenêtre (reçus) : même traduction
+  window.__i18nDoc=function(d){ try{ if(!d||!d.body) return; walk(d.body); d.documentElement.lang=lang; d.documentElement.dir=(lang==='ar')?'rtl':'ltr'; var t=d.title; if(t) d.title=tr(t); }catch(e){} };
+  // impression : traduire tout de suite (sans attendre le prochain affichage)
+  var _print=window.print; window.print=function(){ try{ run(); }catch(e){} return _print.apply(window,arguments); };
   window.setAppLang=setLang; window.getAppLang=function(){return lang;};
   // alert / confirm / prompt traduits
   ['alert','confirm','prompt'].forEach(function(k){ var f=window[k]; if(!f) return; window[k]=function(m,d){ try{ m=String(m).split('\n').map(function(x){return tr(x);}).join('\n'); }catch(e){} return f.call(window,m,d); }; });
