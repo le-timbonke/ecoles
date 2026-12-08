@@ -761,6 +761,7 @@
 
   <!-- ONGLET 3 : CONFIGURATION DES MATIÈRES & ÉLÈVES -->
   <section id="sec_CONFIG" class="hidden">
+    <div class="card no-print hidden" id="backupBox" style="margin-bottom:0.75rem;"></div>
     <div class="card no-print" id="syncCard">
       <h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Synchronisation en ligne (Firebase)</h2>
       <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">Permet à plusieurs appareils de partager les mêmes données. Sans internet, l'application continue de fonctionner : les modifications sont envoyées dès que la connexion revient. Sont synchronisés : élèves, notes, classes, matières, frais, présences, paie, employés, emplois du temps, direction. Les photos des élèves ne sont pas envoyées dans le cloud : elles restent dans l'application de chaque appareil (pensez à la sauvegarde ZIP des photos). Ne le sont pas encore : comptes et droits d'accès, archives.</p>
@@ -8494,6 +8495,66 @@ let pendingPhoto = null;
     else { const dk = Object.keys(SYNC_DICTS).find(k => SYNC_DICTS[k] === kind); if (dk && appState[dk]) delete appState[dk][key]; }
   }
 
+  // Fusion fine (3 voies) : deux appareils ont modifié le même élève → on garde les notes des deux côtés au lieu d'écraser tout le dossier
+  const jEq = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const isPO = x => x && typeof x === 'object' && !Array.isArray(x);
+  function mergeVal(b, l, r) {
+    if (jEq(l, r)) return l;
+    if (jEq(l, b)) return r;
+    if (jEq(r, b)) return l;
+    if (isPO(l) && isPO(r)) {
+      const bb = isPO(b) ? b : {}, o = {};
+      new Set(Object.keys(l).concat(Object.keys(r))).forEach(k => {
+        const inL = k in l, inR = k in r;
+        let v;
+        if (inL && inR) v = mergeVal(bb[k], l[k], r[k]);
+        else if (inL) v = (k in bb && jEq(bb[k], l[k])) ? undefined : l[k];
+        else v = (k in bb && jEq(bb[k], r[k])) ? undefined : r[k];
+        if (v !== undefined) o[k] = v;
+      });
+      return o;
+    }
+    if (l === '' || l === null || l === undefined) return r;
+    if (r === '' || r === null || r === undefined) return l;
+    return l; // même valeur modifiée des deux côtés : celle de cet appareil
+  }
+  function tryMerge(baseJ, lj, rj) {
+    try { const m = mergeVal(baseJ ? JSON.parse(baseJ) : {}, JSON.parse(lj), JSON.parse(rj)); return isPO(m) ? JSON.stringify(m) : null; } catch (e) { return null; }
+  }
+  // Copies de sécurité automatiques (3 emplacements tournants) avant qu'une synchronisation ne modifie les données de l'appareil
+  function safetyBackup() {
+    try {
+      const last = parseInt(localStorage.getItem('erp_bk_ts') || '0');
+      if (Date.now() - last < 600000 || !(appState.students || []).length) return;
+      const n = (parseInt(localStorage.getItem('erp_bk_n') || '0') + 1) % 3;
+      const snap = { ts: Date.now(), students: appState.students.map(s => { const c = Object.assign({}, s); delete c.photo; return c; }), paie: appState.paie || {}, presence: appState.presence || {} };
+      localStorage.setItem('erp_bk_' + n, JSON.stringify(snap));
+      localStorage.setItem('erp_bk_n', String(n)); localStorage.setItem('erp_bk_ts', String(Date.now()));
+    } catch (e) {}
+  }
+  function renderBackups() {
+    const box = document.getElementById('backupBox'); if (!box) return;
+    const items = [];
+    for (let n = 0; n < 3; n++) { try { const s = JSON.parse(localStorage.getItem('erp_bk_' + n) || 'null'); if (s) items.push({ n, s }); } catch (e) {} }
+    items.sort((a, b) => b.s.ts - a.s.ts);
+    box.innerHTML = items.length ? `<h2 style="font-size:1.05rem; margin-bottom:0.25rem;">Copies de sécurité de cet appareil</h2><p style="font-size:0.82rem; color: var(--muted); margin-bottom:6px;">Faites avant chaque synchronisation qui modifie les données. « Récupérer les notes » remet les notes manquantes sans effacer le travail actuel.</p>` + items.map(x => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;"><span>${new Date(x.s.ts).toLocaleString('fr-FR')} — ${x.s.students.length} élève(s)</span><button type="button" class="btn btn-outline" data-bk="${x.n}">Récupérer les notes</button></div>`).join('') : '';
+    box.classList.toggle('hidden', !items.length);
+    box.querySelectorAll('[data-bk]').forEach(b => b.addEventListener('click', () => {
+      try {
+        const s = JSON.parse(localStorage.getItem('erp_bk_' + b.dataset.bk));
+        s.students.forEach(o => {
+          const cur = appState.students.find(x => String(x.id) === String(o.id));
+          if (!cur) appState.students.push(o); else cur.periodes = mergeVal({}, cur.periodes || {}, o.periodes || {});
+        });
+        ['paie', 'presence'].forEach(k => { appState[k] = mergeVal({}, appState[k] || {}, s[k] || {}); });
+        normalizeState(); persistOnly(); renderAll();
+        alert('Notes récupérées depuis la copie de sécurité.');
+      } catch (e) { alert('Copie illisible.'); }
+    }));
+  }
+  document.addEventListener('DOMContentLoaded', renderBackups);
+  setTimeout(renderBackups, 1500);
+
   async function runReconcile() {
     if (!sync.db) return;
     if (sync.running) { sync.again = true; return; }
@@ -8505,7 +8566,7 @@ let pendingPhoto = null;
       const local = buildLocalDocs();
       Object.keys(local).forEach(id => { const m = sync.meta[id]; if ((!m || m.j !== local[id]) && !sync.lct[id]) sync.lct[id] = Date.now(); });
       const ids = new Set([...Object.keys(local), ...sync.remote.keys(), ...Object.keys(sync.meta)]);
-      const push = [], del = [], take = [], drop = [];
+      const push = [], del = [], take = [], drop = [], mrg = {};
       ids.forEach(id => {
         const L = local[id], Rr = sync.remote.get(id), R = Rr ? Rr.j : undefined, M = sync.meta[id] ? sync.meta[id].j : undefined;
         if (L === R) { if (L === undefined) delete sync.meta[id]; else { sync.meta[id] = { j: L }; delete sync.lct[id]; } return; }
@@ -8515,10 +8576,16 @@ let pendingPhoto = null;
         else if (L === undefined) { if (M === undefined || R !== M) take.push(id); else del.push(id); }
         else if (L === M) take.push(id);
         else if (R === M) push.push(id);
-        else if ((Rr.ts || 0) > (sync.lct[id] || 0)) take.push(id); else push.push(id);
+        else {
+          const mj = tryMerge(sync.meta[id] ? sync.meta[id].j : undefined, L, R);
+          if (mj === null) { if ((Rr.ts || 0) > (sync.lct[id] || 0)) take.push(id); else push.push(id); }
+          else if (mj === R) take.push(id); else if (mj === L) push.push(id); else mrg[id] = mj;
+        }
       });
       let changed = false;
+      if (take.length || drop.length || Object.keys(mrg).length) safetyBackup();
       sync.applying = true;
+      Object.keys(mrg).forEach(id => { try { applyRemoteDoc(id, mrg[id]); local[id] = mrg[id]; push.push(id); changed = true; } catch (e) {} });
       take.forEach(id => { try { applyRemoteDoc(id, sync.remote.get(id).j); sync.meta[id] = { j: sync.remote.get(id).j }; delete sync.lct[id]; changed = true; } catch (e) {} });
       drop.forEach(id => { applyRemoteDelete(id); delete sync.meta[id]; changed = true; });
       sync.applying = false;
@@ -8757,7 +8824,7 @@ let pendingPhoto = null;
       if (/too-many-requests/.test(code)) return fail('Trop de tentatives. Réessayez dans quelques minutes.');
       if (/permission-denied/.test(code)) { try { await firebase.auth().signOut(); } catch (e) {} return fail("Accès refusé par le serveur. Contactez le fournisseur du service (règles de sécurité)."); }
       const c = cacheGet()[login.toLowerCase()];
-      if (c && checkPwd(c.h, pass)) { user = c.user; SCHOOL = user.ecole || null; }
+      if (c && checkPwd(c.h, pass)) { user = c.user; SCHOOL = user.ecole || null; try { sync.offLogin = login; sync.offPass = pass; } catch (e) {} }
       else {
         const det = code || (err && err.message) || 'inconnue';
         if (/unauthorized-domain/.test(code)) return fail("Cette adresse web n'est pas autorisée dans Firebase (Authentication > Paramètres > Domaines autorisés). Détail : " + det);
@@ -9117,7 +9184,10 @@ let pendingPhoto = null;
     try {
       syncStatus('busy', 'connexion…');
       await ensureFirebase();
-      if (isCloud()) { if (!firebase.auth().currentUser) throw new Error('Session expirée : reconnectez-vous.'); }
+      if (isCloud()) {
+        if (!firebase.auth().currentUser && sync.offLogin && sync.offPass) { try { await firebase.auth().signInWithEmailAndPassword(sync.offLogin, sync.offPass); } catch (e) { if (/invalid-(login-)?credential|wrong-password/.test((e && e.code) || '')) { sync.offPass = null; } else throw e; } }
+        if (!firebase.auth().currentUser) throw new Error('Session expirée : déconnectez-vous puis reconnectez-vous une fois en ligne pour envoyer votre travail.');
+      }
       else await firebase.auth().signInWithEmailAndPassword(sync.cfg.email, sync.cfg.pwd);
       sync.db = firebase.firestore();
       if (sync.unsub) sync.unsub();
@@ -9125,7 +9195,7 @@ let pendingPhoto = null;
       sync.unsub = fcol('donnees').onSnapshot(snap => {
         sync.remote = new Map();
         snap.forEach(d => { const v = d.data(); sync.remote.set(d.id, { j: v.j, ts: v.ts || 0 }); });
-        if (isCloud() && sync.first) { sync.first = false; if (!Object.keys(sync.meta).length && sync.remote.size > 0 && !sync.mode) sync.mode = 'pull'; }
+        if (isCloud() && sync.first) { sync.first = false; if (!Object.keys(sync.meta).length && sync.remote.size > 0 && !sync.mode && !(appState.students || []).length) sync.mode = 'pull'; }
         runReconcile();
       }, err => syncStatus('error', err && err.message));
       if (isCloud() && currentUser.role === 'ADMIN') attachProfiles();
