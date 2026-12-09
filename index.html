@@ -4523,6 +4523,7 @@ return r('./index');})();
     document.getElementById('releveContent').innerHTML = `
       <div class="bulletin-header" style="align-items: flex-start; gap: 8px; padding-bottom: 0.4rem; margin-bottom: 0.4rem;">
         <div style="flex: 1; font-size: 0.8rem; font-weight: 700; line-height: 1.35;">
+          <div>${esc((appState.direction || {}).mepu || 'MEPU-A')}</div>
           <div>IRE : ${esc((appState.direction || {}).ire || '………………')}</div>
           <div>DCE : ${esc((appState.direction || {}).dce || '………………')}</div>
           <div>DSEE : ${esc((appState.direction || {}).dsee || '………………')}</div>
@@ -6631,7 +6632,7 @@ return r('./index');})();
   const sigImg = (k, name) => { const d = (name && sigData(sigNameKey(name))) || sigData(k); return d ? `<img class="sig-img" src="${d}" alt="" />` : ''; };
   function accountant() {
     const dir = appState.direction || {};
-    if (currentUser && currentUser.role === 'COMPTABLE') return { nom: prenomNom(currentUser.nom), img: sigData(sigNameKey(currentUser.nom)) || sigData('u_' + currentUser.id) || sigData('comptable') };
+    if (currentUser) return { nom: prenomNom(currentUser.nom), img: sigData(sigNameKey(currentUser.nom)) || sigData('u_' + currentUser.id) || sigData('comptable') };
     return { nom: dir.comptable || '', img: sigData(sigNameKey(dir.comptable)) || sigData('comptable') };
   }
   const clOf = nom => appState.classes.find(c => c.nom === nom) || {};
@@ -7122,7 +7123,7 @@ return r('./index');})();
     const d = appState.direction || {}, total = pays.reduce((a, p) => a + p.montant, 0);
     const lib = p => p.type === 'DROIT' ? droitLabel(st) : 'Mensualité ' + MOIS[p.mois] + ' ' + moisYear(p.mois);
     const acc = accountant(), par = pays[0].par || '';
-    const rcpt = { nom: acc.nom || par, img: acc.img || ((par && (sigData(sigNameKey(par)))) || '') };
+    const rcpt = par ? { nom: par, img: sigData(sigNameKey(par)) || (acc.nom === par ? acc.img : '') || '' } : acc;
     const w = window.open('', '_blank');
     if (!w) return alert("Autorisez les fenêtres pop-up pour imprimer le reçu.");
     const css = 'body{font-family:Segoe UI,Arial,sans-serif;max-width:640px;margin:20px auto;color:#111}h1{font-size:1.2rem;text-align:center;margin:0}p{margin:3px 0;font-size:.9rem}table{width:100%;border-collapse:collapse;margin:12px 0}td,th{border:1px solid #444;padding:5px 8px;font-size:.88rem;text-align:left}th{background:#e6f4ef}.r{text-align:right}.sig{display:flex;justify-content:space-between;margin-top:36px;font-size:.88rem}';
