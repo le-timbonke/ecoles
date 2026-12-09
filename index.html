@@ -3083,6 +3083,20 @@ return r('./index');})();
   let currentTab = 'NOTES';
   let failCount = 0;
   let lockUntil = 0;
+  // Verrouillage progressif : 5 échecs = 30 s, puis 2 min, 10 min, 30 min… (conservé même si la page est rechargée)
+  const LOCK_KEY = 'erp_lock';
+  function lockLoad() { try { return JSON.parse(localStorage.getItem(LOCK_KEY) || '{}'); } catch (e) { return {}; } }
+  function lockSave(o) { try { localStorage.setItem(LOCK_KEY, JSON.stringify(o)); } catch (e) {} }
+  function lockRemaining() { const l = lockLoad(); return Math.max(lockUntil, l.until || 0) - Date.now(); }
+  function lockNoteFail() {
+    failCount++;
+    if (failCount >= 5) {
+      failCount = 0;
+      const l = lockLoad(), steps = [30, 120, 600, 1800], k = (l.k || 0), sec = steps[Math.min(k, steps.length - 1)];
+      lockUntil = Date.now() + sec * 1000; lockSave({ k: k + 1, until: lockUntil, at: Date.now() });
+    }
+  }
+  function lockReset() { failCount = 0; lockUntil = 0; try { localStorage.removeItem(LOCK_KEY); } catch (e) {} }
 
   // ===== Frais de scolarité : calculs =====
   function feesOf(classe) {
@@ -7334,6 +7348,20 @@ return r('./index');})();
   document.getElementById('btnPrintSatisf').addEventListener('click', () => printPaie('print-dipl'));
   document.getElementById('btnPrintGouv').addEventListener('click', () => window.print());
   document.getElementById('btnLogout').addEventListener('click', logout);
+  // Déconnexion automatique après 20 minutes sans aucune action (clavier, souris, écran tactile)
+  const IDLE_MS = 20 * 60 * 1000; let lastAct = Date.now();
+  const bump = () => { lastAct = Date.now(); };
+  ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'].forEach(ev => window.addEventListener(ev, bump, { passive: true, capture: true }));
+  const idleCheck = () => {
+    if (!currentUser || document.body.classList.contains('locked')) { lastAct = Date.now(); return; }
+    if (Date.now() - lastAct > IDLE_MS) {
+      logout();
+      const box = document.getElementById('loginInfo');
+      if (box) { box.textContent = "Session fermée automatiquement après 20 minutes d'inactivité. Reconnectez-vous."; box.classList.remove('hidden'); }
+    }
+  };
+  setInterval(idleCheck, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) idleCheck(); });
   document.getElementById('btnPrintDash').addEventListener('click', () => window.print());
   document.getElementById('btnPrintResults').addEventListener('click', () => printPaie('print-resA'));
   document.getElementById('btnPrintMerit').addEventListener('click', () => printPaie('print-resB'));
@@ -7380,7 +7408,7 @@ return r('./index');})();
     e.preventDefault();
     const err = document.getElementById('loginError');
     const fail = (msg) => { err.textContent = msg; err.classList.remove('hidden'); };
-    if (Date.now() < lockUntil) return fail(`Trop de tentatives. Réessayez dans ${Math.ceil((lockUntil - Date.now()) / 1000)} secondes.`);
+    if (lockRemaining() > 0) { const s = Math.ceil(lockRemaining() / 1000); return fail(`Trop de tentatives. Réessayez dans ${s >= 60 ? Math.ceil(s / 60) + ' minute(s)' : s + ' secondes'}.`); }
     const login = document.getElementById('loginUser').value.trim().toLowerCase();
     const pass = document.getElementById('loginPass').value;
     if (isCloud()) { cloudLogin(login, pass, fail); return; }
@@ -7390,14 +7418,13 @@ return r('./index');})();
       if (pass.length < 6 || /^(admin|direction|prof|eleve|parent)123$/.test(pass)) setTimeout(() => alert('Sécurité : ce mot de passe est un mot de passe par défaut ou trop court. Changez-le dans « Comptes & accès » → Mot de passe.'), 400);
       if (user.statut === 'attente') return fail("Votre compte est en attente de validation par l'administrateur.");
       if (user.statut === 'refuse') return fail("Votre demande de compte a été refusée. Contactez l'administrateur.");
-      failCount = 0;
+      lockReset();
       err.classList.add('hidden');
       document.getElementById('loginInfo').classList.add('hidden');
       document.getElementById('loginPass').value = '';
       enterApp(user);
     } else {
-      failCount++;
-      if (failCount >= 5) { lockUntil = Date.now() + 30000; failCount = 0; }
+      lockNoteFail();
       fail('E-mail ou mot de passe incorrect.');
     }
   });
@@ -8857,7 +8884,7 @@ let pendingPhoto = null;
       cachePut(login, pass, user);
     } catch (err) {
       const code = (err && err.code) || '';
-      if (/invalid-(login-)?credential|wrong-password|user-not-found|invalid-email/.test(code)) { failCount++; if (failCount >= 5) { lockUntil = Date.now() + 30000; failCount = 0; } return fail('E-mail ou mot de passe incorrect.'); }
+      if (/invalid-(login-)?credential|wrong-password|user-not-found|invalid-email/.test(code)) { lockNoteFail(); return fail('E-mail ou mot de passe incorrect.'); }
       if (/too-many-requests/.test(code)) return fail('Trop de tentatives. Réessayez dans quelques minutes.');
       if (/permission-denied/.test(code)) { try { await firebase.auth().signOut(); } catch (e) {} return fail("Accès refusé par le serveur. Contactez le fournisseur du service (règles de sécurité)."); }
       const c = cacheGet()[login.toLowerCase()];
@@ -8871,7 +8898,7 @@ let pendingPhoto = null;
         return fail("Connexion impossible : vérifiez votre connexion internet puis réessayez. Détail : " + det);
       }
     }
-    failCount = 0;
+    lockReset();
     cloudEnter(user);
   }
   async function cloudRegister(email, pass, prof, ecole) {
@@ -9339,6 +9366,7 @@ let pendingPhoto = null;
   X('très bonne','very good','muy buena','جيدة جدا');X('bonne','good','buena','جيدة');X('moyenne','average','media','متوسطة');X('insuffisante','insufficient','insuficiente','غير كافية');
   X('Orange Money','Orange Money','Orange Money','أورنج موني');X('MTN Mobile Money','MTN Mobile Money','MTN Mobile Money','MTN موبايل موني');X('Numéro de référence (transaction, virement, chèque)','Reference number (transaction, transfer, cheque)','Número de referencia (transacción, transferencia, cheque)','رقم المرجع (العملية، التحويل، الشيك)');X('Réf. :','Ref.:','Ref.:','المرجع:');
   X('← Retour','← Back','← Volver','← رجوع');X('Revenir à l\'écran précédent','Go back to the previous screen','Volver a la pantalla anterior','العودة إلى الشاشة السابقة');X('Parent(s) :','Parent(s):','Padre(s):','الولي:');X('Mois à payer (le montant est réparti sur les mois cochés ; le surplus passe automatiquement au mois suivant)','Months to pay (the amount is split over the checked months; any surplus automatically goes to the next month)','Meses a pagar (el importe se reparte entre los meses marcados; el excedente pasa automáticamente al mes siguiente)','الأشهر المراد دفعها (يوزَّع المبلغ على الأشهر المحددة؛ ويُرحَّل الفائض تلقائيا إلى الشهر التالي)');
+  X("Session fermée automatiquement après 20 minutes d'inactivité. Reconnectez-vous.",'Session closed automatically after 20 minutes of inactivity. Please sign in again.','Sesión cerrada automáticamente tras 20 minutos de inactividad. Vuelva a iniciar sesión.','تم إغلاق الجلسة تلقائيا بعد 20 دقيقة من عدم النشاط. أعد تسجيل الدخول.');
   var MONL = {}; Object.keys(MON).forEach(function(k){MONL[k.toLowerCase()]=MON[k];});
   var lang = 'fr';
   try { lang = localStorage.getItem('erp_lang') || 'fr'; } catch(e){}
