@@ -555,6 +555,7 @@
       <button type="button" class="btn btn-light" id="btnShareApp" title="Partager le lien de l'application">🔗 Partager</button>
       <button type="button" class="btn btn-light" id="btnMySig" title="Ajouter ma signature">✍ Ma signature</button><input type="file" id="mySigFile" accept="image/*" class="hidden" />
       <button type="button" class="btn btn-light ui-btn" id="btnZoomOut" title="Réduire la taille du texte">A−</button><button type="button" class="btn btn-light ui-btn" id="btnZoomIn" title="Agrandir la taille du texte">A+</button><button type="button" class="btn btn-light ui-btn" id="btnTheme" title="Mode sombre / clair">🌙</button>
+      <button type="button" class="btn btn-light hidden" id="btnBack" title="Revenir à l'écran précédent">← Retour</button>
       <button type="button" class="btn btn-light" id="btnLogout">Déconnexion</button>
     </div>
   </div>
@@ -1049,7 +1050,7 @@
           <div id="payRefBox" class="hidden"><label for="payRef">Numéro de référence (transaction, virement, chèque)</label><input type="text" id="payRef" maxlength="40" placeholder="Ex. MP240912.1234.A56789" autocomplete="off" /></div>
           <div><label for="payDate">Date</label><input type="date" id="payDate" /></div>
         </div>
-        <div id="payMonthsBox" class="hidden"><label>Mois à payer (le montant est réparti sur les mois cochés)</label><div id="payMonths" class="check-list"></div></div>
+        <div id="payMonthsBox" class="hidden"><label>Mois à payer (le montant est réparti sur les mois cochés ; le surplus passe automatiquement au mois suivant)</label><div id="payMonths" class="check-list"></div></div>
         <button type="submit" class="btn btn-primary">Enregistrer le paiement</button>
       </form>
     </div>
@@ -3909,7 +3910,7 @@ return r('./index');})();
 
   function enterApp(user) {
     if (accessExpired(user)) { showExpiredMsg(user); document.body.classList.add('locked'); return; }
-    currentUser = user;
+    currentUser = user; tabFresh = true; tabHist.length = 0;
     try { sessionStorage.setItem(SESSION_KEY, user.id); } catch (e) {}
     document.body.classList.remove('locked');
     scopeCycleForUser();
@@ -3924,7 +3925,7 @@ return r('./index');})();
   function logout() {
     chat.find = ''; chat.rebuild = true; { const cf = document.getElementById('chatFind'); if (cf) cf.value = ''; }
     if (typeof cloudSignOut === 'function') cloudSignOut();
-    currentUser = null;
+    currentUser = null; tabHist.length = 0; tabFresh = true; updateBackBtn();
     chat.lastTab = ''; document.getElementById('chatTo').innerHTML = '';
     try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
     document.getElementById('loginUser').value = '';
@@ -3964,8 +3965,14 @@ return r('./index');})();
     mBox.style.visibility = 'visible';
   }
 
+  const tabHist = []; let tabBacking = false, tabFresh = true;
+  function updateBackBtn() { const b = document.getElementById('btnBack'); if (b) b.classList.toggle('hidden', !currentUser || !tabHist.length); }
+  function goBackTab() { const t = tabHist.pop(); if (!t) return updateBackBtn(); tabBacking = true; try { setTab(t); } finally { tabBacking = false; } updateBackBtn(); window.scrollTo(0, 0); }
+  document.getElementById('btnBack').addEventListener('click', () => { if (!tabHist.length) return; let used = false; try { if (history.state && history.state.erpTab) { history.back(); used = true; } } catch (e) {} if (!used) goBackTab(); });
+  window.addEventListener('popstate', () => { if (currentUser && tabHist.length) goBackTab(); });
   function setTab(tab) {
     if (!tab || !TABS[tab] || !TABS[tab].allowed()) tab = firstAllowedTab();
+    if (tabFresh) tabFresh = false; else if (!tabBacking && currentTab && tab && currentTab !== tab) { tabHist.push(currentTab); if (tabHist.length > 30) tabHist.shift(); try { history.pushState({ erpTab: tab }, ''); } catch (e) {} }
     currentTab = tab;
     TAB_ORDER.forEach(t => {
       const tabBtn = document.getElementById('tab_' + t);
@@ -3980,6 +3987,7 @@ return r('./index');})();
     }
     updateContextBar();
     document.getElementById('btnSaveNotes').classList.toggle('hidden', !can('notes_edit'));
+    updateBackBtn();
     renderAll();
   }
 
@@ -7113,17 +7121,25 @@ return r('./index');})();
     if (!pays.length) return;
     const d = appState.direction || {}, total = pays.reduce((a, p) => a + p.montant, 0);
     const lib = p => p.type === 'DROIT' ? droitLabel(st) : 'Mensualité ' + MOIS[p.mois] + ' ' + moisYear(p.mois);
+    const acc = accountant(), par = pays[0].par || '';
+    const rcpt = { nom: acc.nom || par, img: acc.img || ((par && (sigData(sigNameKey(par)))) || '') };
     const w = window.open('', '_blank');
     if (!w) return alert("Autorisez les fenêtres pop-up pour imprimer le reçu.");
     const css = 'body{font-family:Segoe UI,Arial,sans-serif;max-width:640px;margin:20px auto;color:#111}h1{font-size:1.2rem;text-align:center;margin:0}p{margin:3px 0;font-size:.9rem}table{width:100%;border-collapse:collapse;margin:12px 0}td,th{border:1px solid #444;padding:5px 8px;font-size:.88rem;text-align:left}th{background:#e6f4ef}.r{text-align:right}.sig{display:flex;justify-content:space-between;margin-top:36px;font-size:.88rem}';
     w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Reçu ${esc(recu)}</title><style>${css}</style></head><body>
-      <h1>${esc(schoolName())}</h1><p style="text-align:center">${esc(d.adresse || '')} ${d.telephone ? '• Tél : ' + esc(d.telephone) : ''}</p>
+      <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:6px">
+        <div style="flex:1;font-size:.74rem;font-weight:700;line-height:1.35"><div>${esc(d.mepu || 'MEPU-A')}</div><div>IRE : ${esc(d.ire || '………………')}</div><div>DCE : ${esc(d.dce || '………………')}</div><div>DSEE : ${esc(d.dsee || '………………')}</div></div>
+        <div style="flex:2;text-align:center">${d.logo ? '<img src="' + d.logo + '" style="max-height:54px;max-width:90px" alt="" /><br>' : ''}<div style="font-size:1.05rem;font-weight:800;line-height:1.2">${schoolNameHtml()}</div><p style="font-size:.74rem">${esc(d.ville || 'Conakry')} • Année Scolaire ${START_YEAR} - ${START_YEAR + 1}</p><p style="font-size:.74rem">${[d.adresse ? esc(d.adresse) : '', d.telephone ? 'Tél : ' + esc(d.telephone) : '', d.email ? 'E-mail : ' + esc(d.email) : ''].filter(Boolean).join(' • ')}</p></div>
+        <div style="flex:1;text-align:right"><p style="font-weight:800;font-size:.78rem">REPUBLIQUE DE GUINEE</p><p style="font-weight:800;font-size:.72rem"><span style="color:#ce1126">Travail</span>-<span style="color:#e6b800">Justice</span>-<span style="color:#009460">Solidarité</span></p></div>
+      </div>
       <h1 style="margin-top:14px;border-top:2px solid #111;border-bottom:2px solid #111;padding:4px">REÇU DE PAIEMENT N° ${esc(recu)}</h1>
       <p>Date : <strong>${fmtDate(pays[0].date)}</strong> &nbsp; Mode : <strong>${esc(pays[0].mode || '—')}</strong>${pays[0].ref ? ' &nbsp; Réf. : <strong>' + esc(pays[0].ref) + '</strong>' : ''}</p>
       <p>Élève : <strong>${esc(st.nom)}</strong> &nbsp; Matricule : <strong>${esc(st.matricule)}</strong> &nbsp; Classe : <strong>${esc(st.classe)}</strong></p>
+      ${[st.pere, st.mere].filter(Boolean).length ? '<p>Parent(s) : <strong>' + esc([st.pere, st.mere].filter(Boolean).join(' & ')) + '</strong></p>' : ''}
       <table><thead><tr><th>Objet</th><th class="r">Montant</th></tr></thead><tbody>${pays.map(p => `<tr><td>${esc(lib(p))}</td><td class="r">${formatGNF(p.montant)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><th>TOTAL PAYÉ</th><th class="r">${formatGNF(total)}</th></tr><tr><td>Reste à payer sur l'année</td><td class="r">${formatGNF(resteTotal(st))}</td></tr></tfoot></table>
-      <div class="sig"><div>Le Parent<br><br><br>……………………</div><div>Le Comptable<br>${accountant().img ? '<img src="' + accountant().img + '" style="max-height:44px;max-width:150px;" alt="" />' : '<br><br>'}<br>${esc(accountant().nom || '……………………')}</div></div>
+      <div class="sig"><div style="text-align:center"><strong>Le Parent</strong><br><br><br><br>${esc([st.pere, st.mere].filter(Boolean).join(' & ') || '……………………')}</div><div style="text-align:center"><strong>Le Comptable</strong><br>${rcpt.img ? '<img src="' + rcpt.img + '" style="max-height:44px;max-width:150px;" alt="" />' : '<br><br>'}<br>${esc(rcpt.nom || '……………………')}</div></div>
+      <p style="font-size:.74rem;margin-top:14px">Édité le ${fmtDate(new Date().toISOString().slice(0, 10))}</p>
       <script>window.onload=function(){window.print();}<\/script></body></html>`);
     try { w.document.close(); if (window.__i18nDoc) window.__i18nDoc(w.document); } catch (e) {}
     w.document.close();
@@ -8382,12 +8398,17 @@ let pendingPhoto = null;
       if (montant > r) return alert('Le montant dépasse le reste à payer (' + formatGNF(r) + ').');
       st.paiements.push(mk(null, montant));
     } else {
-      const mois = selectedMonths();
-      if (!mois.length) return alert('Cochez au moins un mois.');
+      const sel = selectedMonths().slice().sort((a, b) => a - b);
+      if (!sel.length) return alert('Cochez au moins un mois.');
+      // Le surplus passe automatiquement aux mois suivants (jusqu'à la fin de l'année)
+      const last = sel[sel.length - 1];
+      const mois = sel.concat(MOIS.map((_, i) => i).filter(i => i > last));
       const cap = mois.reduce((a, i) => a + moisReste(st, i), 0);
-      if (montant > cap) return alert('Le montant dépasse le reste des mois cochés (' + formatGNF(cap) + ').');
-      let left = montant;
-      mois.forEach(i => { const m = Math.min(left, moisReste(st, i)); if (m > 0) { st.paiements.push(mk(i, m)); left -= m; } });
+      if (montant > cap) return alert("Le montant dépasse le reste à payer des mois cochés et des mois suivants (" + formatGNF(cap) + ").");
+      let left = montant; const used = [];
+      mois.forEach(i => { const m = Math.min(left, moisReste(st, i)); if (m > 0) { st.paiements.push(mk(i, m)); left -= m; used.push(i); } });
+      const extra = used.filter(i => !sel.includes(i));
+      if (extra.length) setTimeout(() => showAlert('Le surplus a été reporté sur : ' + extra.map(i => MOIS[i] + ' ' + moisYear(i)).join(', ') + '.'), 50);
     }
     saveState(false);
     showAlert('Paiement de ' + formatGNF(montant) + ' enregistré (reçu ' + recu + ').');
@@ -9314,6 +9335,7 @@ let pendingPhoto = null;
   X('Très Bien','Very Good','Muy Bien','جيد جدا');X('Bien','Good','Bien','جيد');X('Assez Bien','Fairly Good','Bastante bien','قريب من الجيد');X('Passable','Pass','Aprobado','مقبول');X('Insuffisant','Insufficient','Insuficiente','ضعيف');
   X('très bonne','very good','muy buena','جيدة جدا');X('bonne','good','buena','جيدة');X('moyenne','average','media','متوسطة');X('insuffisante','insufficient','insuficiente','غير كافية');
   X('Orange Money','Orange Money','Orange Money','أورنج موني');X('MTN Mobile Money','MTN Mobile Money','MTN Mobile Money','MTN موبايل موني');X('Numéro de référence (transaction, virement, chèque)','Reference number (transaction, transfer, cheque)','Número de referencia (transacción, transferencia, cheque)','رقم المرجع (العملية، التحويل، الشيك)');X('Réf. :','Ref.:','Ref.:','المرجع:');
+  X('← Retour','← Back','← Volver','← رجوع');X('Revenir à l\'écran précédent','Go back to the previous screen','Volver a la pantalla anterior','العودة إلى الشاشة السابقة');X('Parent(s) :','Parent(s):','Padre(s):','الولي:');X('Mois à payer (le montant est réparti sur les mois cochés ; le surplus passe automatiquement au mois suivant)','Months to pay (the amount is split over the checked months; any surplus automatically goes to the next month)','Meses a pagar (el importe se reparte entre los meses marcados; el excedente pasa automáticamente al mes siguiente)','الأشهر المراد دفعها (يوزَّع المبلغ على الأشهر المحددة؛ ويُرحَّل الفائض تلقائيا إلى الشهر التالي)');
   var MONL = {}; Object.keys(MON).forEach(function(k){MONL[k.toLowerCase()]=MON[k];});
   var lang = 'fr';
   try { lang = localStorage.getItem('erp_lang') || 'fr'; } catch(e){}
