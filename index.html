@@ -1362,6 +1362,7 @@
       </div>
       <button type="button" class="btn btn-primary no-print" id="btnPrintHonneur">Imprimer / Enregistrer en PDF</button>
     </div>
+    <div class="no-print" id="honSel" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:1rem; align-items:center;"></div>
     <div class="card" id="honArea"></div>
   </section>
 
@@ -6302,33 +6303,48 @@ return r('./index');})();
     const C = [['#ffe27a', '#d4a017', '#8a6508'], ['#f4f6f8', '#aab2bd', '#6b7480'], ['#f0b27a', '#cd7f32', '#8c4f16']][n];
     return `<svg class="hon-medal-svg" width="${w}" viewBox="0 0 60 78" aria-hidden="true"><path d="M14 0 L30 30 L22 34 L6 4 Z" fill="#c0392b"/><path d="M46 0 L30 30 L38 34 L54 4 Z" fill="#1f4e9c"/><circle cx="30" cy="50" r="24" fill="${C[1]}" stroke="${C[2]}" stroke-width="3"/><circle cx="30" cy="50" r="18" fill="${C[0]}" stroke="${C[2]}" stroke-width="1.5"/><text x="30" y="58" text-anchor="middle" font-family="Georgia,serif" font-weight="800" font-size="24" fill="${C[2]}">${n + 1}</text></svg>`;
   };
+  // Période propre à chaque cycle (Primaire = trimestres, Collège/Lycée = semestres) : plus besoin de choisir une classe
+  const honPer = {};
+  const honPeriods = cyc => [...PERIODS[cyc], ANNUEL];
+  function honPid(cyc) {
+    if (honPer[cyc] && honPeriods(cyc).some(p => p.id === honPer[cyc])) return honPer[cyc];
+    if (honPeriods(cyc).some(p => p.id === appState.periode)) return appState.periode;
+    const has = pid => appState.students.some(st => (classCycle(st.classe) || appState.cycle) === cyc && computeStudentBulletin(st, cyc, pid).moyGen > 0);
+    const l = PERIODS[cyc].slice().reverse().find(p => has(p.id));
+    return l ? l.id : PERIODS[cyc][0].id;
+  }
   // Regroupement par cycle (celui configuré pour la classe) : Préscolaire, Primaire (/10), Collège / Lycée (/20)
   const honCycle = (classe, cyc) => isPresco(classe) ? 'Préscolaire' : (cyc === 'PRIMAIRE' ? 'Primaire' : 'Collège / Lycée');
   function renderHonneur() {
-    const per = appState.periode;
     const groups = {};
     appState.students.forEach(st => {
-      const cyc = classCycle(st.classe) || appState.cycle, b = computeStudentBulletin(st, cyc);
-      if (b.totalCoef > 0 && b.moyGen > 0) { const bar = cyc === 'PRIMAIRE' ? 10 : 20; (groups[honCycle(st.classe, cyc)] = groups[honCycle(st.classe, cyc)] || []).push({ st, m: b.moyGen, bar, n20: b.moyGen * 20 / bar, cyc }); }
+      const cyc = classCycle(st.classe) || appState.cycle, pid = honPid(cyc), b = computeStudentBulletin(st, cyc, pid);
+      if (b.totalCoef > 0 && b.moyGen > 0) { const bar = cyc === 'PRIMAIRE' ? 10 : 20; (groups[honCycle(st.classe, cyc)] = groups[honCycle(st.classe, cyc)] || []).push({ st, m: b.moyGen, bar, n20: b.moyGen * 20 / bar, cyc, pid }); }
     });
-    document.getElementById('honSub').textContent = periodLabel() + ' • les 3 meilleurs élèves de chaque cycle • page paysage • cliquez sur un commentaire pour le modifier';
+    const selBox = document.getElementById('honSel');
+    if (selBox && !selBox.contains(document.activeElement)) selBox.innerHTML = [['PRIMAIRE', 'Préscolaire / Primaire'], ['COLLEGE', 'Collège / Lycée']].map(([c, t]) => `<label style="font-size:0.85rem; display:flex; gap:6px; align-items:center;">${t} — période :<select data-hc="${c}" style="width:auto;">${honPeriods(c).map(p => `<option value="${p.id}" ${p.id === honPid(c) ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></label>`).join('');
+    document.getElementById('honSub').textContent = 'Les 3 meilleurs élèves de chaque cycle, toutes classes confondues • page paysage • cliquez sur un commentaire pour le modifier';
     const full = st => [st.prenom, st.nomFamille].filter(Boolean).join(' ') || st.nom;
     const order = ['Préscolaire', 'Primaire', 'Collège / Lycée'].filter(l => groups[l]);
     const coms = appState.honneurCom || {};
     const pren = st => (st.prenom || st.nom || '').toString().trim().split(/\s+/)[0] || 'cher élève';
-    const hdr = docHeaderHtml(`<p style="font-size:0.85rem; margin-top:0.7rem;">Période : <strong>${esc(periodLabel())}</strong></p>`);
-    const card = (d, i, per) => {
-      const ph = photoOf(d.st), k = d.st.id + '|' + per, auto = d.msg;
+    const hdrFor = pid => docHeaderHtml(`<p style="font-size:0.85rem; margin-top:0.7rem;">Période : <strong>${esc(periodLabel(pid))}</strong></p>`);
+    const card = (d, i) => {
+      const ph = photoOf(d.st), k = d.st.id + '|' + d.pid, auto = d.msg;
       const ini = (full(d.st).trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('') || '?').toUpperCase();
       return `<div class="hon-card r${i + 1}">${i === 0 ? `<div class="hon-crownwrap">${crownSvg(64, '#ffd84d', '#b8860b')}</div>` : ''}<div class="hon-prize">${HON_TITRE[i]}</div><div class="hon-medal">${medalSvg(i, i === 0 ? 50 : 40)}</div>${ph ? `<img class="hon-photo" src="${ph}" alt="" />` : `<div class="hon-photo hon-ph">${esc(ini)}</div>`}<strong class="hon-name">${esc(full(d.st))}</strong><div class="hon-cl">${esc(d.st.classe)}</div><div style="margin-top:3px;"><span class="badge badge-ok">${fmt(d.m)} / ${d.bar}</span> <span class="hon-ment">${getMention(d.m, d.cyc)}</span></div><div class="hon-com" contenteditable="true" data-k="${esc(k)}" data-auto="${esc(auto)}">${esc(coms[k] || auto)}</div></div>`;
     };
     const html = order.map(l => {
       const top = groups[l].sort((a, b) => b.n20 - a.n20).slice(0, 3); honneurAssign(top, pren);
       const seq = top.length === 3 ? [1, 0, 2] : top.length === 2 ? [1, 0] : [0];
-      return `<div class="hon-page">${hdr}<div class="hon-banner">${crownSvg(34, '#ffd84d', '#b8860b')}<div><h2>Tableau d'honneur</h2><div class="hon-lvl">${l} — ${esc(periodLabel())} — Année scolaire ${START_YEAR} - ${START_YEAR + 1}</div></div>${crownSvg(34, '#ffd84d', '#b8860b')}</div><div class="hon-podium">${seq.map(i => card(top[i], i, per)).join('')}</div><div class="hon-quote">« Le succès est la somme de petits efforts répétés jour après jour. » — Toute l'équipe pédagogique vous félicite et vous encourage.</div>${signFoot()}</div>`;
+      return `<div class="hon-page">${hdrFor(top[0].pid)}<div class="hon-banner">${crownSvg(34, '#ffd84d', '#b8860b')}<div><h2>Tableau d'honneur</h2><div class="hon-lvl">${l} — ${esc(periodLabel(top[0].pid))} — Année scolaire ${START_YEAR} - ${START_YEAR + 1}</div></div>${crownSvg(34, '#ffd84d', '#b8860b')}</div><div class="hon-podium">${seq.map(i => card(top[i], i)).join('')}</div><div class="hon-quote">« Le succès est la somme de petits efforts répétés jour après jour. » — Toute l'équipe pédagogique vous félicite et vous encourage.</div>${signFoot()}</div>`;
     }).join('');
     document.getElementById('honArea').innerHTML = html || '<p style="color:var(--muted)">Aucune note saisie pour le moment.</p>';
   }
+  document.getElementById('honSel').addEventListener('change', (e) => {
+    const c = e.target.dataset && e.target.dataset.hc; if (!c) return;
+    honPer[c] = e.target.value; renderHonneur();
+  });
   document.getElementById('honArea').addEventListener('focusout', (e) => {
     const el = e.target.closest ? e.target.closest('.hon-com') : null; if (!el) return;
     const t = el.innerText.trim(); appState.honneurCom = appState.honneurCom || {};
@@ -9401,6 +9417,9 @@ let pendingPhoto = null;
   X('Orange Money','Orange Money','Orange Money','أورنج موني');X('MTN Mobile Money','MTN Mobile Money','MTN Mobile Money','MTN موبايل موني');X('Numéro de référence (transaction, virement, chèque)','Reference number (transaction, transfer, cheque)','Número de referencia (transacción, transferencia, cheque)','رقم المرجع (العملية، التحويل، الشيك)');X('Réf. :','Ref.:','Ref.:','المرجع:');
   X('← Retour','← Back','← Volver','← رجوع');X('Revenir à l\'écran précédent','Go back to the previous screen','Volver a la pantalla anterior','العودة إلى الشاشة السابقة');X('Parent(s) :','Parent(s):','Padre(s):','الولي:');X('Mois à payer (le montant est réparti sur les mois cochés ; le surplus passe automatiquement au mois suivant)','Months to pay (the amount is split over the checked months; any surplus automatically goes to the next month)','Meses a pagar (el importe se reparte entre los meses marcados; el excedente pasa automáticamente al mes siguiente)','الأشهر المراد دفعها (يوزَّع المبلغ على الأشهر المحددة؛ ويُرحَّل الفائض تلقائيا إلى الشهر التالي)');
   X("Session fermée automatiquement après 20 minutes d'inactivité. Reconnectez-vous.",'Session closed automatically after 20 minutes of inactivity. Please sign in again.','Sesión cerrada automáticamente tras 20 minutos de inactividad. Vuelva a iniciar sesión.','تم إغلاق الجلسة تلقائيا بعد 20 دقيقة من عدم النشاط. أعد تسجيل الدخول.');
+  X('Les 3 meilleurs élèves de chaque cycle, toutes classes confondues • page paysage • cliquez sur un commentaire pour le modifier','The 3 best students of each cycle, all classes combined • landscape page • click a comment to edit it','Los 3 mejores alumnos de cada ciclo, todas las clases juntas • página horizontal • pulse un comentario para modificarlo','أفضل 3 تلاميذ في كل دورة، من جميع الأقسام • صفحة أفقية • اضغط على تعليق لتعديله');
+  X('Préscolaire / Primaire','Preschool / Primary','Preescolar / Primaria','التحضيري / الابتدائي');X('Collège / Lycée','Middle / High school','Secundaria / Bachillerato','الإعدادي / الثانوي');X('Préscolaire','Preschool','Preescolar','التحضيري');
+  X('Prix d\'Excellence','Excellence Award','Premio a la Excelencia','جائزة التميّز');X('Prix de Distinction','Distinction Award','Premio a la Distinción','جائزة الامتياز');X('Prix de Mérite','Merit Award','Premio al Mérito','جائزة الاستحقاق');
   var MONL = {}; Object.keys(MON).forEach(function(k){MONL[k.toLowerCase()]=MON[k];});
   var lang = 'fr';
   try { lang = localStorage.getItem('erp_lang') || 'fr'; } catch(e){}
