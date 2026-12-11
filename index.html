@@ -318,6 +318,34 @@
     .hon-card.r2 .hon-photo { border-color: #aab2bd; } .hon-card.r3 .hon-photo { border-color: #cd7f32; }
     .hon-name { font-size: .95rem; display: block; } .hon-cl { font-size: .78rem; color: var(--muted); } .hon-ment { font-size: .76rem; font-weight: 700; }
     .hon-podium .hon-com { font-size: .76rem; line-height: 1.3; }
+
+    .sp-doc { display: none; }
+    .sp-tbl { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    .sp-tbl th, .sp-tbl td { border: 1px solid #94a3b8; padding: 4px 6px; text-align: center; }
+    .sp-tbl th { background: #e8f1ee; font-size: .78rem; }
+    .sp-tbl input[type=date], .sp-tbl input[type=time], .sp-tbl input[type=text] { width: auto; padding: 3px; font-size: .8rem; }
+    .sp-tbl input.sp-sc { width: 52px; padding: 3px; text-align: center; }
+    .sp-team-grid, .sp-clas-screen { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .sp-clas-screen { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+    .sp-team-box { border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
+    .sp-clas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .sp-clas-t { font-weight: 800; font-size: .85rem; color: var(--primary-dark); margin: 2px 0 3px; text-transform: uppercase; }
+    .og { text-align: center; }
+    .og-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .og-line { text-align: center; color: #b8860b; line-height: 1.1; font-size: 1.1rem; }
+    .og-sec { font-weight: 800; text-transform: uppercase; color: var(--primary-dark); margin: 4px 0 8px; letter-spacing: .05em; }
+    .og-card { border: 2px solid var(--primary, #0b5d4b); border-radius: 12px; padding: 8px 14px; min-width: 190px; max-width: 250px; background: #fff; }
+    .og-card.top { background: var(--primary, #0b5d4b); color: #fff; font-weight: 800; letter-spacing: .05em; padding: 12px 22px; max-width: none; }
+    .og-t { font-weight: 800; font-size: .78rem; text-transform: uppercase; color: var(--primary, #0b5d4b); }
+    .og-n { font-weight: 700; font-size: .92rem; margin-top: 3px; }
+    .og-s { font-size: .72rem; color: #64748b; }
+    @media print {
+      body.print-spcal #sec_INFO > *:not(#spCalPrint), body.print-spclas #sec_INFO > *:not(#spClasPrint) { display: none !important; }
+      body.print-spcal #spCalPrint, body.print-spclas #spClasPrint { display: block !important; }
+      .sp-tbl { font-size: .74rem; } .sp-tbl th, .sp-tbl td { padding: 2px 4px; }
+      .sp-cal tr { break-inside: avoid; } .sp-cal thead { display: table-header-group; }
+      .sp-clas-blk { break-inside: avoid; }
+    }
     .hon-quote { text-align: center; font-style: italic; font-size: .8rem; color: #8a6508; margin: 8px 0 2px; }
     @media (max-width: 760px) { .hon-podium { flex-direction: column; align-items: stretch; } .hon-podium .hon-card { max-width: none; } .hon-podium .hon-card.r1 { order: -1; } }
     @media print {
@@ -598,6 +626,7 @@
     <button type="button" class="nav-tab" id="tab_DIPLOMES">Diplômes préscolaire</button>
     <button type="button" class="nav-tab" id="tab_SATISF">Satisfecit professionnels</button>
     <button type="button" class="nav-tab" id="tab_GOUV">Gouvernement des élèves</button>
+    <button type="button" class="nav-tab" id="tab_INFO">Informations (sport et culture)</button>
     <button type="button" class="nav-tab" id="tab_PRESENCE">Contrôle de présence</button>
     <button type="button" class="nav-tab" id="tab_EDT">Emplois du temps</button>
     <button type="button" class="nav-tab" id="tab_CARTES">Cartes scolaires</button>
@@ -1400,6 +1429,18 @@
     </div>
     <div class="card no-print" id="gouvForm" style="margin-bottom:1rem;"></div>
     <div class="card" id="gouvArea"></div>
+  </section>
+
+  <!-- INFORMATIONS : SPORT ET CULTURE -->
+  <section id="sec_INFO" class="hidden">
+    <div class="no-print" style="margin-bottom: 1rem;">
+      <h2 style="font-size: 1.15rem;">Informations — Sport et culture</h2>
+      <p style="font-size: 0.82rem; color: var(--muted);">Organigramme de la commission culturelle et sportive, calendrier et classement du tournoi de football.</p>
+    </div>
+    <div class="no-print" id="spNav" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:1rem;"></div>
+    <div id="spBody"></div>
+    <div id="spCalPrint" class="sp-doc"></div>
+    <div id="spClasPrint" class="sp-doc"></div>
   </section>
 
   <!-- CONTRÔLE DE PRÉSENCE -->
@@ -3772,7 +3813,7 @@ return r('./index');})();
     else if (e.target.id === 'crFiles') { const fl = Array.from(e.target.files); e.target.value = ''; crsAddFiles(fl); }
   });
 
-  const TAB_ORDER = ['DASH', 'COURS', 'NOTES', 'BULLETIN', 'RESULTS', 'HONNEUR', 'DIPLOMES', 'SATISF', 'GOUV', 'PRESENCE', 'EDT', 'CARTES', 'CONFIG', 'FINANCES', 'PAIE', 'BILAN', 'RECH', 'RELEVE', 'MSG', 'CHAT', 'ARCHIVES', 'USERS'];
+  const TAB_ORDER = ['DASH', 'COURS', 'NOTES', 'BULLETIN', 'RESULTS', 'HONNEUR', 'DIPLOMES', 'SATISF', 'GOUV', 'INFO', 'PRESENCE', 'EDT', 'CARTES', 'CONFIG', 'FINANCES', 'PAIE', 'BILAN', 'RECH', 'RELEVE', 'MSG', 'CHAT', 'ARCHIVES', 'USERS'];
   const TABS = {
     DASH:     { label: () => 'Tableau de bord', allowed: () => can('dashboard') },
     COURS:    { label: () => 'Cours & devoirs', allowed: () => !!currentUser },
@@ -3782,6 +3823,7 @@ return r('./index');})();
     HONNEUR:  { label: () => "Tableau d'honneur", allowed: () => can('bulletin_all') },
     DIPLOMES: { label: () => 'Diplômes préscolaire', allowed: () => can('bulletin_all') || can('config') },
     SATISF:   { label: () => 'Satisfecit professionnels', allowed: () => can('config') || can('fin_view') || can('fin_edit') },
+    INFO:     { label: () => 'Informations (sport et culture)', allowed: () => !!currentUser },
     GOUV:     { label: () => 'Gouvernement des élèves', allowed: () => can('bulletin_all') || can('config') },
     PRESENCE: { label: () => 'Contrôle de présence', allowed: () => can('presence') || can('config') || can('notes_edit') },
     CARTES:   { label: () => 'Cartes scolaires', allowed: () => can('config') || can('fin_edit') || can('users') },
@@ -5509,7 +5551,7 @@ return r('./index');})();
   function printPaie(cls) {
     document.body.classList.add(cls);
     let pst = null;
-    if (cls === 'print-recouv' || cls === 'print-resB' || cls === 'print-dipl' || cls === 'print-cert' || cls === 'print-hon') { pst = document.createElement('style'); pst.textContent = '@page { size: A4 landscape; margin: 8mm; }'; document.head.appendChild(pst); }
+    if (cls === 'print-recouv' || cls === 'print-resB' || cls === 'print-dipl' || cls === 'print-cert' || cls === 'print-hon' || cls === 'print-spcal' || cls === 'print-spclas') { pst = document.createElement('style'); pst.textContent = '@page { size: A4 landscape; margin: 8mm; }'; document.head.appendChild(pst); }
     const done = () => { document.body.classList.remove(cls); if (pst) pst.remove(); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
     window.print();
@@ -6234,6 +6276,7 @@ return r('./index');})();
     ['Inscriptions et listes', [['CONFIG', '👤', 'Inscription et liste des élèves'], ['CONFIG', '📥', 'Importer des élèves'], ['CARTES', '🪪', 'Cartes scolaires']]],
     ['Matières, classes et emplois du temps', [['CONFIG', '⚙️', 'Matières et classes'], ['EDT', '🗓️', 'Emplois du temps'], ['PRESENCE', '✅', 'Contrôle de présence']]],
     ['Saisie des notes et bulletins', [['NOTES', '📝', 'Saisie des notes'], ['BULLETIN', '📄', 'Bulletins de notes'], ['RESULTS', '🏆', 'Résultats par classe'], ['HONNEUR', '🏅', "Tableau d'honneur"], ['DIPLOMES', '🎓', 'Diplômes préscolaire'], ['SATISF', '🌟', 'Satisfecit professionnels'], ['GOUV', '🏛️', 'Gouvernement des élèves']]],
+    ['Informations', [['INFO', '⚽', 'Sport et culture : organigramme, tournoi de football']]],
     ['Scolarité et paie', [['FINANCES', '💰', 'Scolarité et recouvrement'], ['RELEVE', '🧾', 'Relevé de scolarité'], ['MSG', '💬', 'Messages aux parents'], ['PAIE', '👨‍🏫', 'Paie du personnel'], ['BILAN', '📊', 'Revenu annuel et dépenses'], ['RECH', '🔎', 'Recherche élève']]],
     ['Communication', [['CHAT', '✉️', 'Messagerie']]],
     ['Administration', [['USERS', '🔐', 'Comptes et accès'], ['ARCHIVES', '🗄️', 'Archives']]]
@@ -6273,6 +6316,236 @@ return r('./index');})();
     if (n >= 1 || /^\s*(cp|ce|cm)/i.test(classe) || (c && c.cycle === 'PRIMAIRE')) return 'Primaire';
     return 'Secondaire';
   }
+  // ===== Informations : organigramme sport & culture, tournoi de football =====
+  const SP_CATS = [['PG', 'Primaire — Garçons'], ['PF', 'Primaire — Filles'], ['CG', 'Collège / Lycée — Garçons'], ['CF', 'Collège / Lycée — Filles']];
+  const SP_SANC = { J: ['Carton jaune', -1], JJ: ['Deuxième jaune (rouge)', -3], JR: ['Jaune puis rouge direct', -5], R: ['Carton rouge direct', -4] };
+  const SP_POSTS_STD = [['president', 'Président de la commission culturelle et sportive'], ['vice', 'Vice-président'], ['secretaire', 'Secrétaire'], ['sport', 'Chargé du sport'], ['tresorier', 'Trésorier'], ['', 'Chargé de la culture'], ['', 'Membre']];
+  const SP_ACTS_STD = ['Football', 'Concours et débat', 'Kermesse'];
+  const sp = { tab: 'orga', cat: '', f: { cat: 'PG', a: '', b: '', date: '', heure: '', lieu: '' }, sf: { match: '', team: '', joueur: '', type: 'J', susp: 0 } };
+  const spAll = t => Object.values(appState.sport || {}).filter(x => x && x.t === t);
+  const spPosts = () => spAll('post').sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
+  const spActs = () => spAll('act').sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
+  const spTeams = cat => spAll('team').filter(x => x.cat === cat).sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { numeric: true }));
+  const spPut = o => { appState.sport = appState.sport || {}; appState.sport[o.id] = o; };
+  const spDel = id => { if (appState.sport) delete appState.sport[id]; };
+  const spTeamName = id => ((appState.sport || {})[id] || {}).nom || '?';
+  const spMatches = () => spAll('match').sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.heure || '99:99').localeCompare(b.heure || '99:99') || (a.ts || 0) - (b.ts || 0));
+  const spPlayed = m => m.sa !== '' && m.sb !== '' && m.sa != null && m.sb != null && !isNaN(parseInt(m.sa)) && !isNaN(parseInt(m.sb));
+  const spPostName = role => { const p = spPosts().find(x => x.role === role); return p ? (p.nom || '') : ''; };
+  function spTeachers() {
+    const seen = new Set(), out = [];
+    const add = (nom, uid) => { const k = sigNorm(nom); if (!k || seen.has(k)) return; seen.add(k); out.push({ nom: prenomNom(nom), uid: uid || '' }); };
+    (appState.users || []).filter(u => u.role === 'PROF' && u.statut !== 'attente').forEach(u => add(u.nom, u.id));
+    (appState.employes || []).filter(e => /enseign|prof|ma[iî]tre/i.test(e.fonction || '')).forEach(e => add(e.nom, e.userId));
+    (appState.classes || []).forEach(c => add(c.titulaire));
+    return out.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  }
+  function spMyRoles() {
+    if (!currentUser) return [];
+    return spPosts().filter(p => p.role && ((p.uid && p.uid === currentUser.id) || (p.nom && sigNorm(p.nom) === sigNorm(currentUser.nom)))).map(p => p.role);
+  }
+  const spCanEdit = () => can('config') || spMyRoles().some(r => ['president', 'sport', 'secretaire'].includes(r));
+  const spIsoFmt = d => d ? fmtDate(d) : 'À définir';
+  const spCmp = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; };
+
+  // --- classement : règles FIFA (points, différence de buts, buts marqués, confrontation directe, fair-play) ---
+  function spH2H(run, ms) {
+    const ids = new Set(run.map(r => r.id)), H = {};
+    run.forEach(r => { H[r.id] = [0, 0, 0]; });
+    ms.filter(m => ids.has(m.a) && ids.has(m.b)).forEach(m => {
+      const sa = +m.sa, sb = +m.sb, A = H[m.a], B = H[m.b];
+      A[2] += sa; B[2] += sb; A[1] += sa - sb; B[1] += sb - sa;
+      if (sa > sb) A[0] += 3; else if (sa < sb) B[0] += 3; else { A[0]++; B[0]++; }
+    });
+    const k = r => H[r.id], sorted = run.slice().sort((a, b) => spCmp(k(a), k(b))), out = [];
+    let i = 0;
+    while (i < sorted.length) {
+      let j = i + 1; while (j < sorted.length && spCmp(k(sorted[i]), k(sorted[j])) === 0) j++;
+      const sub = sorted.slice(i, j);
+      if (sub.length === 1) out.push(sub[0]);
+      else if (sub.length < run.length) out.push(...spH2H(sub, ms));
+      else out.push(...sub.sort((a, b) => (b.fp - a.fp) || a.nom.localeCompare(b.nom, 'fr')));
+      i = j;
+    }
+    return out;
+  }
+  function spStand(cat) {
+    const teams = spTeams(cat), ms = spMatches().filter(m => m.cat === cat && spPlayed(m)), S = {};
+    teams.forEach(t => { S[t.id] = { id: t.id, nom: t.nom, j: 0, g: 0, n: 0, p: 0, bp: 0, bc: 0, gd: 0, gf: 0, pts: 0, y: 0, r: 0, fp: 0 }; });
+    ms.forEach(m => {
+      const A = S[m.a], B = S[m.b]; if (!A || !B) return; const sa = +m.sa, sb = +m.sb;
+      A.j++; B.j++; A.bp += sa; A.bc += sb; B.bp += sb; B.bc += sa;
+      if (sa > sb) { A.g++; B.p++; A.pts += 3; } else if (sa < sb) { B.g++; A.p++; B.pts += 3; } else { A.n++; B.n++; A.pts++; B.pts++; }
+    });
+    spAll('sanc').forEach(s => {
+      const m = (appState.sport || {})[s.match], T = S[s.team]; if (!m || m.cat !== cat || !T || !SP_SANC[s.type]) return;
+      if (s.type === 'J') T.y++; else if (s.type === 'JJ') { T.y += 2; T.r++; } else if (s.type === 'JR') { T.y++; T.r++; } else T.r++;
+      T.fp += SP_SANC[s.type][1];
+    });
+    const rows = Object.values(S); rows.forEach(r => { r.gd = r.bp - r.bc; r.gf = r.bp; });
+    const key = r => [r.pts, r.gd, r.gf], base = rows.slice().sort((a, b) => spCmp(key(a), key(b))), out = [];
+    let i = 0;
+    while (i < base.length) {
+      let j = i + 1; while (j < base.length && spCmp(key(base[i]), key(base[j])) === 0) j++;
+      const run = base.slice(i, j); out.push(...(run.length > 1 ? spH2H(run, ms) : run)); i = j;
+    }
+    return out;
+  }
+  function spClasTable(cat) {
+    const rows = spStand(cat);
+    if (!rows.length) return '<p style="color:var(--muted); font-size:.85rem;">Aucune équipe inscrite.</p>';
+    return `<table class="sp-tbl"><thead><tr><th>#</th><th style="text-align:left;">Équipe</th><th>J</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff</th><th>Pts</th><th>🟨</th><th>🟥</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td style="text-align:left; font-weight:700;">${esc(r.nom)}</td><td>${r.j}</td><td>${r.g}</td><td>${r.n}</td><td>${r.p}</td><td>${r.bp}</td><td>${r.bc}</td><td>${r.gd > 0 ? '+' : ''}${r.gd}</td><td><strong>${r.pts}</strong></td><td>${r.y}</td><td>${r.r}</td></tr>`).join('')}</tbody></table>`;
+  }
+  // --- documents imprimables ---
+  const spSig = (titre, nom, img) => `<div style="text-align:center; flex:1;"><strong>${titre}</strong><div class="sigbox">${img}</div><span>${esc(nom || '')}</span></div>`;
+  function spSignFoot() {
+    const d = appState.direction || {}, n = r => spPostName(r);
+    return `<div style="display:flex; gap:12px; margin-top:1.2rem; font-size:0.85rem; break-inside:avoid;">${spSig('Le Chargé du sport', n('sport'), sigImg('', n('sport')))}${spSig('Le Président de la commission', n('president'), sigImg('', n('president')))}${spSig('Le Secrétaire', n('secretaire'), sigImg('', n('secretaire')))}${spSig('Le Directeur Général', d.general, sigImg('general', d.general))}</div>`;
+  }
+  const spHead = sub => docHeaderHtml(`<p style="font-size:0.85rem; margin-top:0.7rem;">Année : <strong>${yearTxt()}</strong></p>`);
+  function spCalRows(list, edit) {
+    return list.map(m => {
+      const played = spPlayed(m);
+      return `<tr data-id="${esc(m.id)}"><td>${edit ? `<input type="date" class="sp-m" data-k="date" value="${esc(m.date || '')}" />` : esc(spIsoFmt(m.date))}</td><td>${edit ? `<input type="time" class="sp-m" data-k="heure" value="${esc(m.heure || '')}" />` : esc(m.heure || '—')}</td><td>${esc((SP_CATS.find(c => c[0] === m.cat) || ['', m.cat])[1])}</td><td style="text-align:right; font-weight:700;">${esc(spTeamName(m.a))}</td><td style="white-space:nowrap;">${edit ? `<input type="number" min="0" class="sp-m sp-sc" data-k="sa" value="${esc(m.sa == null ? '' : m.sa)}" /> - <input type="number" min="0" class="sp-m sp-sc" data-k="sb" value="${esc(m.sb == null ? '' : m.sb)}" />` : (played ? `<strong>${+m.sa} - ${+m.sb}</strong>` : 'vs')}</td><td style="text-align:left; font-weight:700;">${esc(spTeamName(m.b))}</td><td>${edit ? `<input type="text" class="sp-m" data-k="lieu" value="${esc(m.lieu || '')}" placeholder="Terrain" style="width:110px;" />` : esc(m.lieu || '—')}</td>${edit ? '<td class="no-print"><button type="button" class="btn btn-outline sp-mdel" style="color:var(--danger);">✕</button></td>' : ''}</tr>`;
+    }).join('');
+  }
+  const spCalHead = edit => `<thead><tr><th>Date</th><th>Heure</th><th>Catégorie</th><th colspan="3">Rencontre</th><th>Lieu</th>${edit ? '<th class="no-print"></th>' : ''}</tr></thead>`;
+  function spRenderPrint() {
+    const list = spMatches();
+    document.getElementById('spCalPrint').innerHTML = spHead() + `<div class="bulletin-title" style="text-transform:uppercase; padding:4px; margin:0.6rem 0;">Calendrier du tournoi du football</div>` +
+      (list.length ? `<table class="sp-tbl sp-cal">${spCalHead(false)}<tbody>${spCalRows(list, false)}</tbody></table>` : '<p>Aucun match programmé.</p>') + spSignFoot();
+    document.getElementById('spClasPrint').innerHTML = spHead() + `<div class="bulletin-title" style="text-transform:uppercase; padding:4px; margin:0.6rem 0;">Classement du tournoi du football</div><div class="sp-clas-grid">${SP_CATS.map(([c, t]) => `<div class="sp-clas-blk"><div class="sp-clas-t">${t}</div>${spClasTable(c)}</div>`).join('')}</div>` + spSignFoot();
+  }
+  // --- écrans ---
+  function spPersonSel(val, cls, teachers) {
+    const has = !val || teachers.some(t => sigNorm(t.nom) === sigNorm(val));
+    return `<select class="${cls}"><option value="">— Non attribué —</option>${(has ? teachers : teachers.concat([{ nom: val }])).map(t => `<option value="${esc(t.nom)}" ${sigNorm(t.nom) === sigNorm(val) ? 'selected' : ''}>${esc(t.nom)}</option>`).join('')}</select>`;
+  }
+  function spOrga() {
+    const edit = can('config'), posts = spPosts(), acts = spActs(), teachers = spTeachers();
+    const card = (t, n, sub) => `<div class="og-card"><div class="og-t">${esc(t)}</div><div class="og-n">${esc(n || '…………………')}</div>${sub ? `<div class="og-s">${esc(sub)}</div>` : ''}</div>`;
+    let rows = '', i = 0; const sizes = [1, 1];
+    while (i < posts.length) { const n = sizes.length ? sizes.shift() : 5; rows += (i ? '<div class="og-line">│</div>' : '') + `<div class="og-row">${posts.slice(i, i + n).map(p => card(p.titre, p.nom)).join('')}</div>`; i += n; }
+    const chart = `<div class="card"><div class="og"><div class="og-row"><div class="og-card top">COMMISSION CULTURELLE ET SPORTIVE</div></div>${rows ? '<div class="og-line">│</div>' + rows : ''}${acts.length ? `<div class="og-line">│</div><div class="og-sec">Activités</div><div class="og-row">${acts.map(a => card(a.nom, a.resp, 'Responsable')).join('')}</div>` : ''}</div></div>`;
+    if (!edit) return chart;
+    return `<div class="card no-print" style="margin-bottom:1rem;"><h3 style="font-size:1rem; margin-bottom:8px;">Bureau de la commission</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"><button type="button" class="btn btn-outline" id="spPostStd">Charger la structure standard</button><input type="text" id="spPostNew" placeholder="Nouveau poste…" style="flex:1; min-width:180px;" /><button type="button" class="btn btn-dark" id="spPostAdd">+ Ajouter le poste</button></div>
+      ${posts.length ? `<div class="table-wrap"><table><thead><tr><th>Poste</th><th>Enseignant</th><th></th></tr></thead><tbody>${posts.map((p, k) => `<tr data-id="${esc(p.id)}"><td><input type="text" class="sp-ptit" value="${esc(p.titre)}" /></td><td>${spPersonSel(p.nom, 'sp-pers', teachers)}</td><td style="white-space:nowrap;"><button type="button" class="btn btn-outline sp-up" ${k ? '' : 'disabled'}>↑</button> <button type="button" class="btn btn-outline sp-down" ${k < posts.length - 1 ? '' : 'disabled'}>↓</button> <button type="button" class="btn btn-outline sp-pdel" style="color:var(--danger);">✕</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+      <h3 style="font-size:1rem; margin:14px 0 8px;">Activités sportives et culturelles</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"><button type="button" class="btn btn-outline" id="spActStd">Charger les activités standard</button><input type="text" id="spActNew" placeholder="Nouvelle activité (ex. Théâtre)…" style="flex:1; min-width:180px;" /><button type="button" class="btn btn-dark" id="spActAdd">+ Ajouter l'activité</button></div>
+      ${acts.length ? `<div class="table-wrap"><table><thead><tr><th>Activité</th><th>Responsable</th><th></th></tr></thead><tbody>${acts.map(a => `<tr data-id="${esc(a.id)}"><td><input type="text" class="sp-atit" value="${esc(a.nom)}" /></td><td>${spPersonSel(a.resp, 'sp-aresp', teachers)}</td><td><button type="button" class="btn btn-outline sp-adel" style="color:var(--danger);">✕</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+      <p style="font-size:.78rem; color:var(--muted); margin-top:8px;">Les enseignants proposés sont ceux des comptes « Enseignant », du personnel et des titulaires de classe. Leur signature (« ✍ Ma signature ») s'imprime automatiquement.</p></div>` + chart;
+  }
+  function spTeamBox(edit) {
+    return `<div class="card no-print" style="margin-bottom:1rem;"><h3 style="font-size:1rem; margin-bottom:8px;">Équipes par catégorie</h3><div class="sp-team-grid">${SP_CATS.map(([c, t]) => {
+      const tm = spTeams(c);
+      return `<div class="sp-team-box"><strong>${t}</strong><div style="margin:6px 0; display:flex; flex-wrap:wrap; gap:4px;">${tm.map(x => `<span class="badge">${esc(x.nom)}${edit ? ` <a href="#" class="sp-tdel" data-id="${esc(x.id)}" style="color:var(--danger); text-decoration:none;">✕</a>` : ''}</span>`).join('') || '<span style="color:var(--muted); font-size:.8rem;">Aucune équipe</span>'}</div>${edit ? `<div style="display:flex; gap:4px;"><input type="text" id="spTeamIn_${c}" list="spClassList" placeholder="Nom (ex. 6ème A)" style="flex:1; min-width:0;" /><button type="button" class="btn btn-dark sp-tadd" data-cat="${c}">+</button></div><button type="button" class="btn btn-outline sp-gen" data-cat="${c}" style="margin-top:6px; width:100%; font-size:.78rem;">Générer les matchs (tous contre tous)</button>` : ''}</div>`;
+    }).join('')}</div><datalist id="spClassList">${(appState.classes || []).map(c => `<option value="${esc(c.nom)}">`).join('')}</datalist></div>`;
+  }
+  function spCal() {
+    const edit = spCanEdit(), f = sp.f, tm = spTeams(f.cat);
+    let list = spMatches(); if (sp.cat) list = list.filter(m => m.cat === sp.cat);
+    const catSel = `<select id="spFilter" style="width:auto;"><option value="">Toutes les catégories</option>${SP_CATS.map(([c, t]) => `<option value="${c}" ${sp.cat === c ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+    const form = edit ? `<div class="card no-print" style="margin-bottom:1rem;"><h3 style="font-size:1rem; margin-bottom:8px;">Programmer un match</h3><div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
+      <div><label>Catégorie</label><select data-f="cat">${SP_CATS.map(([c, t]) => `<option value="${c}" ${f.cat === c ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div><label>Équipe A</label><select data-f="a"><option value="">—</option>${tm.map(x => `<option value="${esc(x.id)}" ${f.a === x.id ? 'selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></div>
+      <div><label>Équipe B</label><select data-f="b"><option value="">—</option>${tm.map(x => `<option value="${esc(x.id)}" ${f.b === x.id ? 'selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></div>
+      <div><label>Date</label><input type="date" data-f="date" value="${esc(f.date)}" /></div><div><label>Heure</label><input type="time" data-f="heure" value="${esc(f.heure)}" /></div>
+      <div><label>Lieu</label><input type="text" data-f="lieu" value="${esc(f.lieu)}" placeholder="Terrain" style="width:120px;" /></div><button type="button" class="btn btn-primary" id="spMatchAdd">+ Programmer</button></div></div>` : '';
+    return (edit ? spTeamBox(true) : '') + form + `<div class="card"><div class="flex-between no-print" style="gap:8px; flex-wrap:wrap; margin-bottom:8px;"><div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><h3 style="font-size:1rem;">Calendrier du tournoi du football</h3>${catSel}</div><button type="button" class="btn btn-primary" id="spPrintCal">Imprimer le calendrier</button></div>
+      ${edit ? '<p class="no-print" style="font-size:.78rem; color:var(--muted); margin-bottom:6px;">Saisissez le score directement dans le tableau : le classement se met à jour automatiquement.</p>' : ''}
+      ${list.length ? `<div class="table-wrap"><table class="sp-tbl sp-cal">${spCalHead(edit)}<tbody>${spCalRows(list, edit)}</tbody></table></div>` : '<p style="color:var(--muted);">Aucun match programmé.</p>'}</div>`;
+  }
+  function spClas() {
+    return `<div class="flex-between no-print" style="gap:8px; margin-bottom:10px;"><p style="font-size:.82rem; color:var(--muted);">Classement automatique : points (victoire 3, nul 1, défaite 0), différence de buts, buts marqués, confrontation directe, puis fair-play (cartons).</p><button type="button" class="btn btn-primary" id="spPrintClas">Imprimer le classement</button></div><div class="sp-clas-screen">${SP_CATS.map(([c, t]) => `<div class="card"><h3 style="font-size:1rem; margin-bottom:6px;">${t}</h3><div class="table-wrap">${spClasTable(c)}</div></div>`).join('')}</div>`;
+  }
+  function spSancConseq(s, cum) {
+    const sus = parseInt(s.susp) || 0;
+    if (s.type === 'J') return cum % 2 === 0 ? 'Avertissement — 2ᵉ jaune cumulé' + (sus ? ' : suspendu ' + sus + ' match' + (sus > 1 ? 's' : '') : '') : 'Avertissement';
+    return 'Expulsion' + (sus ? ' — suspendu ' + sus + ' match' + (sus > 1 ? 's' : '') : '');
+  }
+  function spSanc() {
+    const edit = spCanEdit(), f = sp.sf, ms = spMatches(), cur = ms.find(m => m.id === f.match);
+    let list = spAll('sanc').map(s => ({ s, m: (appState.sport || {})[s.match] })).filter(x => x.m).sort((x, y) => (x.m.date || '9999').localeCompare(y.m.date || '9999') || (x.s.ts || 0) - (y.s.ts || 0));
+    const cumul = {}, rows = list.map(({ s, m }) => { const k = s.team + '|' + sigNorm(s.joueur); if (s.type === 'J') cumul[k] = (cumul[k] || 0) + 1; return { s, m, cum: cumul[k] || 0 }; });
+    const form = edit ? `<div class="card no-print" style="margin-bottom:1rem;"><h3 style="font-size:1rem; margin-bottom:8px;">Enregistrer une sanction</h3><div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
+      <div><label>Match</label><select data-sf="match"><option value="">—</option>${ms.map(m => `<option value="${esc(m.id)}" ${f.match === m.id ? 'selected' : ''}>${esc(spIsoFmt(m.date))} — ${esc(spTeamName(m.a))} / ${esc(spTeamName(m.b))}</option>`).join('')}</select></div>
+      <div><label>Équipe</label><select data-sf="team">${cur ? [cur.a, cur.b].map(id => `<option value="${esc(id)}" ${f.team === id ? 'selected' : ''}>${esc(spTeamName(id))}</option>`).join('') : '<option value="">—</option>'}</select></div>
+      <div><label>Joueur</label><input type="text" data-sf="joueur" value="${esc(f.joueur)}" placeholder="Nom du joueur" /></div>
+      <div><label>Sanction</label><select data-sf="type">${Object.keys(SP_SANC).map(k => `<option value="${k}" ${f.type === k ? 'selected' : ''}>${SP_SANC[k][0]}</option>`).join('')}</select></div>
+      <div><label>Matchs de suspension</label><input type="number" min="0" data-sf="susp" value="${esc(f.susp)}" style="width:90px;" /></div><button type="button" class="btn btn-primary" id="spSancAdd">+ Enregistrer</button></div></div>` : '';
+    return form + `<div class="card"><h3 style="font-size:1rem; margin-bottom:8px;">Sanctions et cartons</h3>${rows.length ? `<div class="table-wrap"><table class="sp-tbl"><thead><tr><th>Date</th><th>Catégorie</th><th>Équipe</th><th>Joueur</th><th>Sanction</th><th>Fair-play</th><th>Conséquence</th>${edit ? '<th class="no-print">Susp.</th><th class="no-print"></th>' : ''}</tr></thead><tbody>${rows.map(({ s, m, cum }) => `<tr data-id="${esc(s.id)}"><td>${esc(spIsoFmt(m.date))}</td><td>${esc((SP_CATS.find(c => c[0] === m.cat) || ['', ''])[1])}</td><td>${esc(spTeamName(s.team))}</td><td style="text-align:left;">${esc(s.joueur || '—')}</td><td>${s.type === 'J' ? '🟨' : s.type === 'R' ? '🟥' : s.type === 'JJ' ? '🟨🟥' : '🟨+🟥'} ${esc(SP_SANC[s.type] ? SP_SANC[s.type][0] : s.type)}</td><td>${SP_SANC[s.type] ? SP_SANC[s.type][1] : ''}</td><td style="text-align:left;">${esc(spSancConseq(s, cum))}</td>${edit ? `<td class="no-print"><input type="number" min="0" class="sp-susp" value="${esc(s.susp || 0)}" style="width:64px;" /></td><td class="no-print"><button type="button" class="btn btn-outline sp-sdel" style="color:var(--danger);">✕</button></td>` : ''}</tr>`).join('')}</tbody></table></div>` : '<p style="color:var(--muted);">Aucune sanction enregistrée.</p>'}</div>`;
+  }
+  function renderInfo() {
+    const tabs = [['orga', '🏛️ Organigramme'], ['cal', '📅 Calendrier'], ['clas', '🏆 Classement'], ['sanc', '🟨 Sanctions']];
+    document.getElementById('spNav').innerHTML = tabs.map(([k, t]) => `<button type="button" class="btn ${sp.tab === k ? 'btn-primary' : 'btn-outline'}" data-sp="${k}">${t}</button>`).join('');
+    document.getElementById('spBody').innerHTML = sp.tab === 'cal' ? spCal() : sp.tab === 'clas' ? spClas() : sp.tab === 'sanc' ? spSanc() : spOrga();
+    spRenderPrint();
+  }
+  (function spEvents() {
+    const sec = document.getElementById('sec_INFO');
+    const save = (re) => { saveState(false); if (re !== false) renderInfo(); else spRenderPrint(); };
+    sec.addEventListener('click', (e) => {
+      const t = e.target, tr = t.closest('tr'), cls = t.classList;
+      const nav = t.closest('[data-sp]'); if (nav) { sp.tab = nav.dataset.sp; renderInfo(); return; }
+      if (t.id === 'spPrintCal') return printPaie('print-spcal');
+      if (t.id === 'spPrintClas') return printPaie('print-spclas');
+      if (cls.contains('sp-tdel')) { e.preventDefault(); if (!spCanEdit()) return; const id = t.dataset.id; if (!confirm("Supprimer cette équipe ainsi que ses matchs et sanctions ?")) return;
+        spAll('match').filter(m => m.a === id || m.b === id).forEach(m => { spAll('sanc').filter(s => s.match === m.id).forEach(s => spDel(s.id)); spDel(m.id); }); spDel(id); return save(); }
+      if (can('config')) {
+        appState.sport = appState.sport || {};
+        if (t.id === 'spPostStd') { if (spPosts().length && !confirm('Ajouter les postes standard manquants ?')) return; const have = new Set(spPosts().map(p => p.titre)); SP_POSTS_STD.forEach(([role, titre], i) => { if (!have.has(titre)) { const id = newId('p') + i; spPut({ id, t: 'post', ordre: spPosts().length + 1, titre, role, nom: '', uid: '' }); } }); return save(); }
+        if (t.id === 'spPostAdd') { const inp = document.getElementById('spPostNew'), titre = inp.value.trim(); if (!titre) return; spPut({ id: newId('p'), t: 'post', ordre: spPosts().length + 1, titre, role: '', nom: '', uid: '' }); return save(); }
+        if (t.id === 'spActStd') { const have = new Set(spActs().map(a => a.nom)); SP_ACTS_STD.forEach((nom, i) => { if (!have.has(nom)) spPut({ id: newId('a') + i, t: 'act', ordre: spActs().length + 1, nom, resp: '' }); }); return save(); }
+        if (t.id === 'spActAdd') { const inp = document.getElementById('spActNew'), nom = inp.value.trim(); if (!nom) return; spPut({ id: newId('a'), t: 'act', ordre: spActs().length + 1, nom, resp: '' }); return save(); }
+        if (tr && cls.contains('sp-adel')) { spDel(tr.dataset.id); return save(); }
+        if (tr && (cls.contains('sp-up') || cls.contains('sp-down') || cls.contains('sp-pdel'))) {
+          const list = spPosts(), i = list.findIndex(p => p.id === tr.dataset.id); if (i < 0) return;
+          if (cls.contains('sp-pdel')) { spDel(list[i].id); list.splice(i, 1); } else { const j = cls.contains('sp-up') ? i - 1 : i + 1; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; }
+          list.forEach((p, k) => { p.ordre = k + 1; spPut(p); }); return save();
+        }
+      }
+      if (!spCanEdit()) return;
+      if (cls.contains('sp-tadd')) { const inp = document.getElementById('spTeamIn_' + t.dataset.cat), nom = inp.value.trim(); if (!nom) return; if (spTeams(t.dataset.cat).some(x => x.nom.toLowerCase() === nom.toLowerCase())) return alert('Cette équipe existe déjà dans cette catégorie.'); spPut({ id: newId('t'), t: 'team', cat: t.dataset.cat, nom }); return save(); }
+      if (cls.contains('sp-gen')) {
+        const cat = t.dataset.cat, tm = spTeams(cat); if (tm.length < 2) return alert('Ajoutez au moins 2 équipes.');
+        const have = new Set(spAll('match').filter(m => m.cat === cat).map(m => [m.a, m.b].sort().join('|'))); let n = 0;
+        for (let i = 0; i < tm.length; i++) for (let j = i + 1; j < tm.length; j++) if (!have.has([tm[i].id, tm[j].id].sort().join('|'))) { spPut({ id: newId('m') + n, t: 'match', cat, a: tm[i].id, b: tm[j].id, date: '', heure: '', lieu: '', sa: '', sb: '', ts: Date.now() + n }); n++; }
+        showAlert(n + ' match(s) créé(s). Renseignez ensuite la date, l\'heure et le lieu.'); return save();
+      }
+      if (t.id === 'spMatchAdd') {
+        const f = sp.f; if (!f.a || !f.b || f.a === f.b) return alert('Choisissez deux équipes différentes.');
+        spPut({ id: newId('m'), t: 'match', cat: f.cat, a: f.a, b: f.b, date: f.date, heure: f.heure, lieu: f.lieu, sa: '', sb: '', ts: Date.now() }); f.a = ''; f.b = ''; return save();
+      }
+      if (tr && cls.contains('sp-mdel')) { if (!confirm('Supprimer ce match (et ses sanctions) ?')) return; spAll('sanc').filter(s => s.match === tr.dataset.id).forEach(s => spDel(s.id)); spDel(tr.dataset.id); return save(); }
+      if (t.id === 'spSancAdd') {
+        const f = sp.sf; if (!f.match || !f.team) return alert('Choisissez le match et l\'équipe.'); if (!f.joueur.trim()) return alert('Indiquez le nom du joueur.');
+        spPut({ id: newId('s'), t: 'sanc', match: f.match, team: f.team, joueur: f.joueur.trim(), type: f.type, susp: parseInt(f.susp) || 0, ts: Date.now() }); f.joueur = ''; return save();
+      }
+      if (tr && cls.contains('sp-sdel')) { spDel(tr.dataset.id); return save(); }
+    });
+    sec.addEventListener('change', (e) => {
+      const t = e.target, tr = t.closest('tr'), cls = t.classList;
+      if (t.id === 'spFilter') { sp.cat = t.value; return renderInfo(); }
+      if (t.dataset.f !== undefined) { sp.f[t.dataset.f] = t.value; if (t.dataset.f === 'cat') { sp.f.a = ''; sp.f.b = ''; renderInfo(); } return; }
+      if (t.dataset.sf !== undefined) {
+        const f = sp.sf; f[t.dataset.sf] = t.value;
+        if (t.dataset.sf === 'match') { const m = (appState.sport || {})[t.value]; f.team = m ? m.a : ''; }
+        if (t.dataset.sf === 'type') f.susp = t.value === 'J' ? 0 : 1;
+        if (t.dataset.sf === 'match' || t.dataset.sf === 'type') renderInfo(); return;
+      }
+      if (!tr) return; const o = (appState.sport || {})[tr.dataset.id]; if (!o) return;
+      if (can('config')) {
+        if (cls.contains('sp-ptit')) { o.titre = t.value.trim() || o.titre; return save(false); }
+        if (cls.contains('sp-pers')) { const th = spTeachers().find(x => x.nom === t.value); o.nom = t.value; o.uid = th ? th.uid : ''; return save(); }
+        if (cls.contains('sp-atit')) { o.nom = t.value.trim() || o.nom; return save(false); }
+        if (cls.contains('sp-aresp')) { o.resp = t.value; return save(); }
+      }
+      if (!spCanEdit()) return;
+      if (cls.contains('sp-m')) { const k = t.dataset.k; o[k] = (k === 'sa' || k === 'sb') ? (t.value === '' ? '' : String(Math.max(0, parseInt(t.value) || 0))) : t.value; return save(false); }
+      if (cls.contains('sp-susp')) { o.susp = Math.max(0, parseInt(t.value) || 0); return save(); }
+    });
+  })();
   // ===== Tableau d'honneur =====
   // Appréciations selon la moyenne (sur 20) ; 19 et plus = la plus élogieuse, 10 et moins = la plus sobre
   const HON_MSG = [
@@ -7365,6 +7638,7 @@ return r('./index');})();
     if (currentTab === 'DIPLOMES') renderDiplomes();
     if (currentTab === 'SATISF') renderSatisf();
     if (currentTab === 'GOUV') renderGouv();
+    if (currentTab === 'INFO') renderInfo();
     if (currentTab === 'BILAN') renderBilan();
     if (currentTab === 'RECH') renderRech();
     if (currentTab === 'PRESENCE') renderPresence();
@@ -8542,7 +8816,7 @@ let pendingPhoto = null;
   // ===== Synchronisation Firebase (hors ligne / en ligne) =====
   const SYNC_CFG_KEY = 'erp_sync_cfg', SYNC_META_KEY = 'erp_sync_meta';
   const SYNC_KEYS = ['classes', 'subjects', 'fees', 'direction', 'presenceCfg', 'employes', 'edt', 'rolePerms', 'profsPublic', 'anneeDebut', 'bloquerImpayes', 'periodLock', 'couleurs'];
-  const SYNC_DICTS = { presence: 'pres', paie: 'paie', depenses: 'dep', gouv: 'gov', satisf: 'sat', dipl: 'dip', sigs: 'sig' };
+  const SYNC_DICTS = { presence: 'pres', paie: 'paie', depenses: 'dep', gouv: 'gov', sport: 'spo', satisf: 'sat', dipl: 'dip', sigs: 'sig' };
   const SDK = 'https://www.gstatic.com/firebasejs/9.23.0/';
   const sync = { cfg: null, db: null, remote: new Map(), meta: {}, lct: {}, unsub: null, timer: null, running: false, again: false, mode: null, applying: false, pendingRender: false, state: 'off' };
   try { sync.cfg = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || 'null'); sync.meta = JSON.parse(localStorage.getItem(SYNC_META_KEY) || '{}'); } catch (e) {}
@@ -9420,6 +9694,16 @@ let pendingPhoto = null;
   X('Les 3 meilleurs élèves de chaque cycle, toutes classes confondues • page paysage • cliquez sur un commentaire pour le modifier','The 3 best students of each cycle, all classes combined • landscape page • click a comment to edit it','Los 3 mejores alumnos de cada ciclo, todas las clases juntas • página horizontal • pulse un comentario para modificarlo','أفضل 3 تلاميذ في كل دورة، من جميع الأقسام • صفحة أفقية • اضغط على تعليق لتعديله');
   X('Préscolaire / Primaire','Preschool / Primary','Preescolar / Primaria','التحضيري / الابتدائي');X('Collège / Lycée','Middle / High school','Secundaria / Bachillerato','الإعدادي / الثانوي');X('Préscolaire','Preschool','Preescolar','التحضيري');
   X('Prix d\'Excellence','Excellence Award','Premio a la Excelencia','جائزة التميّز');X('Prix de Distinction','Distinction Award','Premio a la Distinción','جائزة الامتياز');X('Prix de Mérite','Merit Award','Premio al Mérito','جائزة الاستحقاق');
+  X('Informations (sport et culture)','Information (sports and culture)','Información (deporte y cultura)','معلومات (الرياضة والثقافة)');X('Informations — Sport et culture','Information — Sports and culture','Información — Deporte y cultura','معلومات — الرياضة والثقافة');
+  X('Organigramme de la commission culturelle et sportive, calendrier et classement du tournoi de football.','Organisation chart of the cultural and sports committee, calendar and standings of the football tournament.','Organigrama de la comisión cultural y deportiva, calendario y clasificación del torneo de fútbol.','الهيكل التنظيمي للجنة الثقافية والرياضية، وجدول وترتيب بطولة كرة القدم.');
+  X('🏛️ Organigramme','🏛️ Organisation chart','🏛️ Organigrama','🏛️ الهيكل التنظيمي');X('📅 Calendrier','📅 Calendar','📅 Calendario','📅 الجدول');X('🏆 Classement','🏆 Standings','🏆 Clasificación','🏆 الترتيب');X('🟨 Sanctions','🟨 Sanctions','🟨 Sanciones','🟨 العقوبات');
+  X('COMMISSION CULTURELLE ET SPORTIVE','CULTURAL AND SPORTS COMMITTEE','COMISIÓN CULTURAL Y DEPORTIVA','اللجنة الثقافية والرياضية');X('Bureau de la commission','Committee board','Mesa de la comisión','مكتب اللجنة');X('Activités','Activities','Actividades','الأنشطة');X('Responsable','Person in charge','Responsable','المسؤول');
+  X('Président de la commission culturelle et sportive','Chairman of the cultural and sports committee','Presidente de la comisión cultural y deportiva','رئيس اللجنة الثقافية والرياضية');X('Vice-président','Vice-chairman','Vicepresidente','نائب الرئيس');X('Secrétaire','Secretary','Secretario','الكاتب');X('Chargé du sport','Sports officer','Encargado de deportes','المكلف بالرياضة');X('Trésorier','Treasurer','Tesorero','أمين الصندوق');X('Chargé de la culture','Culture officer','Encargado de cultura','المكلف بالثقافة');X('Membre','Member','Miembro','عضو');
+  X('Football','Football','Fútbol','كرة القدم');X('Concours et débat','Contests and debate','Concursos y debate','المسابقات والمناظرات');X('Kermesse','Fair','Kermés','المهرجان');
+  X('Calendrier du tournoi du football','Football tournament calendar','Calendario del torneo de fútbol','جدول بطولة كرة القدم');X('CALENDRIER DU TOURNOI DU FOOTBALL','FOOTBALL TOURNAMENT CALENDAR','CALENDARIO DEL TORNEO DE FÚTBOL','جدول بطولة كرة القدم');X('CLASSEMENT DU TOURNOI DU FOOTBALL','FOOTBALL TOURNAMENT STANDINGS','CLASIFICACIÓN DEL TORNEO DE FÚTBOL','ترتيب بطولة كرة القدم');
+  X('Imprimer le calendrier','Print the calendar','Imprimir el calendario','طباعة الجدول');X('Imprimer le classement','Print the standings','Imprimir la clasificación','طباعة الترتيب');X('Équipes par catégorie','Teams by category','Equipos por categoría','الفرق حسب الفئة');X('Programmer un match','Schedule a match','Programar un partido','برمجة مباراة');X('Enregistrer une sanction','Record a sanction','Registrar una sanción','تسجيل عقوبة');X('Sanctions et cartons','Sanctions and cards','Sanciones y tarjetas','العقوبات والبطاقات');
+  X('Primaire — Garçons','Primary — Boys','Primaria — Chicos','الابتدائي — ذكور');X('Primaire — Filles','Primary — Girls','Primaria — Chicas','الابتدائي — إناث');X('Collège / Lycée — Garçons','Middle / High school — Boys','Secundaria / Bachillerato — Chicos','الإعدادي / الثانوي — ذكور');X('Collège / Lycée — Filles','Middle / High school — Girls','Secundaria / Bachillerato — Chicas','الإعدادي / الثانوي — إناث');
+  X('Le Chargé du sport','The Sports Officer','El Encargado de deportes','المكلف بالرياضة');X('Le Président de la commission','The Committee Chairman','El Presidente de la comisión','رئيس اللجنة');X('Le Secrétaire','The Secretary','El Secretario','الكاتب');X('Équipe A','Team A','Equipo A','الفريق أ');X('Équipe B','Team B','Equipo B','الفريق ب');X('Lieu','Venue','Lugar','الملعب');X('Heure','Time','Hora','الساعة');X('Rencontre','Match','Partido','المباراة');X('À définir','To be defined','Por definir','يُحدَّد لاحقًا');
   var MONL = {}; Object.keys(MON).forEach(function(k){MONL[k.toLowerCase()]=MON[k];});
   var lang = 'fr';
   try { lang = localStorage.getItem('erp_lang') || 'fr'; } catch(e){}
