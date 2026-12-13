@@ -27,7 +27,7 @@
       --danger: #e11d48;
       --danger-bg: #ffe4e6;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--ui-font, system-ui, -apple-system, sans-serif); }
     body { background: var(--bg); color: var(--text); line-height: 1.5; }
     header { background: var(--primary); color: #fff; padding: 1rem 1.5rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
     @page { margin: 4mm; }
@@ -515,7 +515,7 @@
     /* ===== Thème professionnel v13 ===== */
     :root { --head-1:#073b30; --head-2:#0b5d4b; --head-3:#14806a; --on-head:#fff; --head-bb:rgba(255,255,255,.15); --head-bd:rgba(255,255,255,.35); --card-1:#073b30; --card-2:#0b5d4b; --card-3:#14806a; --on-card:#fff; --card-ink:#073b30; --card-acc:#d9a21b; --cardfoot-bg:#073b30; --cardfoot-on:#fff; --card-bg:#fff; --card-txt:#0f2a24; --dash-1:#073b30; --dash-2:#0b5d4b; --dash-3:#1d9378; --on-dash:#fff; --btn-2:#14806a; --doc-ink:#0b5d4b; }
     :root { --primary: #0b5d4b; --primary-dark: #073b30; --primary-light: #e6f4ef; --accent: #d9a21b; --bg: #eef2f1; --border: #d5dedb; --shadow: 0 1px 2px rgba(7,59,48,.06), 0 6px 18px rgba(7,59,48,.07); }
-    * { font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+    * { font-family: var(--ui-font, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif); }
     body { background: radial-gradient(1200px 500px at 100% -10%, #dcefe8 0%, transparent 60%), var(--bg); }
     header #appSubtitle, header .user-info span { color: var(--on-head) !important; opacity: .8; }
     header .btn-light { color: var(--on-head); background: var(--head-bb); border-color: var(--head-bd); }
@@ -729,7 +729,7 @@
       <button type="button" class="btn btn-light hidden" id="btnInstallApp">📲 Installer</button>
       <button type="button" class="btn btn-light" id="btnShareApp" title="Partager le lien de l'application">🔗 Partager</button>
       <button type="button" class="btn btn-light" id="btnMySig" title="Ajouter ma signature">✍ Ma signature</button><input type="file" id="mySigFile" accept="image/*" class="hidden" />
-      <button type="button" class="btn btn-light ui-btn" id="btnZoomOut" title="Réduire la taille du texte">A−</button><button type="button" class="btn btn-light ui-btn" id="btnZoomIn" title="Agrandir la taille du texte">A+</button><button type="button" class="btn btn-light ui-btn" id="btnTheme" title="Mode sombre / clair">🌙</button>
+      <select id="selFont" class="ui-btn" title="Police du texte" style="width:auto; padding:6px 8px; border-radius:8px;"><option value="">Police : standard</option><option value="Arial, Helvetica, sans-serif">Arial</option><option value="Verdana, Geneva, sans-serif">Verdana</option><option value="Tahoma, Geneva, sans-serif">Tahoma</option><option value="'Trebuchet MS', sans-serif">Trebuchet MS</option><option value="'Segoe UI', Roboto, sans-serif">Segoe UI</option><option value="Calibri, Carlito, sans-serif">Calibri</option><option value="Georgia, serif">Georgia</option><option value="'Times New Roman', Times, serif">Times New Roman</option><option value="'Courier New', monospace">Courier New</option><option value="'Comic Sans MS', 'Comic Neue', cursive">Comic Sans (facile à lire)</option></select><select id="selSize" class="ui-btn" title="Taille du texte" style="width:auto; padding:6px 8px; border-radius:8px;"></select><button type="button" class="btn btn-light ui-btn" id="btnZoomOut" title="Réduire la taille du texte">A−</button><button type="button" class="btn btn-light ui-btn" id="btnZoomIn" title="Agrandir la taille du texte">A+</button><button type="button" class="btn btn-light ui-btn" id="btnTheme" title="Mode sombre / clair">🌙</button>
       <button type="button" class="btn btn-light hidden" id="btnBack" title="Revenir à l'écran précédent">← Retour</button>
       <button type="button" class="btn btn-light" id="btnLogout">Déconnexion</button>
     </div>
@@ -6783,12 +6783,22 @@ return r('./index');})();
     const has = !val || teachers.some(t => sigNorm(t.nom) === sigNorm(val));
     return `<select class="${cls}"><option value="">— Non attribué —</option>${(has ? teachers : teachers.concat([{ nom: val }])).map(t => `<option value="${esc(t.nom)}" ${sigNorm(t.nom) === sigNorm(val) ? 'selected' : ''}>${esc(t.nom)}</option>`).join('')}</select>`;
   }
+  // Équipes synchronisées automatiquement avec les classes existantes (hors préscolaire) ; une équipe retirée à la main n'est plus recréée
+  function spSyncTeams() {
+    if (!Array.isArray(appState.classes)) return false; appState.sport = appState.sport || {}; let ch = false; const want = {};
+    appState.classes.forEach(c => { const lv = levelOf(c.nom); if (lv === 'Préscolaire') return; (lv === 'Primaire' ? ['PG', 'PF'] : ['CG', 'CF']).forEach(cat => { want['ta_' + cat + '_' + String(c.nom).toLowerCase().replace(/[^a-z0-9]+/g, '_')] = { cat, nom: c.nom }; }); });
+    Object.keys(want).forEach(id => { const w = want[id]; if (appState.sport[id] || appState.sport['x_' + id]) return; if (spTeams(w.cat).some(x => x.nom.toLowerCase() === w.nom.toLowerCase())) return; spPut({ id, t: 'team', cat: w.cat, nom: w.nom, auto: true }); ch = true; });
+    spAll('team').forEach(x => { if (x.auto && !want[x.id] && !spAll('match').some(m => m.a === x.id || m.b === x.id)) { spDel(x.id); ch = true; } });
+    return ch;
+  }
+  const spNoFoot = a => !/foot/i.test(a.nom || '');
+  const spParts = a => { const all = (appState.classes || []).map(c => c.nom).filter(n => levelOf(n) !== 'Préscolaire'); return a.mode === 'sel' ? all.filter(n => (a.cls || []).includes(n)) : all; };
   function spOrga() {
     const edit = can('config'), posts = spPosts(), acts = spActs(), teachers = spTeachers();
     const card = (t, n, sub) => `<div class="og-card"><div class="og-t">${esc(t)}</div><div class="og-n">${esc(n || '…………………')}</div>${sub ? `<div class="og-s">${esc(sub)}</div>` : ''}</div>`;
     let rows = '', i = 0; const sizes = [1, 1];
     while (i < posts.length) { const n = sizes.length ? sizes.shift() : 4; rows += (i ? '<div class="og-line">│</div>' : '') + `<div class="og-row">${posts.slice(i, i + n).map(p => card(p.titre, p.nom)).join('')}</div>`; i += n; }
-    const chart = `<div class="card"><div class="og"><div class="og-row"><div class="og-card top">COMMISSION CULTURELLE ET SPORTIVE</div></div>${rows ? '<div class="og-line">│</div>' + rows : ''}${acts.length ? `<div class="og-line">│</div><div class="og-sec">Activités</div><div class="og-row">${acts.map(a => card(a.nom, a.resp, 'Responsable')).join('')}</div>` : ''}</div></div>`;
+    const chart = `<div class="card"><div class="og"><div class="og-row"><div class="og-card top">COMMISSION CULTURELLE ET SPORTIVE</div></div>${rows ? '<div class="og-line">│</div>' + rows : ''}${acts.length ? `<div class="og-line">│</div><div class="og-sec">Activités</div><div class="og-row">${acts.map(a => card(a.nom, a.resp, spNoFoot(a) ? 'Responsable · ' + (a.mode === 'sel' ? spParts(a).length + ' classe(s)' : 'toutes les classes') : 'Responsable')).join('')}</div>` : ''}</div></div>`;
     if (!edit) return chart;
     return `<div class="card no-print" style="margin-bottom:1rem;"><h3 style="font-size:1rem; margin-bottom:8px;">Bureau de la commission</h3>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"><button type="button" class="btn btn-outline" id="spPostStd">Charger la structure standard</button><input type="text" id="spPostNew" placeholder="Nouveau poste…" style="flex:1; min-width:180px;" /><button type="button" class="btn btn-dark" id="spPostAdd">+ Ajouter le poste</button></div>
@@ -6796,10 +6806,11 @@ return r('./index');})();
       <h3 style="font-size:1rem; margin:14px 0 8px;">Activités sportives et culturelles</h3>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"><button type="button" class="btn btn-outline" id="spActStd">Charger les activités standard</button><input type="text" id="spActNew" placeholder="Nouvelle activité (ex. Théâtre)…" style="flex:1; min-width:180px;" /><button type="button" class="btn btn-dark" id="spActAdd">+ Ajouter l'activité</button></div>
       ${acts.length ? `<div class="table-wrap"><table><thead><tr><th>Activité</th><th>Responsable</th><th></th></tr></thead><tbody>${acts.map(a => `<tr data-id="${esc(a.id)}"><td><input type="text" class="sp-atit" value="${esc(a.nom)}" /></td><td>${spPersonSel(a.resp, 'sp-aresp', teachers)}</td><td><button type="button" class="btn btn-outline sp-adel" style="color:var(--danger);">✕</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${acts.filter(spNoFoot).length ? `<h3 style="font-size:1rem; margin:14px 0 8px;">Classes participantes (concours, débat, kermesse…)</h3><p style="font-size:.78rem; color:var(--muted); margin-bottom:6px;">Par défaut toutes les classes existantes participent (mise à jour automatique si vous ajoutez ou supprimez une classe). Choisissez « Classes sélectionnées » pour cocher seulement certaines classes.</p>${acts.filter(spNoFoot).map(a => { const all = (appState.classes || []).map(c => c.nom).filter(n => levelOf(n) !== 'Préscolaire'); return `<div class="sp-team-box" data-id="${esc(a.id)}" style="margin-bottom:8px;"><strong>${esc(a.nom)}</strong> <select class="sp-amode" style="width:auto;margin-left:8px;"><option value="all" ${a.mode === 'sel' ? '' : 'selected'}>Toutes les classes</option><option value="sel" ${a.mode === 'sel' ? 'selected' : ''}>Classes sélectionnées</option></select><div style="display:flex; flex-wrap:wrap; gap:6px 12px; margin-top:6px;">${a.mode === 'sel' ? all.map(n => `<label style="text-transform:none; letter-spacing:0; font-weight:500; display:flex; gap:4px; align-items:center;"><input type="checkbox" class="sp-acls" value="${esc(n)}" ${(a.cls || []).includes(n) ? 'checked' : ''} /> ${esc(n)}</label>`).join('') || '<span style="color:var(--muted);">Aucune classe</span>' : `<span style="font-size:.8rem;color:var(--muted);">${spParts(a).map(esc).join(', ') || 'Aucune classe'}</span>`}</div></div>`; }).join('')}` : ''}
       <p style="font-size:.78rem; color:var(--muted); margin-top:8px;">Les enseignants proposés sont ceux des comptes « Enseignant », du personnel et des titulaires de classe. Leur signature (« ✍ Ma signature ») s'imprime automatiquement.</p></div>` + chart;
   }
   function spTeamBox(edit) {
-    return `<div class="card no-print" style="margin-bottom:1rem;"><h3 style="font-size:1rem; margin-bottom:8px;">Équipes par catégorie</h3><div class="sp-team-grid">${SP_CATS.map(([c, t]) => {
+    return `<div class="card no-print" style="margin-bottom:1rem;"><div class="flex-between" style="gap:8px; flex-wrap:wrap; margin-bottom:8px;"><h3 style="font-size:1rem;">Équipes par catégorie <span style="font-weight:400; font-size:.78rem; color:var(--muted);">— une équipe par classe, synchronisée automatiquement</span></h3>${edit ? '<button type="button" class="btn btn-outline" id="spSyncBtn">↻ Resynchroniser avec les classes</button>' : ''}</div><div class="sp-team-grid">${SP_CATS.map(([c, t]) => {
       const tm = spTeams(c);
       return `<div class="sp-team-box"><strong>${t}</strong><div style="margin:6px 0; display:flex; flex-wrap:wrap; gap:4px;">${tm.map(x => `<span class="badge">${esc(x.nom)}${x.poule ? ' · ' + esc(x.poule) : ''}${edit ? ` <a href="#" class="sp-tdel" data-id="${esc(x.id)}" style="color:var(--danger); text-decoration:none;">✕</a>` : ''}</span>`).join('') || '<span style="color:var(--muted); font-size:.8rem;">Aucune équipe</span>'}</div>${edit ? `<div style="display:flex; gap:4px;"><input type="text" id="spTeamIn_${c}" list="spClassList" placeholder="Nom (ex. 6ème A)" style="flex:1; min-width:0;" /><button type="button" class="btn btn-dark sp-tadd" data-cat="${c}">+</button></div><button type="button" class="btn btn-outline sp-gen" data-cat="${c}" style="margin-top:6px; width:100%; font-size:.78rem;">Générer poules et phases finales</button>` : ''}</div>`;
     }).join('')}</div><datalist id="spClassList">${(appState.classes || []).map(c => `<option value="${esc(c.nom)}">`).join('')}</datalist></div>`;
@@ -6839,6 +6850,7 @@ return r('./index');})();
     return form + `<div class="card"><h3 style="font-size:1rem; margin-bottom:8px;">Sanctions et cartons</h3>${rows.length ? `<div class="table-wrap"><table class="sp-tbl"><thead><tr><th>Date</th><th>Catégorie</th><th>Équipe</th><th>Joueur</th><th>Sanction</th><th>Fair-play</th><th>Conséquence</th>${edit ? '<th class="no-print">Susp.</th><th class="no-print"></th>' : ''}</tr></thead><tbody>${rows.map(({ s, m, cum }) => `<tr data-id="${esc(s.id)}"><td>${esc(spIsoFmt(m.date))}</td><td>${esc((SP_CATS.find(c => c[0] === m.cat) || ['', ''])[1])}</td><td>${esc(spTeamName(s.team))}</td><td style="text-align:left;">${esc(s.joueur || '—')}</td><td>${s.type === 'J' ? '🟨' : s.type === 'R' ? '🟥' : s.type === 'JJ' ? '🟨🟥' : '🟨+🟥'} ${esc(SP_SANC[s.type] ? SP_SANC[s.type][0] : s.type)}</td><td>${SP_SANC[s.type] ? SP_SANC[s.type][1] : ''}</td><td style="text-align:left;">${esc(spSancConseq(s, cum))}</td>${edit ? `<td class="no-print"><input type="number" min="0" class="sp-susp" value="${esc(s.susp || 0)}" style="width:64px;" /></td><td class="no-print"><button type="button" class="btn btn-outline sp-sdel" style="color:var(--danger);">✕</button></td>` : ''}</tr>`).join('')}</tbody></table></div>` : '<p style="color:var(--muted);">Aucune sanction enregistrée.</p>'}</div>`;
   }
   function renderInfo() {
+    try { if (spCanEdit() && spSyncTeams()) saveState(false); } catch (e) {}
     const tabs = [['orga', '🏛️ Organigramme'], ['cal', '📅 Calendrier'], ['clas', '🏆 Classement'], ['sanc', '🟨 Sanctions']];
     document.getElementById('spNav').innerHTML = tabs.map(([k, t]) => `<button type="button" class="btn ${sp.tab === k ? 'btn-primary' : 'btn-outline'}" data-sp="${k}">${t}</button>`).join('');
     document.getElementById('spBody').innerHTML = sp.tab === 'cal' ? spCal() : sp.tab === 'clas' ? spClas() : sp.tab === 'sanc' ? spSanc() : spOrga();
@@ -6853,7 +6865,7 @@ return r('./index');})();
       if (t.id === 'spPrintCal') return printPaie('print-spcal');
       if (t.id === 'spPrintClas') return printPaie('print-spclas');
       if (cls.contains('sp-tdel')) { e.preventDefault(); if (!spCanEdit()) return; const id = t.dataset.id, tt = spMById(id) || {}; if (!confirm("Supprimer cette équipe ? Les matchs de poules et de phases finales de cette catégorie seront supprimés (à régénérer ensuite).")) return;
-        spAll('match').filter(m => m.cat === tt.cat && (m.a === id || m.b === id || m.phase)).forEach(m => { spAll('sanc').filter(s => s.match === m.id).forEach(s => spDel(s.id)); spDel(m.id); }); spDel(id); return save(); }
+        spAll('match').filter(m => m.cat === tt.cat && (m.a === id || m.b === id || m.phase)).forEach(m => { spAll('sanc').filter(s => s.match === m.id).forEach(s => spDel(s.id)); spDel(m.id); }); spDel(id); if (tt.auto) spPut({ id: 'x_' + id, t: 'excl' }); return save(); }
       if (can('config')) {
         appState.sport = appState.sport || {};
         if (t.id === 'spPostStd') { if (spPosts().length && !confirm('Ajouter les postes standard manquants ?')) return; const have = new Set(spPosts().map(p => p.titre)); SP_POSTS_STD.forEach(([role, titre], i) => { if (!have.has(titre)) { const id = newId('p') + i; spPut({ id, t: 'post', ordre: spPosts().length + 1, titre, role, nom: '', uid: '' }); } }); return save(); }
@@ -6868,6 +6880,7 @@ return r('./index');})();
         }
       }
       if (!spCanEdit()) return;
+      if (t.id === 'spSyncBtn') { spAll('excl').forEach(x => spDel(x.id)); spSyncTeams(); showAlert('Équipes synchronisées avec les classes existantes.'); return save(); }
       if (cls.contains('sp-tadd')) { const inp = document.getElementById('spTeamIn_' + t.dataset.cat), nom = inp.value.trim(); if (!nom) return; if (spTeams(t.dataset.cat).some(x => x.nom.toLowerCase() === nom.toLowerCase())) return alert('Cette équipe existe déjà dans cette catégorie.'); spPut({ id: newId('t'), t: 'team', cat: t.dataset.cat, nom }); return save(); }
       if (cls.contains('sp-gen')) {
         const cat = t.dataset.cat, n = spTeams(cat).length, pl = n >= 2 ? spPlan(n) : null;
@@ -6896,12 +6909,18 @@ return r('./index');})();
         if (t.dataset.sf === 'type') f.susp = t.value === 'J' ? 0 : 1;
         if (t.dataset.sf === 'match' || t.dataset.sf === 'type') renderInfo(); return;
       }
-      if (!tr) return; const o = (appState.sport || {})[tr.dataset.id]; if (!o) return;
+      const row = tr || t.closest('[data-id]'); if (!row) return; const o = (appState.sport || {})[row.dataset.id]; if (!o) return;
       if (can('config')) {
         if (cls.contains('sp-ptit')) { o.titre = t.value.trim() || o.titre; return save(false); }
         if (cls.contains('sp-pers')) { const th = spTeachers().find(x => x.nom === t.value); o.nom = t.value; o.uid = th ? th.uid : ''; return save(); }
         if (cls.contains('sp-atit')) { o.nom = t.value.trim() || o.nom; return save(false); }
         if (cls.contains('sp-aresp')) { o.resp = t.value; return save(); }
+      }
+      if (can('config') && o.t === 'act' && (cls.contains('sp-amode') || cls.contains('sp-acls'))) {
+        const box = t.closest('[data-id]');
+        if (cls.contains('sp-amode')) { o.mode = t.value; if (o.mode === 'sel' && !Array.isArray(o.cls)) o.cls = spParts({ mode: 'all' }); }
+        else o.cls = [...box.querySelectorAll('.sp-acls:checked')].map(x => x.value);
+        return save();
       }
       if (!spCanEdit()) return;
       if (cls.contains('sp-m')) { const k = t.dataset.k; o[k] = (k === 'sa' || k === 'sb' || k === 'pa' || k === 'pb') ? (t.value === '' ? '' : String(Math.max(0, parseInt(t.value) || 0))) : t.value; return save(false); }
@@ -8918,16 +8937,22 @@ let pendingPhoto = null;
   // ===== Apparence : taille du texte et mode sombre (propres à cet appareil) =====
   (function () {
     const K = 'erp_ui';
-    let ui = { theme: 'light', scale: 1.4, v: 2 };
+    let ui = { theme: 'light', scale: 1.4, v: 2, font: '' };
     try { const o = JSON.parse(localStorage.getItem(K) || '{}'); if (o.v === 2) ui = Object.assign(ui, o); else if (o.theme) ui.theme = o.theme; } catch (e) {}
     const apply = () => {
       document.documentElement.style.setProperty('--ui', ui.scale);
+      if (ui.font) document.documentElement.style.setProperty('--ui-font', ui.font); else document.documentElement.style.removeProperty('--ui-font');
+      const sf = document.getElementById('selFont'), ss = document.getElementById('selSize');
+      if (sf) sf.value = ui.font || '';
+      if (ss) { if (!ss.options.length) for (let v = 0.9; v <= 1.901; v += 0.1) { const r = Math.round(v * 100) / 100, o = document.createElement('option'); o.value = r; o.textContent = 'Taille : ' + Math.round(r / 1.4 * 100) + ' %'; ss.appendChild(o); } ss.value = String(Math.round(ui.scale * 100) / 100); }
       if (ui.theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); else document.documentElement.removeAttribute('data-theme');
       ['btnTheme', 'btnTheme2'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = ui.theme === 'dark' ? '☀️' : '🌙'; });
       try { localStorage.setItem(K, JSON.stringify(ui)); } catch (e) {}
     };
     const zoom = d => { ui.scale = Math.max(0.9, Math.min(1.9, Math.round((ui.scale + d) * 100) / 100)); apply(); };
     [['btnZoomIn', 0.1], ['btnZoomIn2', 0.1], ['btnZoomOut', -0.1], ['btnZoomOut2', -0.1]].forEach(([id, d]) => document.getElementById(id).addEventListener('click', () => zoom(d)));
+    document.getElementById('selFont').addEventListener('change', (e) => { ui.font = e.target.value; apply(); });
+    document.getElementById('selSize').addEventListener('change', (e) => { ui.scale = parseFloat(e.target.value) || 1.4; apply(); });
     ['btnTheme', 'btnTheme2'].forEach(id => document.getElementById(id).addEventListener('click', () => { ui.theme = ui.theme === 'dark' ? 'light' : 'dark'; apply(); }));
     apply();
   })();
