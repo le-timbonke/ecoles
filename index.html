@@ -299,17 +299,17 @@
     .hon-com { font-size: 0.78rem; font-style: italic; margin-top: 6px; padding: 3px; border-radius: 6px; min-height: 2.4em; }
     .hon-com:focus { outline: 2px solid var(--primary); background: #fff; }
     /* Tableau d'honneur — modèle bleu / or, page paysage (toutes les dimensions en cqw : s'adapte à l'écran et à l'impression) */
-    .hon-page { container-type: inline-size; position: relative; width: 100%; max-width: 1120px; aspect-ratio: 289 / 202; margin: 0 auto 18px; overflow: hidden; border-radius: 10px; background: linear-gradient(160deg, var(--hn-bg1, #0a2d68) 0%, var(--hn-bg2, #12449a) 100%); -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Segoe UI', Arial, sans-serif; }
+    .hon-page { container-type: inline-size; position: relative; width: 100%; max-width: none; aspect-ratio: 289 / 202; margin: 0 auto 18px; overflow: hidden; border-radius: 10px; background: linear-gradient(160deg, var(--hn-bg1, #0a2d68) 0%, var(--hn-bg2, #12449a) 100%); -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Segoe UI', Arial, sans-serif; }
     .hon-page * { font-family: inherit; }
     .hn-white { position: absolute; left: -1cqw; right: -1cqw; bottom: -1cqw; top: 37cqw; background: var(--hn-wave, #fff); border-radius: 50% 50% 0 0 / 9cqw 9cqw 0 0; }
     .hn-gold { position: absolute; left: -1cqw; right: -1cqw; bottom: -1cqw; top: 35.2cqw; background: var(--hn-acc, #f2b632); border-radius: 50% 50% 0 0 / 9cqw 9cqw 0 0; }
     .hn-logo { position: absolute; left: 4.4cqw; top: 8.4cqw; width: 9cqw; height: 9cqw; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; text-align: center; padding: 1cqw; box-sizing: border-box; font-size: 1.25cqw; font-weight: 800; color: #12449a; line-height: 1.15; }
     .hn-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
-    .hn-title { position: absolute; left: 0; right: 0; top: 2.2cqw; text-align: center; color: var(--hn-title, #fff); font-weight: 900; line-height: 1; letter-spacing: -.01em; }
-    .hn-title .l1 { display: block; font-size: 5.6cqw; text-transform: uppercase; }
-    .hn-title .l2 { display: block; font-size: 3.7cqw; margin-top: .6cqw; text-transform: uppercase; }
-    .hn-pill { position: absolute; left: 50%; transform: translateX(-50%); top: 18.4cqw; background: var(--hn-acc, #f2b632); color: var(--hn-pilltxt, #0e3a82); font-weight: 800; font-size: 1.9cqw; text-transform: uppercase; padding: .7cqw 3.2cqw; border-radius: 99cqw; white-space: nowrap; }
-    .hn-flag { position: absolute; right: 2.4cqw; top: 8.6cqw; display: flex; width: 6.4cqw; height: 3.8cqw; }
+    .hn-title { position: absolute; left: 0; right: 0; top: 11.6cqw; text-align: center; color: var(--hn-title, #fff); font-weight: 900; line-height: 1; letter-spacing: -.01em; }
+    .hn-title .l1 { display: block; font-size: 5cqw; text-transform: uppercase; }
+    .hn-title .l2 { display: block; font-size: 3.2cqw; margin-top: .6cqw; text-transform: uppercase; }
+    .hn-pill { position: absolute; left: 50%; transform: translateX(-50%); top: 21.6cqw; background: var(--hn-acc, #f2b632); color: var(--hn-pilltxt, #0e3a82); font-weight: 800; font-size: 1.9cqw; text-transform: uppercase; padding: .7cqw 3.2cqw; border-radius: 99cqw; white-space: nowrap; }
+    .hn-flag { position: absolute; left: 75cqw; top: 22.4cqw; display: flex; width: 6.4cqw; height: 3.8cqw; }
     .hn-flag i { flex: 1; display: block; } .hn-flag i:nth-child(1) { background: #d62d2d; } .hn-flag i:nth-child(2) { background: #f6c431; } .hn-flag i:nth-child(3) { background: #1e9a4b; }
     .hn-col { position: absolute; width: 31cqw; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
     .hn-col.p1 { left: 50%; top: 23cqw; } .hn-col.p2 { left: 19%; top: 27cqw; } .hn-col.p3 { left: 81%; top: 29cqw; }
@@ -319,6 +319,16 @@
     .hon-page.lay-nocom .hon-com { display: none; }
     .hn-hl, .hn-hr { position: absolute; top: 1.6cqw; font-size: 1.12cqw; font-weight: 700; line-height: 1.3; color: var(--hn-title, #fff); }
     .hn-hl { left: 2.4cqw; width: 18cqw; } .hn-hr { right: 2.4cqw; width: 18cqw; text-align: right; }
+    .hn-lg { position: absolute; top: 1.4cqw; width: 8.6cqw; height: 8.6cqw; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: .5cqw; box-sizing: border-box; }
+    .hn-lg img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .hn-school { position: absolute; left: 31cqw; right: 31cqw; top: 1.6cqw; text-align: center; color: var(--hn-title, #fff); line-height: 1.15; }
+    .hn-school small { display: block; font-size: 1.5cqw; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .hn-school b { display: block; font-size: 2.7cqw; font-weight: 900; text-transform: uppercase; }
+    .hn-school em { display: block; font-size: 1.15cqw; font-style: normal; font-weight: 600; margin-top: .4cqw; }
+    .hn-pod { position: absolute; inset: 0; transform-origin: 50% 0; transform: translateY(6.8cqw) scale(.84); }
+    .hn-sgs { position: absolute; left: 0; right: 0; top: 61.4cqw; display: flex; justify-content: space-around; padding: 0 12cqw; color: var(--hn-txt, #1d2b45); }
+    .hn-sg { text-align: center; flex: 0 0 30cqw; font-size: 1.25cqw; font-weight: 700; line-height: 1.2; }
+    .hn-sg strong { display: block; } .hn-sg .sigbox { height: 3.2cqw; } .hn-sg .sigbox .sig-img { max-height: 4.4cqw; max-width: 16cqw; } .hn-sg span { display: block; font-weight: 800; }
     .hn-sch { position: absolute; left: 1.9cqw; width: 14cqw; top: 18.2cqw; text-align: center; font-size: 1.2cqw; font-weight: 800; line-height: 1.15; color: var(--hn-title, #fff); }
     .hn-sch * { color: inherit !important; }
     .hn-col.p1 .hn-frame { width: 16.5cqw; height: 19.5cqw; }
@@ -331,7 +341,7 @@
     .hn-info { font-size: 1.42cqw; font-weight: 700; line-height: 1.32; white-space: nowrap; }
     .hn-col .hon-com { width: 30cqw; margin-top: .6cqw; font-size: 1.12cqw; line-height: 1.35; font-style: italic; text-align: center; color: var(--hn-txt, #1d2b45); padding: .2cqw .6cqw; border-radius: .6cqw; min-height: 0; }
     @media print {
-      body.print-hon .hon-page { width: 286mm; max-width: none; margin: 0; border-radius: 0; break-after: page; page-break-after: always; }
+      body.print-hon .hon-page { width: 289mm; height: 202mm; aspect-ratio: auto; max-width: none; margin: 0; border-radius: 0; break-after: page; page-break-after: always; }
       body.print-hon .hon-page:last-child { break-after: auto; page-break-after: auto; }
     }
 
@@ -7043,7 +7053,16 @@ return r('./index');})();
       const top = groups[l].sort((a, b) => b.n20 - a.n20).slice(0, 3); honneurAssign(top, pren);
       const pl = periodLabel(top[0].pid);
       const dd = appState.direction || {}, hc = honCfg();
-      return `<div class="hon-page lay-${esc(hc.layout)}${hc.com === false ? ' lay-nocom' : ''}" style="${honVars(hc)}"><div class="hn-gold"></div><div class="hn-white"></div><div class="hn-hl">${esc(dd.mepu || 'MEPU-A')}<br>IRE : ${esc(dd.ire || '………')}<br>DCE : ${esc(dd.dce || '………')}<br>DSEE : ${esc(dd.dsee || '………')}</div><div class="hn-hr">REPUBLIQUE DE GUINEE<br><span style="font-weight:600;">Travail - Justice - Solidarité</span></div>${logoBox()}${dd.logo ? `<div class="hn-sch">${schoolNameHtml()}</div>` : ''}<div class="hn-title"><span class="l1">Tableau d'honneur</span><span class="l2">${/ann|compo/i.test(pl) ? esc(pl) : 'du ' + esc(pl)}</span></div><div class="hn-pill">Niveau ${esc(l)} • ${START_YEAR} - ${START_YEAR + 1}</div><div class="hn-flag"><i></i><i></i><i></i></div>${top.map((d, i) => card(d, i)).join('')}</div>`;
+      const lgI = dd.logo ? `<img src="${dd.logo}" alt="" />` : '', sp = schoolNameParts();
+      const sg = (lab, nm, key) => `<div class="hn-sg"><strong>${lab}</strong><div class="sigbox">${sigImg(key, nm)}</div><span>${esc(nm || '')}</span></div>`;
+      return `<div class="hon-page lay-${esc(hc.layout)}${hc.com === false ? ' lay-nocom' : ''}" style="${honVars(hc)}"><div class="hn-gold"></div><div class="hn-white"></div>
+        <div class="hn-hl">${esc(dd.mepu || 'MEPU-A')}<br>IRE : ${esc(dd.ire || '………')}<br>DCE : ${esc(dd.dce || '………')}<br>DSEE : ${esc(dd.dsee || '………')}</div>
+        ${lgI ? `<div class="hn-lg" style="left:21.5cqw">${lgI}</div><div class="hn-lg" style="right:21.5cqw">${lgI}</div>` : ''}
+        <div class="hn-school">${sp.length > 1 ? `<small>${esc(sp[0])}</small>` : ''}<b>${esc(sp[1] || sp[0] || '')}</b><em>${esc(dd.ville || 'Conakry')} • Année scolaire ${START_YEAR} - ${START_YEAR + 1}</em></div>
+        <div class="hn-hr">REPUBLIQUE DE GUINEE<br><span style="font-weight:600;">Travail - Justice - Solidarité</span></div>
+        <div class="hn-title"><span class="l1">Tableau d'honneur</span><span class="l2">${/ann|compo/i.test(pl) ? esc(pl) : 'du ' + esc(pl)}</span></div><div class="hn-pill">Niveau ${esc(l)}</div><div class="hn-flag"><i></i><i></i><i></i></div>
+        <div class="hn-pod">${top.map((d, i) => card(d, i)).join('')}</div>
+        <div class="hn-sgs">${sg('Le Directeur des Études', dd.etudes, 'etudes')}${sg('Le Directeur Général', dd.general, 'general')}</div></div>`;
     }).join('');
     const dz = document.getElementById('honDesign');
     if (dz) {
