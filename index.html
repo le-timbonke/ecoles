@@ -298,27 +298,43 @@
     .hon-ph { display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 800; color: var(--primary-dark); }
     .hon-com { font-size: 0.78rem; font-style: italic; margin-top: 6px; padding: 3px; border-radius: 6px; min-height: 2.4em; }
     .hon-com:focus { outline: 2px solid var(--primary); background: #fff; }
+    /* Tableau d'honneur — modèle bleu / or, page paysage (toutes les dimensions en cqw : s'adapte à l'écran et à l'impression) */
+    .hon-page { container-type: inline-size; position: relative; width: 100%; max-width: 1120px; aspect-ratio: 289 / 202; margin: 0 auto 18px; overflow: hidden; border-radius: 10px; background: linear-gradient(160deg, var(--hn-bg1, #0a2d68) 0%, var(--hn-bg2, #12449a) 100%); -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Segoe UI', Arial, sans-serif; }
+    .hon-page * { font-family: inherit; }
+    .hn-white { position: absolute; left: -1cqw; right: -1cqw; bottom: -1cqw; top: 37cqw; background: var(--hn-wave, #fff); border-radius: 50% 50% 0 0 / 9cqw 9cqw 0 0; }
+    .hn-gold { position: absolute; left: -1cqw; right: -1cqw; bottom: -1cqw; top: 35.2cqw; background: var(--hn-acc, #f2b632); border-radius: 50% 50% 0 0 / 9cqw 9cqw 0 0; }
+    .hn-logo { position: absolute; left: 4.4cqw; top: 8.4cqw; width: 9cqw; height: 9cqw; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; text-align: center; padding: 1cqw; box-sizing: border-box; font-size: 1.25cqw; font-weight: 800; color: #12449a; line-height: 1.15; }
+    .hn-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .hn-title { position: absolute; left: 0; right: 0; top: 2.2cqw; text-align: center; color: var(--hn-title, #fff); font-weight: 900; line-height: 1; letter-spacing: -.01em; }
+    .hn-title .l1 { display: block; font-size: 5.6cqw; text-transform: uppercase; }
+    .hn-title .l2 { display: block; font-size: 3.7cqw; margin-top: .6cqw; text-transform: uppercase; }
+    .hn-pill { position: absolute; left: 50%; transform: translateX(-50%); top: 18.4cqw; background: var(--hn-acc, #f2b632); color: var(--hn-pilltxt, #0e3a82); font-weight: 800; font-size: 1.9cqw; text-transform: uppercase; padding: .7cqw 3.2cqw; border-radius: 99cqw; white-space: nowrap; }
+    .hn-flag { position: absolute; right: 2.4cqw; top: 8.6cqw; display: flex; width: 6.4cqw; height: 3.8cqw; }
+    .hn-flag i { flex: 1; display: block; } .hn-flag i:nth-child(1) { background: #d62d2d; } .hn-flag i:nth-child(2) { background: #f6c431; } .hn-flag i:nth-child(3) { background: #1e9a4b; }
+    .hn-col { position: absolute; width: 31cqw; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
+    .hn-col.p1 { left: 50%; top: 23cqw; } .hn-col.p2 { left: 19%; top: 27cqw; } .hn-col.p3 { left: 81%; top: 29cqw; }
+    .hn-frame { width: 15.5cqw; height: 18.5cqw; box-sizing: border-box; border: .8cqw solid var(--hn-acc, #f2b632); background: #fff; padding: .7cqw; }
+    .hon-page.lay-line .hn-col.p1 { left: 19%; top: 27cqw; } .hon-page.lay-line .hn-col.p2 { left: 50%; top: 27cqw; } .hon-page.lay-line .hn-col.p3 { left: 81%; top: 27cqw; }
+    .hon-page.lay-big .hn-col.p1 { transform: translateX(-50%) scale(1.14); transform-origin: top center; top: 22cqw; } .hon-page.lay-big .hn-col.p2 { left: 17%; top: 30cqw; } .hon-page.lay-big .hn-col.p3 { left: 83%; top: 30cqw; }
+    .hon-page.lay-nocom .hon-com { display: none; }
+    .hn-hl, .hn-hr { position: absolute; top: 1.6cqw; font-size: 1.12cqw; font-weight: 700; line-height: 1.3; color: var(--hn-title, #fff); }
+    .hn-hl { left: 2.4cqw; width: 18cqw; } .hn-hr { right: 2.4cqw; width: 18cqw; text-align: right; }
+    .hn-sch { position: absolute; left: 1.9cqw; width: 14cqw; top: 18.2cqw; text-align: center; font-size: 1.2cqw; font-weight: 800; line-height: 1.15; color: var(--hn-title, #fff); }
+    .hn-sch * { color: inherit !important; }
+    .hn-col.p1 .hn-frame { width: 16.5cqw; height: 19.5cqw; }
+    .hn-frame img, .hn-frame .hon-ph { width: 100%; height: 100%; object-fit: cover; display: flex; align-items: center; justify-content: center; font-size: 4cqw; font-weight: 800; color: #12449a; background: #e8eef8; }
+    .hn-name { width: 15.5cqw; box-sizing: border-box; min-height: 3.2cqw; display: flex; align-items: center; justify-content: center; text-align: center; background: var(--hn-band, #1b4f8f); color: var(--hn-bandtxt, #fff); font-weight: 800; font-size: 1.4cqw; line-height: 1.12; padding: .3cqw .6cqw; }
+    .hn-col.p1 .hn-name { width: 16.5cqw; }
+    .hn-rank { display: flex; align-items: center; gap: .8cqw; margin-top: .8cqw; color: var(--hn-num, #1b4f8f); }
+    .hn-num { font-size: 8.6cqw; font-weight: 900; line-height: .85; }
+    .hn-ord { font-size: 2.3cqw; font-weight: 800; line-height: 1; margin-bottom: .3cqw; display: block; }
+    .hn-info { font-size: 1.42cqw; font-weight: 700; line-height: 1.32; white-space: nowrap; }
+    .hn-col .hon-com { width: 30cqw; margin-top: .6cqw; font-size: 1.12cqw; line-height: 1.35; font-style: italic; text-align: center; color: var(--hn-txt, #1d2b45); padding: .2cqw .6cqw; border-radius: .6cqw; min-height: 0; }
+    @media print {
+      body.print-hon .hon-page { width: 286mm; max-width: none; margin: 0; border-radius: 0; break-after: page; page-break-after: always; }
+      body.print-hon .hon-page:last-child { break-after: auto; page-break-after: auto; }
+    }
 
-    .hon-page { border: 3px double #d4a017; border-radius: 10px; padding: 10px 16px; margin: 0 auto 18px; max-width: 1120px; background: linear-gradient(#fffdf5, #fff); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .hon-page .doc-header { margin-bottom: .3rem !important; }
-    .hon-page .doc-header h2 { font-size: 1.05rem !important; }
-    .hon-banner { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 4px 0 8px; }
-    .hon-banner h2 { font-size: 1.7rem; letter-spacing: .1em; text-transform: uppercase; color: #8a6508; text-align: center; font-family: Georgia, serif; }
-    .hon-lvl { text-align: center; font-size: .85rem; font-weight: 700; color: var(--primary-dark); text-transform: uppercase; }
-    .hon-podium { display: flex; justify-content: center; align-items: flex-end; gap: 16px; }
-    .hon-podium .hon-card { flex: 1 1 0; max-width: 330px; padding: 8px 10px; }
-    .hon-podium .hon-card.r1 { max-width: 360px; transform: translateY(-4px); border: 3px solid #d4a017; background: #fffbea; box-shadow: 0 4px 14px rgba(212,160,23,.35); }
-    .hon-podium .hon-card.r2 { border: 2px solid #aab2bd; background: #f8fafc; }
-    .hon-podium .hon-card.r3 { border: 2px solid #cd7f32; background: #fff7f0; }
-    .hon-crownwrap { line-height: 0; margin-bottom: -2px; }
-    .hon-prize { font-family: Georgia, serif; font-weight: 800; font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; color: #8a6508; }
-    .hon-card.r2 .hon-prize { color: #5b6573; } .hon-card.r3 .hon-prize { color: #8c4f16; }
-    .hon-medal { line-height: 0; margin: 3px 0; }
-    .hon-podium .hon-photo { width: 78px; height: 96px; margin: 4px auto; }
-    .hon-card.r1 .hon-photo { width: 92px; height: 114px; }
-    .hon-card.r2 .hon-photo { border-color: #aab2bd; } .hon-card.r3 .hon-photo { border-color: #cd7f32; }
-    .hon-name { font-size: .95rem; display: block; } .hon-cl { font-size: .78rem; color: var(--muted); } .hon-ment { font-size: .76rem; font-weight: 700; }
-    .hon-podium .hon-com { font-size: .76rem; line-height: 1.3; }
 
     .sp-poules { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 10px; margin-bottom: 8px; }
     .br-wrap { margin-top: 8px; overflow-x: auto; }
@@ -331,7 +347,7 @@
     .br-l.win { font-weight: 800; color: #0b5d4b; }
     .br-pod { margin-top: 8px; text-align: center; font-size: .9rem; }
 
-    .id-card .id-sig { width: 34mm; height: 12mm; bottom: -8.8mm; background: rgba(255,255,255,.93); border-radius: 1.2mm; padding: .4mm 1mm; box-shadow: 0 0 0 .2mm rgba(0,0,0,.18); }
+    .id-card .id-sig { width: 34mm; height: 12mm; bottom: -8.8mm; background: none; border: 0; box-shadow: none; padding: 0; }
     .id-head .t span { color: var(--card-sub, #f6d98a); }
     .id-card.v { width: 54mm; height: 85.6mm; }
     .id-card.v .id-head { height: auto; min-height: 12mm; padding: 1.4mm 1.6mm; gap: 1mm; }
@@ -378,8 +394,8 @@
     .pc-det div { font-size: 6pt; margin: .5mm 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pc-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 2mm; padding: 0 3mm 1.6mm; min-height: 10mm; }
     .pc-dev { font-family: Georgia, serif; font-style: italic; font-size: 7pt; color: var(--card-sub, #f3d36b); }
-    .pc-sg { text-align: center; background: rgba(255,255,255,.95); border-radius: 1mm; padding: .4mm 1.4mm; }
-    .pc-sg small { display: block; font-size: 4.6pt; color: #0a1630; font-weight: 700; }
+    .pc-sg { text-align: center; background: none; border: 0; box-shadow: none; padding: .4mm 1.4mm; }
+    .pc-sg small { display: block; font-size: 4.6pt; color: var(--card-txt, #fff); font-weight: 700; }
     .pc-sg img { height: 6.5mm; max-width: 20mm; object-fit: contain; display: block; margin: 0 auto; }
     .pc-sg em { display: block; height: 5mm; width: 16mm; }
     .pc-vh { padding: 2.2mm 3.2mm 0; }
@@ -394,8 +410,8 @@
     .pc-qrl { display: block; margin-top: .8mm; background: var(--card-acc, #e3b53a); color: var(--cardfoot-on, #0a1630); font-weight: 800; font-size: 5pt; border-radius: .8mm; padding: .3mm .6mm; }
     .pc-vf { display: flex; justify-content: space-between; align-items: center; gap: 2mm; background: var(--cardfoot-bg, #e3b53a); color: var(--cardfoot-on, #0a1630); padding: 1.2mm 3.2mm; min-height: 12mm; }
     .pc-notice { font-size: 5.6pt; font-weight: 700; line-height: 1.3; }
-    .pc-dir { text-align: center; flex: none; background: rgba(255,255,255,.97); border-radius: 1mm; padding: .5mm 1.6mm; }
-    .pc-dir small { display: block; font-size: 4.8pt; font-weight: 800; color: #0a1630; }
+    .pc-dir { text-align: center; flex: none; background: none; border: 0; box-shadow: none; padding: .5mm 1.6mm; }
+    .pc-dir small { display: block; font-size: 4.8pt; font-weight: 800; color: var(--card-txt, #fff); }
     .pc-dir img { height: 9mm; max-width: 26mm; object-fit: contain; display: block; margin: 0 auto; }
     .pc-dir em { display: block; height: 7mm; width: 20mm; }
     .pc.v .pc-head { flex-direction: column; text-align: center; padding: 2mm; gap: 1mm; }
@@ -467,14 +483,7 @@
       .sp-clas-page { break-after: page; page-break-after: always; } .sp-clas-page:last-child { break-after: auto; page-break-after: auto; }
       .sp-poules { grid-template-columns: 1fr 1fr; gap: 4px 10px; } .sp-clas-page .sp-tbl th, .sp-clas-page .sp-tbl td { padding: 1px 3px; font-size: .68rem; } .br-m { font-size: .66rem; padding: 0 4px; } .br-c { display: none; } .br-col { min-width: 140px; gap: 3px; } .br-h { font-size: .66rem; } .sp-clas-page .bulletin-title { margin: 0.3rem 0 !important; } .sp-clas-page .doc-header { margin-bottom: .2rem !important; }
     }
-    .hon-quote { text-align: center; font-style: italic; font-size: .8rem; color: #8a6508; margin: 8px 0 2px; }
-    @media (max-width: 760px) { .hon-podium { flex-direction: column; align-items: stretch; } .hon-podium .hon-card { max-width: none; } .hon-podium .hon-card.r1 { order: -1; } }
     @media print {
-      body.print-hon .hon-page { max-width: none; margin: 0; height: 192mm; overflow: hidden; break-after: page; page-break-after: always; box-sizing: border-box; zoom: .92; }
-      body.print-hon .hon-page:last-child { break-after: auto; page-break-after: auto; }
-      body.print-hon .hon-podium { flex-direction: row !important; align-items: flex-end !important; }
-      body.print-hon .hon-podium .hon-card { max-width: 330px !important; }
-      body.print-hon .hon-podium .hon-card.r1 { order: 0; transform: none; }
     }
     .tbl-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
     .tbl-tools input { flex: 0 0 auto; width: calc(12ch + 28px); min-width: 0; }
@@ -660,7 +669,7 @@
 </style>
 </head>
 <body class="locked">
-<div class="theme-float no-print"><button type="button" class="btn btn-light ui-btn" id="btnZoomOut2">A−</button><button type="button" class="btn btn-light ui-btn" id="btnZoomIn2">A+</button><button type="button" class="btn btn-light ui-btn" id="btnTheme2">🌙</button></div>
+<div class="theme-float no-print"><button type="button" class="btn btn-light ui-btn" id="btnTheme2">🌙</button></div>
 
 <div class="login-screen" id="loginScreen">
   <div class="login-card">
@@ -729,7 +738,7 @@
       <button type="button" class="btn btn-light hidden" id="btnInstallApp">📲 Installer</button>
       <button type="button" class="btn btn-light" id="btnShareApp" title="Partager le lien de l'application">🔗 Partager</button>
       <button type="button" class="btn btn-light" id="btnMySig" title="Ajouter ma signature">✍ Ma signature</button><input type="file" id="mySigFile" accept="image/*" class="hidden" />
-      <select id="selFont" class="ui-btn" title="Police du texte" style="width:auto; padding:6px 8px; border-radius:8px;"><option value="">Police : standard</option><optgroup label="Polices de l'appareil"><option value="Arial, Helvetica, sans-serif">Arial</option><option value="Verdana, Geneva, sans-serif">Verdana</option><option value="Tahoma, Geneva, sans-serif">Tahoma</option><option value="'Trebuchet MS', sans-serif">Trebuchet MS</option><option value="'Segoe UI', Roboto, sans-serif">Segoe UI</option><option value="Calibri, Carlito, sans-serif">Calibri</option><option value="'Century Gothic', 'URW Gothic', sans-serif">Century Gothic</option><option value="Georgia, serif">Georgia</option><option value="'Times New Roman', Times, serif">Times New Roman</option><option value="'Palatino Linotype', Palatino, serif">Palatino</option><option value="Garamond, serif">Garamond</option><option value="'Book Antiqua', Palatino, serif">Book Antiqua</option><option value="'Courier New', monospace">Courier New</option><option value="'Comic Sans MS', 'Comic Neue', cursive">Comic Sans (facile à lire)</option></optgroup><optgroup label="Polices en ligne (Internet requis)"><option value="'Roboto', sans-serif" data-gf="Roboto">Roboto</option><option value="'Open Sans', sans-serif" data-gf="Open+Sans">Open Sans</option><option value="'Lato', sans-serif" data-gf="Lato">Lato</option><option value="'Montserrat', sans-serif" data-gf="Montserrat">Montserrat</option><option value="'Poppins', sans-serif" data-gf="Poppins">Poppins</option><option value="'Nunito', sans-serif" data-gf="Nunito">Nunito</option><option value="'Source Sans 3', sans-serif" data-gf="Source+Sans+3">Source Sans 3</option><option value="'Ubuntu', sans-serif" data-gf="Ubuntu">Ubuntu</option><option value="'Inter', sans-serif" data-gf="Inter">Inter</option><option value="'Merriweather', sans-serif" data-gf="Merriweather">Merriweather</option><option value="'Lora', sans-serif" data-gf="Lora">Lora</option><option value="'Playfair Display', sans-serif" data-gf="Playfair+Display">Playfair Display</option><option value="'Cairo', sans-serif" data-gf="Cairo">Cairo (arabe)</option><option value="'Amiri', sans-serif" data-gf="Amiri">Amiri (arabe)</option><option value="'Atkinson Hyperlegible', sans-serif" data-gf="Atkinson+Hyperlegible">Atkinson Hyperlegible</option><option value="'Lexend', sans-serif" data-gf="Lexend">Lexend (lecture facile)</option></optgroup></select><select id="selSize" class="ui-btn" title="Taille du texte" style="width:auto; padding:6px 8px; border-radius:8px;"></select><button type="button" class="btn btn-light ui-btn" id="btnZoomOut" title="Réduire la taille du texte">A−</button><button type="button" class="btn btn-light ui-btn" id="btnZoomIn" title="Agrandir la taille du texte">A+</button><button type="button" class="btn btn-light ui-btn" id="btnTheme" title="Mode sombre / clair">🌙</button>
+      <button type="button" class="btn btn-light ui-btn" id="btnTheme" title="Mode sombre / clair">🌙</button>
       <button type="button" class="btn btn-light hidden" id="btnBack" title="Revenir à l'écran précédent">← Retour</button>
       <button type="button" class="btn btn-light" id="btnLogout">Déconnexion</button>
     </div>
@@ -940,6 +949,16 @@
 
   <!-- ONGLET 3 : CONFIGURATION DES MATIÈRES & ÉLÈVES -->
   <section id="sec_CONFIG" class="hidden">
+    <div data-part="CONF" data-all="1" class="card" id="dispCard">
+      <h2 style="font-size: 1.05rem; margin-bottom: 4px;">Affichage : langue, taille et police</h2>
+      <p style="font-size:.8rem; color:var(--muted); margin-bottom:10px;">Ces réglages sont propres à cet appareil : ils ne changent rien pour les autres utilisateurs.</p>
+      <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
+        <label style="font-size:.82rem;">Langue<span id="dispLang" style="display:block;"></span></label>
+        <label style="font-size:.82rem;">Taille du texte<span style="display:block;"><select id="selSize" style="width:auto;"></select></span></label>
+        <label style="font-size:.82rem;">Police<span style="display:block;"><select id="selFont" title="Police du texte" style="width:auto;"><option value="">Standard</option><optgroup label="Polices de l'appareil"><option value="Arial, Helvetica, sans-serif">Arial</option><option value="Verdana, Geneva, sans-serif">Verdana</option><option value="Tahoma, Geneva, sans-serif">Tahoma</option><option value="'Trebuchet MS', sans-serif">Trebuchet MS</option><option value="'Segoe UI', Roboto, sans-serif">Segoe UI</option><option value="Calibri, Carlito, sans-serif">Calibri</option><option value="'Century Gothic', 'URW Gothic', sans-serif">Century Gothic</option><option value="Georgia, serif">Georgia</option><option value="'Times New Roman', Times, serif">Times New Roman</option><option value="'Palatino Linotype', Palatino, serif">Palatino</option><option value="Garamond, serif">Garamond</option><option value="'Book Antiqua', Palatino, serif">Book Antiqua</option><option value="'Courier New', monospace">Courier New</option><option value="'Comic Sans MS', 'Comic Neue', cursive">Comic Sans (facile à lire)</option></optgroup><optgroup label="Polices en ligne (Internet requis)"><option value="'Roboto', sans-serif" data-gf="Roboto">Roboto</option><option value="'Open Sans', sans-serif" data-gf="Open+Sans">Open Sans</option><option value="'Lato', sans-serif" data-gf="Lato">Lato</option><option value="'Montserrat', sans-serif" data-gf="Montserrat">Montserrat</option><option value="'Poppins', sans-serif" data-gf="Poppins">Poppins</option><option value="'Nunito', sans-serif" data-gf="Nunito">Nunito</option><option value="'Source Sans 3', sans-serif" data-gf="Source+Sans+3">Source Sans 3</option><option value="'Ubuntu', sans-serif" data-gf="Ubuntu">Ubuntu</option><option value="'Inter', sans-serif" data-gf="Inter">Inter</option><option value="'Merriweather', sans-serif" data-gf="Merriweather">Merriweather</option><option value="'Lora', sans-serif" data-gf="Lora">Lora</option><option value="'Playfair Display', sans-serif" data-gf="Playfair+Display">Playfair Display</option><option value="'Cairo', sans-serif" data-gf="Cairo">Cairo (arabe)</option><option value="'Amiri', sans-serif" data-gf="Amiri">Amiri (arabe)</option><option value="'Atkinson Hyperlegible', sans-serif" data-gf="Atkinson+Hyperlegible">Atkinson Hyperlegible</option><option value="'Lexend', sans-serif" data-gf="Lexend">Lexend (lecture facile)</option></optgroup></select></span></label>
+      </div>
+      <p style="margin-top:12px; font-family:var(--ui-font); font-size:.95rem;">Aperçu : Le Groupe Scolaire félicite les meilleurs élèves — 0123456789</p>
+    </div>
     <div data-part="CONF" class="card no-print hidden" id="backupBox" style="margin-bottom:0.75rem;"></div>
     <div data-part="CONF" class="card no-print" id="syncCard">
       <h2 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Synchronisation en ligne (Firebase)</h2>
@@ -1515,6 +1534,7 @@
       <button type="button" class="btn btn-primary no-print" id="btnPrintHonneur">Imprimer / Enregistrer en PDF</button>
     </div>
     <div class="no-print" id="honSel" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:1rem; align-items:center;"></div>
+    <div class="card no-print" id="honDesign" style="margin-bottom:1rem; display:none;"></div>
     <div class="card" id="honArea"></div>
   </section>
 
@@ -3962,7 +3982,7 @@ return r('./index');})();
     EDT:      { label: () => 'Emplois du temps', allowed: () => !!currentUser },
     ELEVES:   { label: () => 'Élèves', allowed: () => can('config') || can('inscription') || can('archivage') },
     MATIERES: { label: () => 'Matières et coefficients', allowed: () => canMat() },
-    CONFIG:   { label: () => 'Configuration', allowed: () => can('config') },
+    CONFIG:   { label: () => 'Configuration', allowed: () => true },
     FINANCES: { label: () => (can('fin_view') || can('fin_edit')) ? 'Scolarité & paie' : 'Scolarité', allowed: () => can('fin_view') || can('fin_edit') || can('fin_own') },
     BILAN:    { label: () => 'Revenu annuel', allowed: () => can('fin_view') || can('fin_edit') || can('config') },
     RECH:     { label: () => 'Recherche élève', allowed: () => can('bulletin_all') || can('fin_view') || can('config') },
@@ -4440,7 +4460,7 @@ return r('./index');})();
     const myMoy = r2b((rankings.find(r => r.id === student.id) || { moyGen: 0 }).moyGen);
     const rankNum = 1 + rankings.filter(r => r2b(r.moyGen) > myMoy).length;
     const isExAequo = rankings.findIndex(r => r2b(r.moyGen) === myMoy) !== rankings.findIndex(r => r.id === student.id);
-    const rankLabel = abandonB ? '—' : `${rankNum}${rankNum === 1 ? 'er' : 'ème'}${isExAequo ? ' ex' : ''} / ${classStudents().filter(s => !(annB && isAbandon(s, cycle))).length}`;
+    const rankLabel = abandonB ? '—' : `${rankNum}${ordF(rankNum, student.sexe)}${isExAequo ? ' ex' : ''} / ${classStudents().filter(s => !(annB && isAbandon(s, cycle))).length}`;
 
     const bul = computeStudentBulletin(student);
 
@@ -4525,7 +4545,7 @@ return r('./index');})();
     [...sec.children].forEach(el => {
       let keep = el.dataset.part === part;
       if (keep) {
-        if (part === 'CONF') keep = full;
+        if (part === 'CONF') keep = full || !!el.dataset.all;
         else if (part === 'MAT') keep = el.id === 'xchgCard' ? (mat || insc || can('notes_edit') || can('notes_view')) : mat;
         else {
           keep = insc || arch;
@@ -4914,7 +4934,7 @@ return r('./index');})();
       <td>${esc(r.st.matricule)}</td>
       <td><strong>${esc(full(r.st))}</strong></td>
       <td class="text-center highlight-green"><strong>${r.ab ? '—' : fmt(r.cur)}</strong></td>
-      <td class="text-center"><strong>${r.ab ? '—' : r.rang + (r.rang === 1 ? 'er' : 'ème') + (r.ex ? ' ex' : '')}</strong></td>
+      <td class="text-center"><strong>${r.ab ? '—' : r.rang + ordF(r.rang, r.st.sexe) + (r.ex ? ' ex' : '')}</strong></td>
       <td>${r.ab ? '' : getMention(r.cur, cycle)}</td>
     </tr>`).join('');
 
@@ -4923,7 +4943,7 @@ return r('./index');})();
       document.getElementById('resMeritHead').innerHTML = `<tr><th class="text-center">Nº</th><th>Matricule</th><th>Prénoms et Nom</th><th class="text-center">Sexe</th>${subs0.map(x => `<th class="text-center" style="font-size:0.7rem; padding:4px 3px;">${esc(x.nom)}<br><small>coef ${x.coef}</small></th>`).join('')}<th class="text-center">Total</th><th class="text-center">Moyenne générale</th><th class="text-center">Rang</th><th>Observation</th></tr>`;
       document.getElementById('resMeritBody').innerHTML = rows.map((r, i) => {
         const b = computeStudentBulletin(r.st, cycle);
-        return `<tr><td class="text-center">${i + 1}</td><td>${esc(r.st.matricule)}</td><td><strong>${esc(full(r.st))}</strong></td><td class="text-center">${r.st.sexe === 'F' ? 'F' : 'M'}</td>${b.rows.map(x => `<td class="text-center" style="font-size:0.78rem; padding:4px 3px;">${fmt(x.pts)}</td>`).join('')}<td class="text-center"><strong>${fmt(b.totalPoints)}</strong></td><td class="text-center highlight-green"><strong>${r.ab ? '—' : fmt(r.cur)}</strong></td><td class="text-center"><strong>${r.ab ? '—' : r.rang + (r.rang === 1 ? 'er' : 'ème') + (r.ex ? ' ex' : '')}</strong></td><td>${r.ab ? '' : getMention(r.cur, cycle)}</td></tr>`;
+        return `<tr><td class="text-center">${i + 1}</td><td>${esc(r.st.matricule)}</td><td><strong>${esc(full(r.st))}</strong></td><td class="text-center">${r.st.sexe === 'F' ? 'F' : 'M'}</td>${b.rows.map(x => `<td class="text-center" style="font-size:0.78rem; padding:4px 3px;">${fmt(x.pts)}</td>`).join('')}<td class="text-center"><strong>${fmt(b.totalPoints)}</strong></td><td class="text-center highlight-green"><strong>${r.ab ? '—' : fmt(r.cur)}</strong></td><td class="text-center"><strong>${r.ab ? '—' : r.rang + ordF(r.rang, r.st.sexe) + (r.ex ? ' ex' : '')}</strong></td><td>${r.ab ? '' : getMention(r.cur, cycle)}</td></tr>`;
       }).join('');
       document.getElementById('resMeritHeader').innerHTML = docHeaderHtml(`<p style="font-size:0.85rem; margin-top:0.7rem;">Classe : <strong>${esc(appState.classe || '')}</strong></p>`);
       document.getElementById('resMeritTitre').textContent = 'Résultats par matière (notes coefficiées) — ordre de mérite — ' + periodLabel();
@@ -6941,6 +6961,23 @@ return r('./index');})();
     "Bien joué {p} ! Vos efforts sont récompensés. Un peu plus de régularité et vous atteindrez les premières places.",
     "Félicitations {p} pour ce classement. C'est une étape, non une limite : travaillez avec courage et vous irez plus loin."
   ];
+  // Personnalisation du tableau d'honneur : modèles de couleurs et dispositions (enregistrés avec les infos de l'école)
+  const HON_PRESETS = [
+    { id: 'bleu', nom: 'Bleu et or (modèle)', c: { bg1: '#0a2d68', bg2: '#12449a', acc: '#f2b632', band: '#1b4f8f', bandtxt: '#ffffff', title: '#ffffff', num: '#1b4f8f', txt: '#1d2b45', wave: '#ffffff', pilltxt: '#0e3a82' } },
+    { id: 'vert', nom: 'Vert et or', c: { bg1: '#073d22', bg2: '#16803c', acc: '#f6c431', band: '#146c36', bandtxt: '#ffffff', title: '#ffffff', num: '#146c36', txt: '#1c2a22', wave: '#ffffff', pilltxt: '#0b4d2c' } },
+    { id: 'drapeau', nom: 'Rouge, or et vert (Guinée)', c: { bg1: '#8f141d', bg2: '#d62d2d', acc: '#f6c431', band: '#1e9a4b', bandtxt: '#ffffff', title: '#ffffff', num: '#b3202a', txt: '#2a1a1a', wave: '#ffffff', pilltxt: '#7a1219' } },
+    { id: 'bordeaux', nom: 'Bordeaux et or', c: { bg1: '#4a0b1c', bg2: '#8a1c3a', acc: '#f2c14e', band: '#7a1a33', bandtxt: '#ffffff', title: '#ffffff', num: '#7a1a33', txt: '#2b1620', wave: '#ffffff', pilltxt: '#4a0b1c' } },
+    { id: 'noir', nom: 'Noir et or (prestige)', c: { bg1: '#0a0a0e', bg2: '#25252e', acc: '#e0b13a', band: '#17171f', bandtxt: '#f2d27a', title: '#ffffff', num: '#17171f', txt: '#222222', wave: '#faf7ee', pilltxt: '#17171f' } },
+    { id: 'violet', nom: 'Violet et rose', c: { bg1: '#34145f', bg2: '#6a2fb0', acc: '#ff9ec7', band: '#5a2a9a', bandtxt: '#ffffff', title: '#ffffff', num: '#5a2a9a', txt: '#2a1b40', wave: '#ffffff', pilltxt: '#34145f' } },
+    { id: 'turquoise', nom: 'Turquoise et orange', c: { bg1: '#04485a', bg2: '#0b8ea3', acc: '#ff9f1c', band: '#0b6f80', bandtxt: '#ffffff', title: '#ffffff', num: '#0b6f80', txt: '#12333b', wave: '#ffffff', pilltxt: '#04485a' } },
+    { id: 'royal', nom: 'Bleu ciel et jaune', c: { bg1: '#0b4f9c', bg2: '#38a3e8', acc: '#ffd23f', band: '#0b4f9c', bandtxt: '#ffffff', title: '#ffffff', num: '#0b4f9c', txt: '#12304f', wave: '#ffffff', pilltxt: '#0b4f9c' } },
+    { id: 'clair', nom: 'Clair (économise l\'encre)', c: { bg1: '#fff8e1', bg2: '#ffffff', acc: '#d4a017', band: '#12449a', bandtxt: '#ffffff', title: '#12449a', num: '#12449a', txt: '#1d2b45', wave: '#fdf1c7', pilltxt: '#12449a' } }
+  ];
+  const HON_COLS = [['bg1', 'Fond (haut)'], ['bg2', 'Fond (bas)'], ['acc', 'Couleur d\'accent (cadres, vague)'], ['wave', 'Vague du bas'], ['title', 'Titre et en-tête'], ['band', 'Bandeau des noms'], ['bandtxt', 'Texte des noms'], ['num', 'Rang, moyenne, mention'], ['txt', 'Commentaires'], ['pilltxt', 'Texte du niveau']];
+  const HON_LAYS = [['podium', 'Podium (modèle : 1er au centre, plus haut)'], ['line', 'Ligne alignée (1er, 2e, 3e de gauche à droite)'], ['big', 'Premier en grand']];
+  function honCfg() { const d = appState.direction = appState.direction || {}; const c = d.honCfg = d.honCfg || {}; c.colors = Object.assign({}, HON_PRESETS[0].c, c.colors || {}); c.layout = c.layout || 'podium'; return c; }
+  const honVars = c => HON_COLS.map(([k]) => `--hn-${k}:${c.colors[k]}`).join(';');
+  const ordF = (n, sexe) => n === 1 ? (sexe === 'F' ? 'ère' : 'er') : 'ème';
   const honIdx = m20 => Math.min(9, Math.max(0, 19 - Math.floor(m20 + 1e-9)));
   const HON_TITRE = ["Prix d'Excellence", "Prix de Distinction", "Prix de Mérite"];
   function honneurAssign(top, pren) {
@@ -6983,18 +7020,45 @@ return r('./index');})();
     const coms = appState.honneurCom || {};
     const pren = st => (st.prenom || st.nom || '').toString().trim().split(/\s+/)[0] || 'cher élève';
     const hdrFor = pid => docHeaderHtml(`<p style="font-size:0.85rem; margin-top:0.7rem;">Période : <strong>${esc(periodLabel(pid))}</strong></p>`);
+    const fr2 = n => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',');
     const card = (d, i) => {
       const ph = photoOf(d.st), k = d.st.id + '|' + d.pid, auto = d.msg;
       const ini = (full(d.st).trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('') || '?').toUpperCase();
-      return `<div class="hon-card r${i + 1}">${i === 0 ? `<div class="hon-crownwrap">${crownSvg(64, '#ffd84d', '#b8860b')}</div>` : ''}<div class="hon-prize">${HON_TITRE[i]}</div><div class="hon-medal">${medalSvg(i, i === 0 ? 50 : 40)}</div>${ph ? `<img class="hon-photo" src="${ph}" alt="" />` : `<div class="hon-photo hon-ph">${esc(ini)}</div>`}<strong class="hon-name">${esc(full(d.st))}</strong><div class="hon-cl">${esc(d.st.classe)}</div><div style="margin-top:3px;"><span class="badge badge-ok">${fmt(d.m)} / ${d.bar}</span> <span class="hon-ment">${getMention(d.m, d.cyc)}</span></div><div class="hon-com" contenteditable="true" data-k="${esc(k)}" data-auto="${esc(auto)}">${esc(coms[k] || auto)}</div></div>`;
+      return `<div class="hn-col p${i + 1}"><div class="hn-frame">${ph ? `<img src="${ph}" alt="" />` : `<div class="hon-ph">${esc(ini)}</div>`}</div><div class="hn-name">${esc(full(d.st))}</div><div class="hn-rank"><div class="hn-num">${i + 1}</div><div><span class="hn-ord">${ordF(i + 1, d.st.sexe)}</span><div class="hn-info">Niveau: ${esc(d.st.classe)}<br>Moyenne : ${fr2(d.m)}${d.bar === 10 ? ' / 10' : ''}<br>Mention : ${getMention(d.m, d.cyc)}</div></div></div><div class="hon-com" contenteditable="true" data-k="${esc(k)}" data-auto="${esc(auto)}">${esc(coms[k] || auto)}</div></div>`;
     };
+    const dg = appState.direction || {};
+    const logoBox = () => `<div class="hn-logo">${dg.logo ? `<img src="${dg.logo}" alt="" />` : schoolNameHtml()}</div>`;
     const html = order.map(l => {
       const top = groups[l].sort((a, b) => b.n20 - a.n20).slice(0, 3); honneurAssign(top, pren);
-      const seq = top.length === 3 ? [1, 0, 2] : top.length === 2 ? [1, 0] : [0];
-      return `<div class="hon-page">${hdrFor(top[0].pid)}<div class="hon-banner">${crownSvg(34, '#ffd84d', '#b8860b')}<div><h2>Tableau d'honneur</h2><div class="hon-lvl">${l} — ${esc(periodLabel(top[0].pid))} — Année scolaire ${START_YEAR} - ${START_YEAR + 1}</div></div>${crownSvg(34, '#ffd84d', '#b8860b')}</div><div class="hon-podium">${seq.map(i => card(top[i], i)).join('')}</div><div class="hon-quote">« Le succès est la somme de petits efforts répétés jour après jour. » — Toute l'équipe pédagogique vous félicite et vous encourage.</div>${signFoot()}</div>`;
+      const pl = periodLabel(top[0].pid);
+      const dd = appState.direction || {}, hc = honCfg();
+      return `<div class="hon-page lay-${esc(hc.layout)}${hc.com === false ? ' lay-nocom' : ''}" style="${honVars(hc)}"><div class="hn-gold"></div><div class="hn-white"></div><div class="hn-hl">${esc(dd.mepu || 'MEPU-A')}<br>IRE : ${esc(dd.ire || '………')}<br>DCE : ${esc(dd.dce || '………')}<br>DSEE : ${esc(dd.dsee || '………')}</div><div class="hn-hr">REPUBLIQUE DE GUINEE<br><span style="font-weight:600;">Travail - Justice - Solidarité</span></div>${logoBox()}${dd.logo ? `<div class="hn-sch">${schoolNameHtml()}</div>` : ''}<div class="hn-title"><span class="l1">Tableau d'honneur</span><span class="l2">${/ann/i.test(pl) ? esc(pl) : 'du ' + esc(pl)}</span></div><div class="hn-pill">Niveau ${esc(l)} • ${START_YEAR} - ${START_YEAR + 1}</div><div class="hn-flag"><i></i><i></i><i></i></div>${top.map((d, i) => card(d, i)).join('')}</div>`;
     }).join('');
+    const dz = document.getElementById('honDesign');
+    if (dz) {
+      const ed = can('config') || can('matieres');
+      dz.style.display = ed ? '' : 'none';
+      if (ed && !dz.contains(document.activeElement)) { const hc = honCfg();
+        dz.innerHTML = `<details><summary style="cursor:pointer; font-weight:700;">🎨 Personnaliser : couleurs et disposition</summary>
+          <p style="font-size:.8rem; color:var(--muted); margin:8px 0 4px;">Modèles de couleurs prêts à l'emploi (cliquez pour appliquer) :</p>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">${HON_PRESETS.map(pr => `<button type="button" class="btn btn-outline" data-hpre="${pr.id}" style="display:flex; gap:6px; align-items:center; padding:5px 9px;"><span style="display:inline-flex; border-radius:99px; overflow:hidden; border:1px solid #0003;"><i style="width:14px;height:16px;background:${pr.c.bg1}"></i><i style="width:14px;height:16px;background:${pr.c.acc}"></i><i style="width:14px;height:16px;background:${pr.c.band}"></i></span>${esc(pr.nom)}</button>`).join('')}</div>
+          <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; align-items:flex-end;">
+            <label style="font-size:.82rem; text-transform:none; letter-spacing:0;">Disposition<select id="honLay" style="width:auto; display:block;">${HON_LAYS.map(([v, t]) => `<option value="${v}" ${hc.layout === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+            <label style="font-size:.82rem; display:flex; gap:6px; align-items:center; text-transform:none; letter-spacing:0;"><input type="checkbox" id="honCom" ${hc.com === false ? '' : 'checked'} /> Afficher les commentaires</label>
+            <button type="button" class="btn btn-outline" id="honReset">Rétablir le modèle bleu et or</button></div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:8px; margin-top:12px;">${HON_COLS.map(([k, t]) => `<label style="font-size:.78rem; display:flex; gap:8px; align-items:center; text-transform:none; letter-spacing:0;"><input type="color" data-hcol="${k}" value="${hc.colors[k]}" style="width:38px; height:28px; padding:0; border:1px solid var(--border);" /> ${esc(t)}</label>`).join('')}</div></details>`; }
+    }
     document.getElementById('honArea').innerHTML = html || '<p style="color:var(--muted)">Aucune note saisie pour le moment.</p>';
   }
+  const honSave = () => { saveState(false); renderHonneur(); };
+  document.getElementById('honDesign').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-hpre]'); if (b) { honCfg().colors = Object.assign({}, HON_PRESETS.find(x => x.id === b.dataset.hpre).c); return honSave(); }
+    if (e.target.id === 'honReset') { appState.direction.honCfg = { layout: 'podium', colors: Object.assign({}, HON_PRESETS[0].c) }; honSave(); }
+  });
+  document.getElementById('honDesign').addEventListener('change', (e) => {
+    const t = e.target; if (t.dataset.hcol) { honCfg().colors[t.dataset.hcol] = t.value; return honSave(); }
+    if (t.id === 'honLay') { honCfg().layout = t.value; honSave(); } else if (t.id === 'honCom') { honCfg().com = t.checked; honSave(); }
+  });
   document.getElementById('honSel').addEventListener('change', (e) => {
     const c = e.target.dataset && e.target.dataset.hc; if (!c) return;
     honPer[c] = e.target.value; renderHonneur();
@@ -8884,7 +8948,7 @@ let pendingPhoto = null;
     head.innerHTML = `<tr><th>Matricule</th><th>Élève</th><th>Classe</th><th>Naissance</th>${full ? '<th class="text-center">Moy. annuelle</th><th class="text-center">Rang</th><th>Mention</th><th class="text-right">Payé</th><th class="text-right">Reste</th>' : ''}<th class="text-right">Détail</th></tr>`;
     body.innerHTML = rows.map(r => `<tr>
       <td><code>${esc(r.st.matricule)}</code></td><td><strong>${esc(r.st.nom)}</strong></td><td>${esc(r.st.classe || '—')}</td><td>${fmtDate(r.st.naissance)}</td>
-      ${full ? `<td class="text-center">${r.moy === null ? '—' : r.moy.toFixed(3) + ' / ' + r.bareme}</td><td class="text-center">${r.rang === null ? '—' : r.rang + (r.rang === 1 ? 'er' : 'ème') + ' / ' + r.eff}</td><td>${r.mention}</td><td class="text-right">${formatGNF(r.paye)}</td><td class="text-right">${formatGNF(r.reste)}</td>` : ''}
+      ${full ? `<td class="text-center">${r.moy === null ? '—' : r.moy.toFixed(3) + ' / ' + r.bareme}</td><td class="text-center">${r.rang === null ? '—' : r.rang + ordF(r.rang, r.st.sexe) + ' / ' + r.eff}</td><td>${r.mention}</td><td class="text-right">${formatGNF(r.paye)}</td><td class="text-right">${formatGNF(r.reste)}</td>` : ''}
       <td class="text-right"><button type="button" class="btn btn-outline" data-action="arch-detail" data-sid="${r.st.id}" style="padding:4px 8px; font-size:0.75rem;">Voir</button></td>
     </tr>`).join('') || `<tr><td colspan="10" style="padding:1rem; color:var(--muted);">Aucun élève ne correspond.</td></tr>`;
   }
@@ -8950,7 +9014,7 @@ let pendingPhoto = null;
       try { localStorage.setItem(K, JSON.stringify(ui)); } catch (e) {}
     };
     const zoom = d => { ui.scale = Math.max(0.9, Math.min(1.9, Math.round((ui.scale + d) * 100) / 100)); apply(); };
-    [['btnZoomIn', 0.1], ['btnZoomIn2', 0.1], ['btnZoomOut', -0.1], ['btnZoomOut2', -0.1]].forEach(([id, d]) => document.getElementById(id).addEventListener('click', () => zoom(d)));
+    [['btnZoomIn', 0.1], ['btnZoomOut', -0.1]].forEach(([id, d]) => { const b = document.getElementById(id); if (b) b.addEventListener('click', () => zoom(d)); });
     const loadGF = (fam) => { try { if (!fam || document.getElementById('gf_' + fam)) return; const l = document.createElement('link'); l.id = 'gf_' + fam; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + fam + ':wght@400;600;700;800&display=swap'; document.head.appendChild(l); } catch (e) {} };
     const gfOf = v => { const o = [...document.getElementById('selFont').options].find(x => x.value === v); return o && o.dataset.gf || ''; };
     document.getElementById('selFont').addEventListener('change', (e) => { ui.font = e.target.value; loadGF(gfOf(ui.font)); apply(); });
@@ -10190,7 +10254,7 @@ let pendingPhoto = null;
     return s;
   }
   function init(){
-    var ub=document.querySelector('header .user-box'); if(ub) ub.insertBefore(mkSel(), ub.firstChild);
+    var dl=document.getElementById('dispLang'); if(dl) dl.appendChild(mkSel());
     var lc=document.querySelector('.login-card'); if(lc){ var w=document.createElement('div'); w.className='lang-login'; w.appendChild(mkSel()); lc.insertBefore(w, lc.firstChild); }
     run();
     new MutationObserver(function(){ if(!busy) schedule(); }).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTR});
