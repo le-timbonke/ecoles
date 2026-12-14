@@ -3093,7 +3093,7 @@ return r('./index');})();
   // Année scolaire : octobre à juin (9 mensualités)
   const MOIS = ['Octobre', 'Novembre', 'Décembre', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin'];
   // Classes qui composent chaque mois, d'octobre à juin : 6ème A et 10ème A (une composition par mois et par matière)
-  const isMonthlyClass = c => /^(6|10)(è|e)me\s*A$/i.test(String(c || '').trim());
+  const isMonthlyClass = c => /^(6|10)(è|e)me\s*A$/i.test(String(c || '').trim()) || /termin/i.test(String(c || ''));
   const monthDe = m => (/^[AEIOUÉÈ]/i.test(m) ? "d'" : 'de ') + m;
   const MONTH_PERIODS = MOIS.map((m, i) => ({ id: 'M' + (i + 1), label: 'Composition du mois ' + monthDe(m), court: m, titre: 'RÉSULTAT de la composition du mois ' + monthDe(m), mensuel: true }));
   const periodsFor = (cyc, classe) => isMonthlyClass(classe) ? MONTH_PERIODS : (PERIODS[cyc] || PERIODS.COLLEGE);
@@ -6997,11 +6997,21 @@ return r('./index');})();
   };
   // Période propre à chaque cycle (Primaire = trimestres, Collège / Lycée = semestres) : plus besoin de choisir une classe
   const honPer = {};
-  const honPeriods = cyc => [...PERIODS[cyc], ANNUEL];
+  const honPeriods = cyc => [...PERIODS[cyc], ...MONTH_PERIODS, ANNUEL];
+  // Mois de chaque période pour les classes à composition mensuelle : c'est la composition du DERNIER mois qui compte (1er trimestre = décembre ; 1er semestre = janvier)
+  const HON_TERM = { T1: [0, 1, 2], T2: [3, 4, 5], T3: [6, 7, 8], S1: [0, 1, 2, 3], S2: [4, 5, 6, 7, 8] };
+  // Bulletin d'honneur : mois / trimestre / semestre / année, y compris pour les classes qui composent chaque mois
+  function honBulletin(st, cyc, pid) {
+    if (isMonthlyClass(st.classe) && HON_TERM[pid]) {
+      const vals = HON_TERM[pid].map(i => 'M' + (i + 1)).filter(m => !periodEmpty(st, m)).map(m => computeStudentBulletin(st, cyc, m)).filter(b => b.totalCoef > 0 && b.moyGen > 0);
+      if (vals.length) return { totalCoef: 1, moyGen: vals[vals.length - 1].moyGen }; // composition de fin de période (décembre, mars, juin / janvier, juin)
+    }
+    return computeStudentBulletin(st, cyc, pid);
+  }
   function honPid(cyc) {
     if (honPer[cyc] && honPeriods(cyc).some(p => p.id === honPer[cyc])) return honPer[cyc];
     if (honPeriods(cyc).some(p => p.id === appState.periode)) return appState.periode;
-    const has = pid => appState.students.some(st => (classCycle(st.classe) || appState.cycle) === cyc && computeStudentBulletin(st, cyc, pid).moyGen > 0);
+    const has = pid => appState.students.some(st => (classCycle(st.classe) || appState.cycle) === cyc && honBulletin(st, cyc, pid).moyGen > 0);
     const l = PERIODS[cyc].slice().reverse().find(p => has(p.id));
     return l ? l.id : PERIODS[cyc][0].id;
   }
@@ -7010,11 +7020,11 @@ return r('./index');})();
   function renderHonneur() {
     const groups = {};
     appState.students.forEach(st => {
-      const cyc = classCycle(st.classe) || appState.cycle, pid = honPid(cyc), b = computeStudentBulletin(st, cyc, pid);
+      const cyc = classCycle(st.classe) || appState.cycle, pid = honPid(cyc), b = honBulletin(st, cyc, pid);
       if (b.totalCoef > 0 && b.moyGen > 0) { const bar = cyc === 'PRIMAIRE' ? 10 : 20; (groups[honCycle(st.classe, cyc)] = groups[honCycle(st.classe, cyc)] || []).push({ st, m: b.moyGen, bar, n20: b.moyGen * 20 / bar, cyc, pid }); }
     });
     const selBox = document.getElementById('honSel');
-    if (selBox && !selBox.contains(document.activeElement)) selBox.innerHTML = [['PRIMAIRE', 'Préscolaire / Primaire'], ['COLLEGE', 'Collège / Lycée']].map(([c, t]) => `<label style="font-size:0.85rem; display:flex; gap:6px; align-items:center;">${t} — période :<select data-hc="${c}" style="width:auto;">${honPeriods(c).map(p => `<option value="${p.id}" ${p.id === honPid(c) ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></label>`).join('');
+    if (selBox && !selBox.contains(document.activeElement)) selBox.innerHTML = [['PRIMAIRE', 'Préscolaire / Primaire'], ['COLLEGE', 'Collège / Lycée']].map(([c, t]) => `<label style="font-size:0.85rem; display:flex; gap:6px; align-items:center;">${t} — période :<select data-hc="${c}" style="width:auto;">${[[PERIODS[c], c === 'PRIMAIRE' ? 'Trimestres' : 'Semestres'], [MONTH_PERIODS, 'Compositions mensuelles (6ème A, 10ème A, Terminales)'], [[ANNUEL], 'Année']].map(([l, g]) => `<optgroup label="${g}">${l.map(p => `<option value="${p.id}" ${p.id === honPid(c) ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</optgroup>`).join('')}</select></label>`).join('');
     document.getElementById('honSub').textContent = 'Les 3 meilleurs élèves de chaque cycle, toutes classes confondues • page paysage • cliquez sur un commentaire pour le modifier';
     const full = st => [st.prenom, st.nomFamille].filter(Boolean).join(' ') || st.nom;
     const order = ['Préscolaire', 'Primaire', 'Collège / Lycée'].filter(l => groups[l]);
@@ -7033,7 +7043,7 @@ return r('./index');})();
       const top = groups[l].sort((a, b) => b.n20 - a.n20).slice(0, 3); honneurAssign(top, pren);
       const pl = periodLabel(top[0].pid);
       const dd = appState.direction || {}, hc = honCfg();
-      return `<div class="hon-page lay-${esc(hc.layout)}${hc.com === false ? ' lay-nocom' : ''}" style="${honVars(hc)}"><div class="hn-gold"></div><div class="hn-white"></div><div class="hn-hl">${esc(dd.mepu || 'MEPU-A')}<br>IRE : ${esc(dd.ire || '………')}<br>DCE : ${esc(dd.dce || '………')}<br>DSEE : ${esc(dd.dsee || '………')}</div><div class="hn-hr">REPUBLIQUE DE GUINEE<br><span style="font-weight:600;">Travail - Justice - Solidarité</span></div>${logoBox()}${dd.logo ? `<div class="hn-sch">${schoolNameHtml()}</div>` : ''}<div class="hn-title"><span class="l1">Tableau d'honneur</span><span class="l2">${/ann/i.test(pl) ? esc(pl) : 'du ' + esc(pl)}</span></div><div class="hn-pill">Niveau ${esc(l)} • ${START_YEAR} - ${START_YEAR + 1}</div><div class="hn-flag"><i></i><i></i><i></i></div>${top.map((d, i) => card(d, i)).join('')}</div>`;
+      return `<div class="hon-page lay-${esc(hc.layout)}${hc.com === false ? ' lay-nocom' : ''}" style="${honVars(hc)}"><div class="hn-gold"></div><div class="hn-white"></div><div class="hn-hl">${esc(dd.mepu || 'MEPU-A')}<br>IRE : ${esc(dd.ire || '………')}<br>DCE : ${esc(dd.dce || '………')}<br>DSEE : ${esc(dd.dsee || '………')}</div><div class="hn-hr">REPUBLIQUE DE GUINEE<br><span style="font-weight:600;">Travail - Justice - Solidarité</span></div>${logoBox()}${dd.logo ? `<div class="hn-sch">${schoolNameHtml()}</div>` : ''}<div class="hn-title"><span class="l1">Tableau d'honneur</span><span class="l2">${/ann|compo/i.test(pl) ? esc(pl) : 'du ' + esc(pl)}</span></div><div class="hn-pill">Niveau ${esc(l)} • ${START_YEAR} - ${START_YEAR + 1}</div><div class="hn-flag"><i></i><i></i><i></i></div>${top.map((d, i) => card(d, i)).join('')}</div>`;
     }).join('');
     const dz = document.getElementById('honDesign');
     if (dz) {
