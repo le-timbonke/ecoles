@@ -1542,6 +1542,7 @@
         <p style="font-size: 0.82rem; color: var(--muted);" id="honSub"></p>
       </div>
       <button type="button" class="btn btn-primary no-print" id="btnPrintHonneur">Imprimer / Enregistrer en PDF</button>
+      <button type="button" class="btn btn-outline no-print" id="btnImgHonneur">🖼 Enregistrer en image (PNG)</button>
     </div>
     <div class="no-print" id="honSel" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:1rem; align-items:center;"></div>
     <div class="card no-print" id="honDesign" style="margin-bottom:1rem; display:none;"></div>
@@ -3839,7 +3840,7 @@ return r('./index');})();
           const b = computeStudentBulletin(st), cyc = classCycle(st.classe) || appState.cycle, lim = cyc === 'PRIMAIRE' ? 5 : 10;
           const weak = b.rows.filter(r => r.moy > 0 && r.moy < lim).sort((a, c) => a.moy - c.moy);
           const nbRev = nm => crsVisible().filter(x => x.type === 'REVISION' && x.classe === st.classe && String(x.matiere || '').toLowerCase() === String(nm).toLowerCase()).length;
-          rhtml += `<div style="margin-bottom:8px;"><strong>${esc(prenomNom(st.nom))}</strong> (${esc(st.classe)}) — ` + (weak.length ? 'matières à réviser en priorité : ' + weak.map(r => `<button type="button" class="btn btn-outline" data-crmat="${esc(r.nom)}" data-crcl="${esc(st.classe)}" style="padding:2px 8px; margin:2px;">${esc(r.nom)} (${r.moy.toFixed(1)}) · ${nbRev(r.nom)} fiche(s)</button>`).join('') : 'aucune matière en difficulté pour le moment. Continuez ainsi ! 🎉') + '</div>';
+          rhtml += `<div style="margin-bottom:8px;"><strong>${esc(prenomNom(st.nom))}</strong> (${esc(st.classe)}) — ` + (weak.length ? 'matières à réviser en priorité : ' + weak.map(r => `<button type="button" class="btn btn-outline" data-crmat="${esc(r.nom)}" data-crcl="${esc(st.classe)}" style="padding:2px 8px; margin:2px;">${esc(r.nom)} (${r.moy.toFixed(3)}) · ${nbRev(r.nom)} fiche(s)</button>`).join('') : 'aucune matière en difficulté pour le moment. Continuez ainsi ! 🎉') + '</div>';
         } catch (e) {}
       });
     }
@@ -5034,7 +5035,7 @@ return r('./index');})();
       const avg = moys.reduce((a, b) => a + b, 0) / st.length;
       const ok = moys.filter(m => m >= bareme / 2).length;
       const bars = [
-        { v: avg, max: bareme, color: priCol(), text: avg.toFixed(2), name: 'Moyenne /' + bareme },
+        { v: avg, max: bareme, color: priCol(), text: avg.toFixed(3), name: 'Moyenne /' + bareme },
         { v: ok, max: st.length, color: '#2563eb', text: p2(ok / st.length) + '%', name: 'Taux de réussite' }
       ];
       if (showFin) { const att = st.reduce((a, x) => a + feeDue(x), 0), per = st.reduce((a, x) => a + feePaid(x), 0), r = att ? per / att : 0; bars.push({ v: r, max: 1, color: '#f59e0b', text: p2(r) + '%', name: 'Recouvrement' }); }
@@ -7031,7 +7032,7 @@ return r('./index');})();
     const groups = {};
     appState.students.forEach(st => {
       const cyc = classCycle(st.classe) || appState.cycle, pid = honPid(cyc), b = honBulletin(st, cyc, pid);
-      if (b.totalCoef > 0 && b.moyGen > 0) { const bar = cyc === 'PRIMAIRE' ? 10 : 20; (groups[honCycle(st.classe, cyc)] = groups[honCycle(st.classe, cyc)] || []).push({ st, m: b.moyGen, bar, n20: b.moyGen * 20 / bar, cyc, pid }); }
+      if (b.totalCoef > 0 && b.moyGen > 0) { const bar = cyc === 'PRIMAIRE' ? 10 : 20; (groups[honCycle(st.classe, cyc)] = groups[honCycle(st.classe, cyc)] || []).push({ st, m: Math.round(b.moyGen * 1000) / 1000, bar, n20: Math.round(b.moyGen * 1000) / 1000 * 20 / bar, cyc, pid }); }
     });
     const selBox = document.getElementById('honSel');
     if (selBox && !selBox.contains(document.activeElement)) selBox.innerHTML = [['PRIMAIRE', 'Préscolaire / Primaire'], ['COLLEGE', 'Collège / Lycée']].map(([c, t]) => `<label style="font-size:0.85rem; display:flex; gap:6px; align-items:center;">${t} — période :<select data-hc="${c}" style="width:auto;">${[[PERIODS[c], c === 'PRIMAIRE' ? 'Trimestres' : 'Semestres'], [MONTH_PERIODS, 'Compositions mensuelles (6ème A, 10ème A, Terminales)'], [[ANNUEL], 'Année']].map(([l, g]) => `<optgroup label="${g}">${l.map(p => `<option value="${p.id}" ${p.id === honPid(c) ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</optgroup>`).join('')}</select></label>`).join('');
@@ -7041,7 +7042,7 @@ return r('./index');})();
     const coms = appState.honneurCom || {};
     const pren = st => (st.prenom || st.nom || '').toString().trim().split(/\s+/)[0] || 'cher élève';
     const hdrFor = pid => docHeaderHtml(`<p style="font-size:0.85rem; margin-top:0.7rem;">Période : <strong>${esc(periodLabel(pid))}</strong></p>`);
-    const fr2 = n => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',');
+    const fr2 = n => (Math.round(n * 1000) / 1000).toFixed(3).replace('.', ',');
     const card = (d, i) => {
       const ph = photoOf(d.st), k = d.st.id + '|' + d.pid, auto = d.msg;
       const ini = (full(d.st).trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('') || '?').toUpperCase();
@@ -7059,9 +7060,8 @@ return r('./index');})();
         <div class="hn-hl">${esc(dd.mepu || 'MEPU-A')}<br>IRE : ${esc(dd.ire || '………')}<br>DCE : ${esc(dd.dce || '………')}<br>DSEE : ${esc(dd.dsee || '………')}</div>
         ${lgI ? `<div class="hn-lg" style="left:21.5cqw">${lgI}</div><div class="hn-lg" style="right:21.5cqw">${lgI}</div>` : ''}
         <div class="hn-school">${sp.length > 1 ? `<small>${esc(sp[0])}</small>` : ''}<b>${esc(sp[1] || sp[0] || '')}</b><em>${esc(dd.ville || 'Conakry')} • Année scolaire ${START_YEAR} - ${START_YEAR + 1}</em></div>
-        <div class="hn-hr">REPUBLIQUE DE GUINEE<br><span style="font-weight:600;">Travail - Justice - Solidarité</span></div>
-        <div class="hn-title"><span class="l1">Tableau d'honneur</span><span class="l2">${/ann|compo/i.test(pl) ? esc(pl) : 'du ' + esc(pl)}</span></div><div class="hn-pill">Niveau ${esc(l)}</div><div class="hn-flag"><i></i><i></i><i></i></div>
-        <div class="hn-pod">${top.map((d, i) => card(d, i)).join('')}</div>
+        <div class="hn-hr">REPUBLIQUE DE GUINEE</div>
+        <div class="hn-title"><span class="l1">Tableau d'honneur</span><span class="l2">${/ann|compo/i.test(pl) ? esc(pl) : 'du ' + esc(pl)}</span></div><div class="hn-pill">Niveau ${esc(l)}</div>        <div class="hn-pod">${top.map((d, i) => card(d, i)).join('')}</div>
         <div class="hn-sgs">${sg('Le Directeur des Études', dd.etudes, 'etudes')}${sg('Le Directeur Général', dd.general, 'general')}</div></div>`;
     }).join('');
     const dz = document.getElementById('honDesign');
@@ -8166,6 +8166,30 @@ return r('./index');})();
   document.getElementById('btnPrintMerit').addEventListener('click', () => printPaie('print-resB'));
   setInterval(() => { const c = document.getElementById('dashClock'); if (c) c.textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }, 1000);
   document.getElementById('btnPrintHonneur').addEventListener('click', () => printPaie('print-hon'));
+  // Export en image PNG (une image par page) : la page est rendue à partir de son propre HTML et de la feuille de style
+  document.getElementById('btnImgHonneur').addEventListener('click', async () => {
+    const pages = [...document.querySelectorAll('#honArea .hon-page')];
+    if (!pages.length) return showAlert('Aucun tableau d\'honneur à enregistrer.');
+    const css = [...document.styleSheets].map(ss => { try { return [...ss.cssRules].map(r => r.cssText).join('\n'); } catch (e) { return ''; } }).join('\n');
+    const uf = getComputedStyle(document.documentElement).getPropertyValue('--ui-font').trim() || "'Segoe UI', Roboto, Arial, sans-serif";
+    const W = 2400, H = Math.round(W * 202 / 289); let n = 0;
+    try {
+      for (const pg of pages) {
+        const cl = pg.cloneNode(true); cl.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
+        cl.style.width = W + 'px'; cl.style.height = H + 'px'; cl.style.maxWidth = 'none'; cl.style.borderRadius = '0';
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;height:${H}px;--ui-font:${uf.replace(/"/g, "'")};font-family:${uf.replace(/"/g, "'")};"><style>${css.replace(/<\/style/gi, '')}</style>${new XMLSerializer().serializeToString(cl)}</div></foreignObject></svg>`;
+        const img = new Image(); img.decoding = 'sync';
+        await new Promise((ok, ko) => { img.onload = ok; img.onerror = () => ko(new Error('rendu')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+        await new Promise(r => setTimeout(r, 150));
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H); cx.drawImage(img, 0, 0, W, H);
+        const blob = await new Promise((ok, ko) => { try { cv.toBlob(b => b ? ok(b) : ko(new Error('toBlob')), 'image/png'); } catch (e) { ko(e); } });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); n++;
+        a.download = 'Tableau-honneur-' + (pg.querySelector('.hn-pill') ? pg.querySelector('.hn-pill').textContent.replace(/[^A-Za-z0-9À-ÿ]+/g, '-') : n) + '.png';
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        await new Promise(r => setTimeout(r, 400));
+      }
+    } catch (e) { showAlert("L'enregistrement en image n'est pas possible sur ce navigateur. Utilisez « Imprimer / Enregistrer en PDF », puis choisissez « Enregistrer au format PDF ». "); }
+  });
 
   // --- Connexion
   function showLoginMode(register, info) {
