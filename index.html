@@ -898,8 +898,8 @@
           <p style="font-size: 0.8rem;">Tél : <span id="bTel"></span> • E-mail : <span id="bMail"></span></p>
         </div>
         <div class="text-right" style="flex: 1;">
-          <p style="font-weight: 800; font-size: 0.85rem; line-height: 1.3;">REPUBLIQUE DE GUINEE</p>
-          <p style="font-weight: 800; font-size: 0.78rem; line-height: 1.3;"><span style="color:#ce1126;">Travail</span>-<span style="color:#e6b800;">Justice</span>-<span style="color:#009460;">Solidarité</span></p>
+          <p class="x-pays" style="font-weight: 800; font-size: 0.85rem; line-height: 1.3;">REPUBLIQUE DE GUINEE</p>
+          <p class="x-devise" style="font-weight: 800; font-size: 0.78rem; line-height: 1.3;"><span style="color:#ce1126;">Travail</span>-<span style="color:#e6b800;">Justice</span>-<span style="color:#009460;">Solidarité</span></p>
           <p style="font-size: 0.85rem; margin-top: 0.7rem;">Période : <strong id="bPeriode"></strong></p>
           <p style="font-size: 0.85rem;">Classe : <strong id="bClasse"></strong></p>
         </div>
@@ -1065,6 +1065,8 @@
         <div><label for="dirValide">Validité des cartes (jusqu'au)</label><input type="date" id="dirValide" data-action="direction" data-key="validite" /></div>
         <div style="grid-column: 1 / -1;"><label for="dirReglement">Règlement au verso de la carte (une règle par ligne)</label><textarea id="dirReglement" rows="4" data-action="direction" data-key="reglement" style="width:100%;" placeholder="Laissez vide pour le règlement par défaut"></textarea></div>
         <div><label for="dirMepu">Sigle (ex. MEPU-A)</label><input type="text" id="dirMepu" data-action="direction" data-key="mepu" placeholder="MEPU-A" /></div>
+        <div><label for="dirPays">Pays (en-tête des documents, laisser vide pour masquer)</label><input type="text" id="dirPays" data-action="direction" data-key="pays" placeholder="REPUBLIQUE DE GUINEE" /></div>
+        <div><label for="dirDevise">Devise nationale (laisser vide pour masquer)</label><input type="text" id="dirDevise" data-action="direction" data-key="devise" placeholder="Travail - Justice - Solidarité" /></div>
         <div><label for="dirVille">Ville</label><input type="text" id="dirVille" data-action="direction" data-key="ville" placeholder="Conakry" /></div>
         <div><label for="dirAdresse">Adresse de l'établissement</label><input type="text" id="dirAdresse" data-action="direction" data-key="adresse" placeholder="Quartier, commune" /></div>
         <div><label for="dirLogo">Logo (bulletin de paie)</label><input type="file" id="dirLogo" accept="image/*" /><div id="dirLogoPrev" style="margin-top:4px;"></div></div>
@@ -1462,8 +1464,8 @@
         <p style="font-size: 0.8rem;">Tél : <span id="rhTel"></span> • E-mail : <span id="rhMail"></span></p>
       </div>
       <div class="text-right" style="flex: 1;">
-        <p style="font-weight: 800; font-size: 0.85rem; line-height: 1.3;">REPUBLIQUE DE GUINEE</p>
-        <p style="font-weight: 800; font-size: 0.78rem; line-height: 1.3;"><span style="color:#ce1126;">Travail</span>-<span style="color:#e6b800;">Justice</span>-<span style="color:#009460;">Solidarité</span></p>
+        <p class="x-pays" style="font-weight: 800; font-size: 0.85rem; line-height: 1.3;">REPUBLIQUE DE GUINEE</p>
+        <p class="x-devise" style="font-weight: 800; font-size: 0.78rem; line-height: 1.3;"><span style="color:#ce1126;">Travail</span>-<span style="color:#e6b800;">Justice</span>-<span style="color:#009460;">Solidarité</span></p>
         <strong id="rpPeriode" style="display:none;"></strong>
         <p style="font-size: 0.85rem; margin-top: 0.7rem;">Classe : <strong id="rpClasse"></strong></p>
       </div>
@@ -4593,6 +4595,7 @@ return r('./index');})();
     document.getElementById('dirReglement').value = (appState.direction || {}).reglement || '';
     document.getElementById('dirMepu').value = (appState.direction || {}).mepu || '';
     document.getElementById('dirVille').value = (appState.direction || {}).ville || '';
+    document.getElementById('dirPays').value = paysTxt(); document.getElementById('dirDevise').value = deviseTxt();
     document.getElementById('dirAdresse').value = (appState.direction || {}).adresse || '';
     document.getElementById('dirLogoPrev').innerHTML = (appState.direction || {}).logo ? `<img src="${appState.direction.logo}" alt="" style="height:50px;" /> <button type="button" class="btn btn-outline" id="btnLogoDel" style="padding:2px 8px;font-size:0.72rem;">Retirer</button>` : '<small style="color:var(--muted);">Aucun logo</small>';
     renderFlagsBox();
@@ -4790,8 +4793,8 @@ return r('./index');})();
           <p style="font-size: 0.8rem; margin-top: 2px;">Tél : ${esc((appState.direction || {}).telephone || '—')} • E-mail : ${esc((appState.direction || {}).email || '—')}</p>
         </div>
         <div class="text-right" style="flex: 1;">
-          <p style="font-weight: 800; font-size: 0.85rem; line-height: 1.3;">REPUBLIQUE DE GUINEE</p>
-          <p style="font-weight: 800; font-size: 0.78rem; line-height: 1.3;"><span style="color:#ce1126;">Travail</span>-<span style="color:#e6b800;">Justice</span>-<span style="color:#009460;">Solidarité</span></p>
+          <p class="x-pays" style="font-weight: 800; font-size: 0.85rem; line-height: 1.3;">REPUBLIQUE DE GUINEE</p>
+          <p class="x-devise" style="font-weight: 800; font-size: 0.78rem; line-height: 1.3;"><span style="color:#ce1126;">Travail</span>-<span style="color:#e6b800;">Justice</span>-<span style="color:#009460;">Solidarité</span></p>
           <p style="font-size: 0.85rem; margin-top: 0.7rem;">Année Scolaire : <strong>${START_YEAR} - ${START_YEAR + 1}</strong></p>
         </div>
       </div>
@@ -6989,6 +6992,11 @@ return r('./index');})();
   function honCfg() { const d = appState.direction = appState.direction || {}; const c = d.honCfg = d.honCfg || {}; c.colors = Object.assign({}, HON_PRESETS[0].c, c.colors || {}); c.layout = c.layout || 'podium'; return c; }
   const honVars = c => HON_COLS.map(([k]) => `--hn-${k}:${c.colors[k]}`).join(';');
   const p2 = v => (Math.round(v * 10000) / 100).toFixed(2).replace('.', ',');
+  // Pays et devise (modifiables dans Configuration ; vide = masqué)
+  const paysTxt = () => { const v = (appState.direction || {}).pays; return v === undefined ? 'REPUBLIQUE DE GUINEE' : v; };
+  const deviseTxt = () => { const v = (appState.direction || {}).devise; return v === undefined ? 'Travail - Justice - Solidarité' : v; };
+  const deviseHtml = () => { const d = deviseTxt(); if (!d) return ''; const parts = d.split(/\s*-\s*/), cols = ['#ce1126', '#e6b800', '#009460']; return parts.length === 3 ? parts.map((x, i) => `<span style="color:${cols[i]}">${esc(x)}</span>`).join('-') : esc(d); };
+  function applyPays() { document.querySelectorAll('.x-pays').forEach(e => { e.textContent = paysTxt(); e.style.display = paysTxt() ? '' : 'none'; }); document.querySelectorAll('.x-devise').forEach(e => { e.innerHTML = deviseHtml(); e.style.display = deviseTxt() ? '' : 'none'; }); }
   const ordF = (n, sexe) => n === 1 ? (sexe === 'F' ? 'ère' : 'er') : 'ème';
   const honIdx = m20 => Math.min(9, Math.max(0, 19 - Math.floor(m20 + 1e-9)));
   const HON_TITRE = ["Prix d'Excellence", "Prix de Distinction", "Prix de Mérite"];
@@ -7060,7 +7068,7 @@ return r('./index');})();
         <div class="hn-hl">${esc(dd.mepu || 'MEPU-A')}<br>IRE : ${esc(dd.ire || '………')}<br>DCE : ${esc(dd.dce || '………')}<br>DSEE : ${esc(dd.dsee || '………')}</div>
         ${lgI ? `<div class="hn-lg" style="left:21.5cqw">${lgI}</div><div class="hn-lg" style="right:21.5cqw">${lgI}</div>` : ''}
         <div class="hn-school">${sp.length > 1 ? `<small>${esc(sp[0])}</small>` : ''}<b>${esc(sp[1] || sp[0] || '')}</b><em>${esc(dd.ville || 'Conakry')} • Année scolaire ${START_YEAR} - ${START_YEAR + 1}</em></div>
-        <div class="hn-hr">REPUBLIQUE DE GUINEE</div>
+        <div class="hn-hr">${esc(paysTxt())}${deviseTxt() ? `<br><span style="font-weight:600;">${esc(deviseTxt())}</span>` : ''}</div>
         <div class="hn-title"><span class="l1">Tableau d'honneur</span><span class="l2">${/ann|compo/i.test(pl) ? esc(pl) : 'du ' + esc(pl)}</span></div><div class="hn-pill">Niveau ${esc(l)}</div>        <div class="hn-pod">${top.map((d, i) => card(d, i)).join('')}</div>
         <div class="hn-sgs">${sg('Le Directeur des Études', dd.etudes, 'etudes')}${sg('Le Directeur Général', dd.general, 'general')}</div></div>`;
     }).join('');
@@ -7110,7 +7118,7 @@ return r('./index');})();
     const d = appState.direction || {}, lg = d.logo ? `<img class="d-logo" src="${d.logo}" alt="" />` : '';
     return `<div class="d-head"><div style="flex:1;"><div>${esc(d.mepu || 'MEPU-A')}</div><div>IRE : ${esc(d.ire || '………………')}</div><div>DCE : ${esc(d.dce || '………………')}</div><div>DSEE : ${esc(d.dsee || '………………')}</div></div>
       <div class="d-mid">${lg}<div style="font-size:.95rem; color:var(--doc-ink); line-height:1.25;">${schoolNameHtml()}</div><div style="font-weight:400;">${esc(d.ville || 'Conakry')}</div></div>
-      <div style="flex:1; text-align:right;"><div>REPUBLIQUE DE GUINEE</div><div style="font-weight:600; font-size:.68rem;">Travail - Justice - Solidarité</div></div></div>`;
+      <div style="flex:1; text-align:right;"><div>${esc(paysTxt())}</div>${deviseTxt() ? `<div style="font-weight:600; font-size:.68rem;">${esc(deviseTxt())}</div>` : ''}</div></div>`;
   };
   const certSign = (a, na, ka, b, nb, kb) => `<div class="d-sign"><div><strong>${a}</strong><div class="sigbox">${sigImg(ka, na)}</div><span>${esc(na || '')}</span></div><div><strong>${b}</strong><div class="sigbox big">${sigImg(kb, nb)}</div><span>${esc(nb || '')}</span></div></div>`;
   const signFoot = () => { const d = appState.direction || {}; return `<div style="display:flex; justify-content:space-around; gap:16px; margin-top:1.4rem; font-size:0.85rem; break-inside:avoid;"><div style="text-align:center; flex:1;"><strong>Le Directeur des Études</strong><div class="sigbox">${sigImg('etudes', d.etudes)}</div><span>${esc(d.etudes || '')}</span></div><div style="text-align:center; flex:1;"><strong>Le Directeur Général</strong><div class="sigbox big">${sigImg('general', d.general)}</div><span>${esc(d.general || '')}</span></div></div>`; };
@@ -7676,7 +7684,7 @@ return r('./index');})();
     return `<div class="bulletin-header doc-header" style="align-items: flex-start; gap: 8px; margin-bottom: 0.75rem;">
       <div style="flex: 1; font-size: 0.8rem; font-weight: 700; line-height: 1.35;"><div>${esc(d.mepu || 'MEPU-A')}</div><div>IRE : ${esc(d.ire || '………………')}</div><div>DCE : ${esc(d.dce || '………………')}</div><div>DSEE : ${esc(d.dsee || '………………')}</div></div>${logo}
       <div style="flex: 2; text-align: center;"><h2 style="font-size: 1.25rem; color: var(--primary-dark); margin-top: 2px;">${schoolNameHtml()}</h2><p style="font-size: 0.8rem;">${esc(d.ville || 'Conakry')} • Année Scolaire ${START_YEAR} - ${START_YEAR + 1}</p><p style="font-size: 0.8rem;">Tél : ${esc(d.telephone || '—')} • E-mail : ${esc(d.email || '—')}</p></div>
-      ${logo}<div class="text-right" style="flex: 1;"><p style="font-weight: 800; font-size: 0.85rem;">REPUBLIQUE DE GUINEE</p><p style="font-weight: 800; font-size: 0.78rem;"><span style="color:#ce1126;">Travail</span>-<span style="color:#e6b800;">Justice</span>-<span style="color:#009460;">Solidarité</span></p>${rightHtml || ''}</div></div>`;
+      ${logo}<div class="text-right" style="flex: 1;">${paysTxt() ? `<p style="font-weight: 800; font-size: 0.85rem;">${esc(paysTxt())}</p>` : ''}${deviseTxt() ? `<p style="font-weight: 800; font-size: 0.78rem;">${deviseHtml()}</p>` : ''}${rightHtml || ''}</div></div>`;
   }
   // ===== Messages aux parents (WhatsApp depuis l'ordinateur) =====
   function arrieres(st) {
@@ -7945,7 +7953,7 @@ return r('./index');})();
         ${d.logo ? '<div style="flex:none;width:56px;display:flex;justify-content:center;margin-top:4px"><img src="' + d.logo + '" style="max-height:56px;max-width:56px;object-fit:contain" alt="" /></div>' : ''}
         <div style="flex:2;text-align:center;min-width:0"><div style="font-size:1.05rem;font-weight:800;line-height:1.2">${schoolNameHtml()}</div><p style="font-size:.74rem">${esc(d.ville || 'Conakry')} • Année Scolaire ${START_YEAR} - ${START_YEAR + 1}</p><p style="font-size:.74rem">${[d.adresse ? esc(d.adresse) : '', d.telephone ? 'Tél : ' + esc(d.telephone) : '', d.email ? 'E-mail : ' + esc(d.email) : ''].filter(Boolean).join(' • ')}</p></div>
         ${d.logo ? '<div style="flex:none;width:56px;display:flex;justify-content:center;margin-top:4px"><img src="' + d.logo + '" style="max-height:56px;max-width:56px;object-fit:contain" alt="" /></div>' : ''}
-        <div style="flex:1;text-align:right;white-space:nowrap"><p style="font-weight:800;font-size:.7rem">REPUBLIQUE DE GUINEE</p><p style="font-weight:800;font-size:.66rem"><span style="color:#ce1126">Travail</span>-<span style="color:#e6b800">Justice</span>-<span style="color:#009460">Solidarité</span></p></div>
+        <div style="flex:1;text-align:right;white-space:nowrap">${paysTxt() ? `<p style="font-weight:800;font-size:.7rem">${esc(paysTxt())}</p>` : ''}${deviseTxt() ? `<p style="font-weight:800;font-size:.66rem">${deviseHtml()}</p>` : ''}</div>
       </div>
       <h1 style="margin-top:14px;border-top:2px solid #111;border-bottom:2px solid #111;padding:4px">REÇU DE PAIEMENT N° ${esc(recu)}</h1>
       <p>Date : <strong>${fmtDate(pays[0].date)}</strong> &nbsp; Mode : <strong>${esc(pays[0].mode || '—')}</strong>${pays[0].ref ? ' &nbsp; Réf. : <strong>' + esc(pays[0].ref) + '</strong>' : ''}</p>
@@ -8102,6 +8110,7 @@ return r('./index');})();
     box.innerHTML = all.map(p => { const closed = !!(appState.periodLock && appState.periodLock[p.id]); return `<label style="display:flex; gap:8px; align-items:center; font-weight:500; text-transform:none; letter-spacing:0; margin:3px 0;"><input type="checkbox" data-plock="${p.id}" ${closed ? '' : 'checked'} /> <span>${esc(p.label)} — <strong style="color:${closed ? 'var(--danger)' : '#15803d'}">${closed ? 'saisie fermée' : 'saisie ouverte'}</strong></span></label>`; }).join('');
   }
   function renderAll() {
+    applyPays();
     applyColors();
     updateLockNote();
     if (window.__demoDirty && currentUser && can('config')) { window.__demoDirty = false; try { populateClassSelect(); syncPeriodSelect(); saveState(false); showAlert('Données de démonstration supprimées (élèves, matières et classes par défaut).'); } catch (e) {} }
@@ -9195,7 +9204,7 @@ let pendingPhoto = null;
     } else if (action === 'direction') {
       if (e.target.dataset.key === 'validite' && !can('users')) { renderConfig(); return alert("Seul l'administrateur peut définir la durée de validité des cartes."); }
       appState.direction = { ...(appState.direction || {}), [e.target.dataset.key]: e.target.value.trim() };
-      saveState(false); showAlert('Direction enregistrée');
+      saveState(false); applyPays(); showAlert('Direction enregistrée');
     } else if (action === 'titulaireSexe') {
       const cl = appState.classes[parseInt(e.target.dataset.ci)];
       if (cl) { cl.titulaireSexe = e.target.value; saveState(false); showAlert('Enregistré pour ' + cl.nom); }
