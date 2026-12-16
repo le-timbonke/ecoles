@@ -7915,6 +7915,7 @@ return r('./index');})();
       const chk = (ok, t, d) => `<tr><td style="width:40px; text-align:center;">${ok ? '✅' : '⚠️'}</td><td><strong>${t}</strong><div style="font-size:0.8rem; color:var(--muted);">${d}</div></td></tr>`;
       return gfDoc('Rapports et contrôles', '<h3 style="font-size:0.95rem; margin-bottom:6px;">État financier</h3>' + gfTbl(['Rubrique', '>Montant (GNF)'], [['Recettes', b.rec], ['Dépenses (salaires inclus)', b.dep], ['Résultat', b.net], ['Trésorerie (caisses et banques)', cs.reduce((a, c) => a + gfCaisseSolde(c), 0)], ['Dettes fournisseurs', unp.reduce((a, x) => a + gfN(x.montant) - gfAchatPaye(x), 0)], ['Reste exigible des élèves', s.exig]].map(r => `<tr><td>${r[0]}</td><td class="text-right">${formatGNF(r[1])}</td></tr>`)) +
         '<h3 style="font-size:0.95rem; margin:12px 0 6px;">Vérifications</h3><table><tbody>' +
+        chk(!cs.length || (gfCfg().scol && gfCfg().paie), 'Liaisons de trésorerie', cs.length ? (gfCfg().scol && gfCfg().paie ? 'Scolarité et paie sont reliées à un compte.' : 'Choisissez le compte des paiements des élèves et celui des salaires (rubrique 03).') : 'Aucun compte créé.') +
         chk(!neg.length, 'Soldes de trésorerie', neg.length ? 'Solde négatif : ' + neg.map(c => esc(c.nom)).join(', ') : 'Aucun compte à découvert.') +
         chk(!unp.length, 'Achats non réglés', unp.length ? unp.length + ' facture(s) fournisseur à régler.' : 'Toutes les factures sont réglées.') +
         chk(!low.length, 'Stocks', low.length ? 'Sous le seuil : ' + low.map(x => esc(x.nom)).join(', ') : 'Aucun article sous le seuil.') +
@@ -7926,7 +7927,7 @@ return r('./index');})();
       const s = gfScol(), cs = gfAll('caisse'), tres = cs.reduce((a, c) => a + gfCaisseSolde(c), 0), dette = gfAll('ach').reduce((a, x) => a + Math.max(0, gfN(x.montant) - gfAchatPaye(x)), 0);
       const mx = Math.max(1, ...MOIS.map((m, i) => Math.max(b.mensM[i], b.salM[i] + b.depM[i])));
       const bar = (v, c) => `<div style="height:${Math.round(v / mx * 90)}px; width:11px; background:${c}; border-radius:3px 3px 0 0;" title="${formatGNF(v)}"></div>`;
-      return gfTiles([gfTile('Recettes', formatGNF(b.rec), '#166534'), gfTile('Dépenses', formatGNF(b.dep), '#b91c1c'), gfTile('Résultat', formatGNF(b.net), b.net >= 0 ? '#166534' : '#b91c1c'), gfTile('Trésorerie', formatGNF(tres)), gfTile('Recouvrement', s.taux.toFixed(2).replace('.', ',') + ' %'), gfTile('Reste exigible', formatGNF(s.exig), '#b91c1c'), gfTile('Dettes fournisseurs', formatGNF(dette))]) +
+      return gfTiles([gfTile('Recettes', formatGNF(b.rec), '#166534'), gfTile('Dépenses', formatGNF(b.dep), '#b91c1c'), gfTile('Résultat', formatGNF(b.net), b.net >= 0 ? '#166534' : '#b91c1c'), gfTile('Trésorerie', formatGNF(tres)), gfTile('Recouvrement', s.taux.toFixed(2).replace('.', ',') + ' %'), gfTile('Reste exigible', formatGNF(s.exig), '#b91c1c'), gfTile('Dettes fournisseurs', formatGNF(dette)), gfTile('Stocks sous le seuil', gfAll('stk').filter(x => gfStockQte(x) <= (parseFloat(x.seuil) || 0)).length), gfTile('Charges à traiter', gfAll('chg').filter(x => x.statut !== 'Payé').length), gfTile('Budget : exécution des dépenses', (() => { const pv = Object.values(appState.fin || {}).filter(r => r && r.k === 'bud' && /^bud_d_/.test(r.id)).reduce((a, r) => a + gfN(r.prevu), 0); return pv ? (b.dep / pv * 100).toFixed(2).replace('.', ',') + ' %' : '—'; })())]) +
         gfDoc('Tableau de bord de direction', `<h3 style="font-size:0.95rem; margin-bottom:6px;">Mensualités encaissées <span style="color:#16a34a;">■</span> et dépenses <span style="color:#dc2626;">■</span> par mois</h3><div style="display:flex; gap:6px; align-items:flex-end; overflow-x:auto; padding-bottom:4px; border-bottom:1px solid var(--border);">${MOIS.map((m, i) => `<div style="text-align:center; font-size:0.65rem;"><div style="display:flex; gap:2px; align-items:flex-end; height:92px;">${bar(b.mensM[i], '#16a34a')}${bar(b.salM[i] + b.depM[i], '#dc2626')}</div>${m.slice(0, 3)}</div>`).join('')}</div>` +
           '<h3 style="font-size:0.95rem; margin:12px 0 6px;">Principales dépenses</h3>' + gfTbl(['Rubrique', '>Montant (GNF)', '>Part'], [['Salaires', b.sal]].concat(Object.entries(b.cats)).sort((x, y) => y[1] - x[1]).slice(0, 6).map(r => `<tr><td>${esc(r[0])}</td><td class="text-right">${formatGNF(r[1])}</td><td class="text-right">${b.dep ? (r[1] / b.dep * 100).toFixed(2).replace('.', ',') + ' %' : '—'}</td></tr>`)));
     }
@@ -9209,8 +9210,22 @@ let pendingPhoto = null;
     if (exist >= 0 && !confirm(`Une archive « ${label} » existe déjà. La remplacer ?`)) return;
     const snap = { id: 'a_' + Date.now(), annee: label, date: new Date().toISOString().slice(0, 10), partial: false,
       classes: clone(appState.classes), subjects: clone(appState.subjects), fees: clone(appState.fees), students: clone(appState.students),
-      paie: clone(appState.paie || {}), depenses: clone(appState.depenses || {}) };
+      paie: clone(appState.paie || {}), depenses: clone(appState.depenses || {}), fin: clone(appState.fin || {}) };
     if (exist >= 0) appState.archives[exist] = snap; else appState.archives.push(snap);
+    // Gestion financière : les soldes des comptes sont reportés, les écritures de l'année sont remises à zéro
+    try {
+      gf.auto = null; const fin = appState.fin || {}, cs = gfAll('caisse'), solde = {};
+      cs.forEach(c => { solde[c.id] = gfCaisseSolde(c); });
+      cs.forEach(c => { c.init = solde[c.id]; });
+      Object.values(fin).forEach(r => {
+        if (!r) return;
+        if (r.k === 'mvt' || r.k === 'rec' || r.k === 'bud') delete fin[r.id];
+        else if (r.k === 'ach' && gfN(r.montant) <= gfAchatPaye(r)) { gfAll('smv').filter(m => m.lien === r.id).forEach(m => { m.lien = ''; }); gfAll('imm').filter(m => m.lien === r.id).forEach(m => { m.lien = ''; }); delete fin[r.id]; }
+        else if (r.k === 'ach') { const reste = Math.max(0, gfN(r.montant) - gfAchatPaye(r)); r.regl = []; r.montant = reste; r.qte = 1; r.pu = reste; r.lib = (r.lib || '') + ' (reste de l\'année précédente)'; }
+        else if (r.k === 'chg' && r.statut === 'Payé') delete fin[r.id];
+      });
+      gf.auto = null;
+    } catch (e) { console.warn('report finances', e); }
     appState.students = [];
     appState.presence = {}; appState.paie = {}; appState.depenses = {}; appState.gouv = {}; appState.satisf = {}; appState.dipl = {};
     appState.anneeDebut = next; START_YEAR = next;
