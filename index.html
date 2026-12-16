@@ -777,6 +777,7 @@
     <button type="button" class="nav-tab" id="tab_CONFIG">Configuration</button>
     <button type="button" class="nav-tab" id="tab_FINANCES">Scolarité &amp; paie</button>
     <button type="button" class="nav-tab" id="tab_PAIE">Paie du personnel</button>
+    <button type="button" class="nav-tab" id="tab_GESTFIN">Gestion financière</button>
     <button type="button" class="nav-tab" id="tab_BILAN">Revenu annuel</button>
     <button type="button" class="nav-tab" id="tab_RECH">Recherche élève</button>
     <button type="button" class="nav-tab" id="tab_RELEVE">Relevé de paiements</button>
@@ -1065,6 +1066,7 @@
         <div><label for="dirValide">Validité des cartes (jusqu'au)</label><input type="date" id="dirValide" data-action="direction" data-key="validite" /></div>
         <div style="grid-column: 1 / -1;"><label for="dirReglement">Règlement au verso de la carte (une règle par ligne)</label><textarea id="dirReglement" rows="4" data-action="direction" data-key="reglement" style="width:100%;" placeholder="Laissez vide pour le règlement par défaut"></textarea></div>
         <div><label for="dirMepu">Sigle (ex. MEPU-A)</label><input type="text" id="dirMepu" data-action="direction" data-key="mepu" placeholder="MEPU-A" /></div>
+        <div><label for="dirPhotoQ">Qualité des photos (nouvelles photos)</label><select id="dirPhotoQ" data-action="direction" data-key="photoQ"><option value="std">Standard 200 × 250 (léger)</option><option value="hd">Haute 320 × 400 (recommandé)</option><option value="uhd">Très haute 480 × 600 (plus lourd)</option></select></div>
         <div><label for="dirPays">Pays (en-tête des documents, laisser vide pour masquer)</label><input type="text" id="dirPays" data-action="direction" data-key="pays" placeholder="REPUBLIQUE DE GUINEE" /></div>
         <div><label for="dirDevise">Devise nationale (laisser vide pour masquer)</label><input type="text" id="dirDevise" data-action="direction" data-key="devise" placeholder="Travail - Justice - Solidarité" /></div>
         <div><label for="dirVille">Ville</label><input type="text" id="dirVille" data-action="direction" data-key="ville" placeholder="Conakry" /></div>
@@ -1342,6 +1344,7 @@
         <button type="button" class="btn btn-outline" data-crt="LECON">📘 Leçons</button>
         <button type="button" class="btn btn-outline" data-crt="DEVOIR">📝 Devoirs</button>
         <button type="button" class="btn btn-outline" data-crt="REVISION">🔁 Révisions</button>
+        <button type="button" class="btn btn-outline hidden" data-crt="SUJET" id="crtSujet">🔒 Sujets</button>
         <input type="search" id="crsSearch" placeholder="🔎 Rechercher (titre, chapitre, matière…)" style="flex:1; min-width:200px;" />
         <select id="crsFClasse" style="max-width:190px;"></select>
         <select id="crsFMat" style="max-width:190px;"></select>
@@ -1496,6 +1499,16 @@
       <div class="print-only" id="resSigB" style="margin-top: 1rem; font-size: 0.85rem;"></div>
     </div>
     <div class="card res-noprint"><h3>Moyennes par matière</h3><div style="overflow-x: auto;"><table><thead id="resSubHead"></thead><tbody id="resSubBody"></tbody></table></div></div>
+  </section>
+
+  <!-- GESTION FINANCIÈRE -->
+  <section id="sec_GESTFIN" class="hidden">
+    <div id="gfHub"></div>
+    <div id="gfBar" class="flex-between no-print hidden" style="margin-bottom:0.6rem; gap:8px; flex-wrap:wrap;">
+      <div style="display:flex; gap:8px; align-items:center;"><button type="button" class="btn btn-outline" id="gfBack">← Gestion financière</button><h2 id="gfTitle" style="font-size:1.05rem;"></h2></div>
+      <button type="button" class="btn btn-primary" id="btnPrintGf">Imprimer</button>
+    </div>
+    <div id="gfBody"></div>
   </section>
 
   <!-- REVENU ANNUEL ET AUTRES DÉPENSES -->
@@ -3185,6 +3198,7 @@ return r('./index');})();
     if (!appState.presence) appState.presence = {};
     if (!appState.paie) appState.paie = {};
     if (!appState.depenses || Array.isArray(appState.depenses)) appState.depenses = {};
+    if (!appState.fin || Array.isArray(appState.fin)) appState.fin = {};
     ['gouv', 'satisf', 'dipl', 'sigs'].forEach(k => { if (!appState[k] || Array.isArray(appState[k])) appState[k] = {}; });
     if (Array.isArray(appState.classes) && !appState.prescoV1) {
       appState.prescoV1 = true;
@@ -3620,7 +3634,7 @@ return r('./index');})();
   // ===== Cours, devoirs et révisions =====
   const crs = { cloud: new Map(), unsub: null, err: '', type: 'ALL', classe: '', mat: '', open: new Set(), comm: new Map(), commUnsub: new Map(), draft: {}, pend: [], who: new Set(), q: '' };
   const crsNorm = t => String(t || '').replace(/œ/gi, 'oe').replace(/æ/gi, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const CRS_T = { LECON: ['📘', 'Leçon'], DEVOIR: ['📝', 'Devoir'], REVISION: ['🔁', 'Révision'] };
+  const CRS_T = { LECON: ['📘', 'Leçon'], DEVOIR: ['📝', 'Devoir'], REVISION: ['🔁', 'Révision'], SUJET: ['🔒', 'Sujet (direction)'] };
   const crsBudget = () => isCloud() ? 5400000 : 1800000;
   const CRS_CH = 700000;
   const crsMo = () => isCloud() ? '4 Mo' : '1,3 Mo';
@@ -3628,8 +3642,11 @@ return r('./index');})();
   const crsStaffAll = () => can('cours_edit') || can('bulletin_all') || can('config');
   const crsCanPost = () => can('cours_edit') || can('config');
   function crsMyClasses() { return [...new Set(ownStudents().map(s => s.classe))]; }
+  // Les sujets : visibles uniquement par la direction/administrateur et par l'enseignant qui les a déposés
+  const crsIsDir = () => can('config') || (currentUser && currentUser.role === 'DIRECTION');
+  const crsSujetOk = x => x.type !== 'SUJET' || crsIsDir() || (currentUser && x.auteurId === crsUid());
   function crsAll() {
-    const l = isCloud() ? Array.from(crs.cloud.values()) : (appState.cours || []);
+    const l = (isCloud() ? Array.from(crs.cloud.values()) : (appState.cours || [])).filter(crsSujetOk);
     return l.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
   }
   function crsVisible() {
@@ -3819,7 +3836,7 @@ return r('./index');})();
       const subs = (appState.subjects[cl] || []).map(x => x.nom);
       post.innerHTML = `<h2 style="font-size:1.05rem; margin-bottom:8px;">Publier un cours, un devoir ou une révision</h2>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px;">
-          <div><label for="crType">Type</label><select id="crType">${Object.entries(CRS_T).map(([k, v]) => `<option value="${k}" ${k === kT ? 'selected' : ''}>${v[0]} ${v[1]}</option>`).join('')}</select></div>
+          <div><label for="crType">Type</label><select id="crType">${Object.entries(CRS_T).filter(([k]) => k !== 'SUJET' || crsCanPost()).map(([k, v]) => `<option value="${k}" ${k === kT ? 'selected' : ''}>${v[0]} ${v[1]}</option>`).join('')}</select></div>
           <div><label for="crClasse">Classe</label><select id="crClasse">${cls.map(c => `<option ${c === cl ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
           <div><label for="crMat">Matière</label><input type="text" id="crMat" list="crMatList" value="${esc(kM)}" placeholder="ex. Mathématiques" /><datalist id="crMatList">${subs.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
           <div><label for="crChap">Chapitre</label><input type="text" id="crChap" value="${esc(keep('crChap'))}" placeholder="ex. Chapitre 3" /></div>
@@ -3832,7 +3849,7 @@ return r('./index');})();
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button type="button" class="btn btn-outline" id="crAddFile">📎 Ajouter des fichiers</button><input type="file" id="crFiles" multiple accept="image/*,.pdf,.docx,.txt" class="hidden" />
           <span style="font-size:0.75rem; color:var(--muted);">Les images sont réduites automatiquement. Limite totale : environ ${crsMo()} par publication.</span></div>
           ${crs.pend.length ? `<div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;">${crs.pend.map((f, i) => `<span style="border:1px solid var(--border); border-radius:99px; padding:2px 10px; font-size:0.78rem;">${/^image\//.test(f.t) ? `<img src="${f.d}" alt="" style="height:22px; vertical-align:middle; border-radius:4px;" /> ` : '📄 '}${esc(f.n)} (${Math.round(f.d.length * 0.75 / 1024)} Ko) <button type="button" data-crpdel="${i}" style="border:0; background:none; color:var(--danger); cursor:pointer;">✕</button></span>`).join('')}</div>` : ''}</div>
-        <div style="margin-top:10px;"><button type="button" class="btn btn-primary" id="crPublish">Publier pour les élèves de la classe</button></div>`;
+        <div style="margin-top:10px;"><button type="button" class="btn btn-primary" id="crPublish">Publier</button></div>`;
     } else post.innerHTML = '';
     post.classList.toggle('hidden', !crsCanPost());
     const rv = document.getElementById('crsRevise'); let rhtml = '';
@@ -3848,6 +3865,7 @@ return r('./index');})();
     }
     rv.innerHTML = rhtml ? '<h2 style="font-size:1.05rem; margin-bottom:8px;">🔁 Page de révision</h2>' + rhtml : '';
     rv.classList.toggle('hidden', !rhtml);
+    const tS = document.getElementById('crtSujet'); if (tS) tS.classList.toggle('hidden', !(crsCanPost() || crsIsDir()));
     document.querySelectorAll('[data-crt]').forEach(b => { const on = b.dataset.crt === crs.type; b.classList.toggle('btn-primary', on); b.classList.toggle('btn-outline', !on); });
     const all = crsVisible();
     const fC = document.getElementById('crsFClasse'), fM = document.getElementById('crsFMat');
@@ -3865,21 +3883,34 @@ return r('./index');})();
       let badge = '';
       if (x.type === 'DEVOIR' && x.limite) { const late = x.limite < today, isDone = done.has(x.id); badge = `<span style="font-size:0.75rem; padding:2px 8px; border-radius:99px; background:${isDone ? '#dcfce7' : late ? '#fee2e2' : '#fef3c7'}; color:${isDone ? '#166534' : late ? '#991b1b' : '#92400e'};">${isDone ? '✔ Fait' : 'À rendre pour le ' + fmtDate(x.limite)}${late && !isDone ? ' (dépassé)' : ''}</span>`; }
       const safeLink = /^https?:\/\//i.test(x.lien || '') ? x.lien : '', nbPj = (x.pj || []).length;
-      const body = open ? (x.contenu ? `<div style="white-space:pre-wrap; margin-top:8px; font-size:0.92rem;">${esc(x.contenu)}</div>` : '') + crsAttHtml(x.pj) + (safeLink ? `<div style="margin-top:8px;"><a class="btn btn-outline" href="${esc(safeLink)}" target="_blank" rel="noopener noreferrer">🔗 Ouvrir le lien</a></div>` : '') + crsCommentsHtml(x)
+      const body = open ? (x.contenu ? `<div style="white-space:pre-wrap; margin-top:8px; font-size:0.92rem;">${esc(x.contenu)}</div>` : '') + crsAttHtml(x.pj) + (safeLink ? `<div style="margin-top:8px;"><a class="btn btn-outline" href="${esc(safeLink)}" target="_blank" rel="noopener noreferrer">🔗 Ouvrir le lien</a></div>` : '') + (x.type === 'SUJET' ? '' : crsCommentsHtml(x))
         : (x.contenu ? `<div style="margin-top:6px; font-size:0.88rem; color:#475569;">${esc(x.contenu.slice(0, 160))}${x.contenu.length > 160 ? '…' : ''}</div>` : '') + (nbPj ? `<div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">📎 ${nbPj} fichier(s) joint(s)</div>` : '');
       return `<div class="card" style="margin-bottom:10px;" data-crid="${esc(x.id)}"><div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center;">
         <div><strong style="font-size:1.02rem;">${t[0]} ${esc(x.titre)}</strong><div style="font-size:0.78rem; color:var(--muted);">${t[1]} • ${esc(x.classe)}${x.matiere ? ' • ' + esc(x.matiere) : ''}${x.chapitre ? ' • ' + esc(x.chapitre) : ''} • ${esc(x.auteurNom || '')} • ${fmtDate(new Date(x.ts || Date.now()).toISOString().slice(0, 10))}</div></div>${badge}</div>
         ${body}
         ${crs.who.has(x.id) ? crsWhoHtml(x) : ''}
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center;">
-          <button type="button" class="btn btn-outline" data-crlike="${esc(x.id)}" style="${liked ? 'background:#fee2e2; border-color:#fca5a5;' : ''}">${liked ? '❤️' : '🤍'} ${likes.length}</button>
-          <button type="button" class="btn btn-outline" data-cropen="${esc(x.id)}">💬 ${nbC}</button>
-          ${crsStaffAll() ? `<button type="button" class="btn btn-outline" data-crwho="${esc(x.id)}" title="Qui a consulté ?">👁 ${nbV}</button>` : `<span style="font-size:0.82rem; color:var(--muted);" title="Vues">👁 ${nbV}</span>`}
+          ${x.type === 'SUJET' ? '' : `<button type="button" class="btn btn-outline" data-crlike="${esc(x.id)}" style="${liked ? 'background:#fee2e2; border-color:#fca5a5;' : ''}">${liked ? '❤️' : '🤍'} ${likes.length}</button>
+          <button type="button" class="btn btn-outline" data-cropen="${esc(x.id)}">💬 ${nbC}</button>`}
+          ${x.type === 'SUJET' ? '' : crsStaffAll() ? `<button type="button" class="btn btn-outline" data-crwho="${esc(x.id)}" title="Qui a consulté ?">👁 ${nbV}</button>` : `<span style="font-size:0.82rem; color:var(--muted);" title="Vues">👁 ${nbV}</span>`}
           <button type="button" class="btn btn-dark" data-cropen="${esc(x.id)}">${open ? 'Réduire' : 'Ouvrir'}</button>
+          ${x.type === 'SUJET' ? `<button type="button" class="btn btn-outline" data-crprint="${esc(x.id)}">🖨 Imprimer</button>` : ''}
           ${x.type === 'DEVOIR' && !crsStaffAll() ? `<button type="button" class="btn btn-outline" data-crdone="${esc(x.id)}">${done.has(x.id) ? 'Marquer non fait' : '✔ Marquer comme fait'}</button>` : ''}
           ${ownerOk && crsCanPost() ? `<button type="button" class="btn btn-outline" data-crdel="${esc(x.id)}" style="color:var(--danger);">Supprimer</button>` : ''}</div></div>`;
     }).join('') : '<div class="card"><p style="color:var(--muted);">Aucun contenu pour le moment.</p></div>';
     const lb = document.getElementById('crLimiteBox'); if (lb) lb.classList.toggle('hidden', (document.getElementById('crType') || {}).value !== 'DEVOIR');
+  }
+  function crsPrintSujet(x) {
+    const d = appState.direction || {}, w = window.open('', '_blank');
+    if (!w) return alert('Autorisez les fenêtres pop-up pour imprimer.');
+    const imgs = (x.pj || []).filter(f => /^image\//.test(f.t)).map(f => `<img src="${f.d}" style="max-width:100%; margin:8px 0; page-break-inside:avoid;" alt="" />`).join('');
+    const other = (x.pj || []).filter(f => !/^image\//.test(f.t)).map(f => esc(f.n)).join(', ');
+    const css = '@page{margin:12mm}body{font-family:Segoe UI,Arial,sans-serif;color:#111;max-width:760px;margin:0 auto}h1{font-size:1.25rem;text-align:center;margin:10px 0 4px}.m{text-align:center;color:#444;font-size:.85rem;margin-bottom:14px}.c{white-space:pre-wrap;font-size:.95rem;line-height:1.5}.h{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #111;padding-bottom:6px}';
+    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(x.titre)}</title><style>${css}</style></head><body>
+      <div class="h"><div style="font-weight:800">${esc(d.nom || '')}</div>${d.logo ? `<img src="${d.logo}" style="max-height:50px" alt="" />` : ''}<div style="font-size:.8rem">Année scolaire ${START_YEAR} - ${START_YEAR + 1}</div></div>
+      <h1>${esc(x.titre)}</h1><div class="m">${esc(x.classe)}${x.matiere ? ' • ' + esc(x.matiere) : ''}${x.chapitre ? ' • ' + esc(x.chapitre) : ''}${x.auteurNom ? ' • ' + esc(x.auteurNom) : ''}</div>
+      <div class="c">${esc(x.contenu || '')}</div>${imgs}${other ? `<p style="font-size:.8rem;color:#555">Fichiers joints : ${other}</p>` : ''}</body></html>`);
+    w.document.close(); w.focus(); setTimeout(() => { try { w.print(); } catch (e) {} }, 400);
   }
   async function crsOpenToggle(id) {
     if (crs.open.has(id)) { crs.open.delete(id); crsCommDetachOne(id); }
@@ -3893,6 +3924,7 @@ return r('./index');})();
   document.getElementById('sec_COURS').addEventListener('click', async (e) => {
     const d = e.target.dataset || {};
     if (d.crt) { crs.type = d.crt; return renderCours(); }
+    if (d.crprint) { const x = crsAll().find(y => y.id === d.crprint); if (x) crsPrintSujet(x); return; }
     if (d.crmat) { crs.classe = d.crcl; crs.mat = d.crmat; crs.type = 'REVISION'; return renderCours(); }
     if (d.crdone) { const set = crsDone(); set.has(d.crdone) ? set.delete(d.crdone) : set.add(d.crdone); crsDoneSave(set); return renderCours(); }
     if (e.target.id === 'crAddFile') return document.getElementById('crFiles').click();
@@ -3978,7 +4010,7 @@ return r('./index');})();
     else if (e.target.id === 'crFiles') { const fl = Array.from(e.target.files); e.target.value = ''; crsAddFiles(fl); }
   });
 
-  const TAB_ORDER = ['DASH', 'COURS', 'NOTES', 'BULLETIN', 'RESULTS', 'HONNEUR', 'DIPLOMES', 'SATISF', 'GOUV', 'INFO', 'PRESENCE', 'EDT', 'CARTES', 'ELEVES', 'MATIERES', 'CONFIG', 'FINANCES', 'PAIE', 'BILAN', 'RECH', 'RELEVE', 'MSG', 'CHAT', 'ARCHIVES', 'USERS'];
+  const TAB_ORDER = ['DASH', 'COURS', 'NOTES', 'BULLETIN', 'RESULTS', 'HONNEUR', 'DIPLOMES', 'SATISF', 'GOUV', 'INFO', 'PRESENCE', 'EDT', 'CARTES', 'ELEVES', 'MATIERES', 'CONFIG', 'FINANCES', 'GESTFIN', 'PAIE', 'BILAN', 'RECH', 'RELEVE', 'MSG', 'CHAT', 'ARCHIVES', 'USERS'];
   const TABS = {
     DASH:     { label: () => 'Tableau de bord', allowed: () => can('dashboard') },
     COURS:    { label: () => 'Cours & devoirs', allowed: () => !!currentUser },
@@ -3997,6 +4029,7 @@ return r('./index');})();
     MATIERES: { label: () => 'Matières et coefficients', allowed: () => canMat() },
     CONFIG:   { label: () => 'Configuration', allowed: () => true },
     FINANCES: { label: () => (can('fin_view') || can('fin_edit')) ? 'Scolarité & paie' : 'Scolarité', allowed: () => can('fin_view') || can('fin_edit') || can('fin_own') },
+    GESTFIN:  { label: () => 'Gestion financière', allowed: () => can('fin_view') || can('fin_edit') || can('config') },
     BILAN:    { label: () => 'Revenu annuel', allowed: () => can('fin_view') || can('fin_edit') || can('config') },
     RECH:     { label: () => 'Recherche élève', allowed: () => can('bulletin_all') || can('fin_view') || can('config') },
     PAIE:     { label: () => 'Paie du personnel', allowed: () => can('fin_view') || can('fin_edit') || can('config') },
@@ -4595,7 +4628,7 @@ return r('./index');})();
     document.getElementById('dirReglement').value = (appState.direction || {}).reglement || '';
     document.getElementById('dirMepu').value = (appState.direction || {}).mepu || '';
     document.getElementById('dirVille').value = (appState.direction || {}).ville || '';
-    document.getElementById('dirPays').value = paysTxt(); document.getElementById('dirDevise').value = deviseTxt();
+    document.getElementById('dirPhotoQ').value = (appState.direction || {}).photoQ || 'hd'; document.getElementById('dirPays').value = paysTxt(); document.getElementById('dirDevise').value = deviseTxt();
     document.getElementById('dirAdresse').value = (appState.direction || {}).adresse || '';
     document.getElementById('dirLogoPrev').innerHTML = (appState.direction || {}).logo ? `<img src="${appState.direction.logo}" alt="" style="height:50px;" /> <button type="button" class="btn btn-outline" id="btnLogoDel" style="padding:2px 8px;font-size:0.72rem;">Retirer</button>` : '<small style="color:var(--muted);">Aucun logo</small>';
     renderFlagsBox();
@@ -6470,7 +6503,7 @@ return r('./index');})();
   const EXPORTS = [
     ['btnPrintBulletin', ['bulletinPrintArea', 'bulletinSecond'], 'Bulletin'], ['btnPrintResults', ['resBlockA'], 'Resultats'], ['btnPrintMerit', ['resBlockB'], 'ResultatsMerite'], ['btnPrintHonneur', ['sec_HONNEUR'], 'TableauHonneur'], ['btnPrintBilan', ['bilanDoc'], 'RevenuAnnuel'],
     ['btnPrintReleve', ['relevePrintArea', 'releveSecond'], 'Releve'], ['btnPrintEtat', ['paieEtat', 'paieSlip'], 'Paie'],
-    ['btnPrintPres', ['sec_PRESENCE'], 'Presence'], ['btnPrintCards', ['cardsGrid'], 'Cartes'], ['btnPrintRecouv', ['recouvArea'], 'Recouvrement'], ['btnPrintEdt', ['sec_EDT'], 'EmploiDuTemps']
+    ['btnPrintPres', ['sec_PRESENCE'], 'Presence'], ['btnPrintCards', ['cardsGrid'], 'Cartes'], ['btnPrintRecouv', ['recouvArea'], 'Recouvrement'], ['btnPrintEdt', ['sec_EDT'], 'EmploiDuTemps'], ['btnPrintGf', ['gfDoc'], 'GestionFinanciere']
   ];
   // ===== Export Word / Excel réels (.docx / .xlsx) sans bibliothèque =====
   const CRC_T = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -6478,7 +6511,7 @@ return r('./index');})();
   function zipStore(files) {
     const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
     files.forEach(f => {
-      const name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+      const name = enc.encode(f.name), data = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = crc32(data);
       const lh = new DataView(new ArrayBuffer(30));
       lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
       lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
@@ -6497,76 +6530,215 @@ return r('./index');})();
   }
   const xe = s => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const colL = n => { let s = ''; n++; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
-  // blocks : [{type:'p', text, bold, center} | {type:'table', rows:[[{v, k:'th'|'td', span}]]}]
-  function buildXlsx(blocks, sheetName) {
-    const rows = []; const widths = [];
-    blocks.forEach(b => {
-      if (b.type === 'p') rows.push([{ v: b.text, k: b.bold ? 'b' : 'tx' }]);
-      else { b.rows.forEach(r => { const row = []; r.forEach(c => { row.push(c); for (let i = 1; i < (c.span || 1); i++) row.push({ v: '', k: c.k }); }); rows.push(row); }); rows.push([]); }
+  // ===== Export fidèle : le Word et l'Excel reprennent la mise en page à l'écran (couleurs, bordures, colonnes, logos) =====
+  const exHex = c => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(c || ''); if (!m || (m[4] !== undefined && parseFloat(m[4]) === 0)) return null; return [m[1], m[2], m[3]].map(x => (+x).toString(16).padStart(2, '0')).join('').toUpperCase(); };
+  let EXROOT = { l: 0, w: 800 };
+  const exBlockish = n => { if (n.nodeType !== 1) return false; const t = n.tagName; if (t === 'TABLE' || t === 'IMG') return true; const d = getComputedStyle(n).display; return /^(block|flex|grid|table|list-item|flow-root)/.test(d); };
+  const exVisible = n => { const c = getComputedStyle(n); return c.display !== 'none' && c.visibility !== 'hidden'; };
+  const exStyle = el => { const c = getComputedStyle(el); return { color: exHex(c.color) || '000000', b: (parseInt(c.fontWeight) || 400) >= 600, i: c.fontStyle === 'italic', px: parseFloat(c.fontSize) || 14, up: c.textTransform === 'uppercase' }; };
+  function exInlineNode(n, out) {
+    if (n.nodeType === 3) { let t = n.nodeValue.replace(/[\s ]+/g, ' '); if (!t) return; const st = exStyle(n.parentNode); if (st.up) t = t.toUpperCase(); out.push(Object.assign({ t }, st)); return; }
+    if (n.nodeType !== 1) return;
+    if (n.tagName === 'BR') { out.push({ br: 1 }); return; }
+    if (/^(SVG|CANVAS|STYLE|SCRIPT)$/i.test(n.tagName) || !exVisible(n)) return;
+    n.childNodes.forEach(k => exInlineNode(k, out));
+  }
+  function exPara(runs, el) {
+    while (runs.length && runs[0].t !== undefined && !runs[0].t.trim()) runs.shift();
+    while (runs.length && (runs[runs.length - 1].br || (runs[runs.length - 1].t !== undefined && !runs[runs.length - 1].t.trim()))) runs.pop();
+    if (!runs.length) return null;
+    if (runs[0].t !== undefined) runs[0].t = runs[0].t.replace(/^\s+/, ''); const l = runs[runs.length - 1]; if (l.t !== undefined) l.t = l.t.replace(/\s+$/, '');
+    const a = getComputedStyle(el).textAlign; return { t: 'p', runs, al: a === 'center' ? 'center' : (a === 'right' || a === 'end') ? 'right' : a === 'justify' ? 'both' : 'left' };
+  }
+  function exContainer(el) {
+    const out = []; let buf = [];
+    const flush = () => { const p = exPara(buf, el); if (p) out.push(p); buf = []; };
+    el.childNodes.forEach(n => { if (exBlockish(n)) { flush(); exBlock(n).forEach(b => out.push(b)); } else exInlineNode(n, buf); });
+    flush(); return out;
+  }
+  const exHasContent = n => !!(n.textContent.trim() || n.querySelector('img'));
+  function exBlock(el) {
+    if (!exVisible(el) || /^(SVG|CANVAS|STYLE|SCRIPT)$/i.test(el.tagName)) return [];
+    if (el.tagName === 'TABLE') return [exTable(el)];
+    if (el.tagName === 'IMG') { const r = el.getBoundingClientRect(); return r.width > 2 ? [{ t: 'img', el, w: r.width, h: r.height, al: 'left' }] : []; }
+    const c = getComputedStyle(el);
+    if ((c.display.indexOf('flex') === 0 && c.flexDirection.indexOf('row') === 0) || c.display === 'grid') {
+      const kids = [...el.children].filter(k => exVisible(k) && exHasContent(k));
+      if (kids.length >= 2) {
+        const n = c.display === 'grid' ? Math.max(1, c.gridTemplateColumns.split(' ').length) : kids.length, res = [];
+        for (let i = 0; i < kids.length; i += n) res.push(exLayout(kids.slice(i, i + n)));
+        return res;
+      }
+    }
+    return exContainer(el);
+  }
+  const exRect = el => { const r = el.getBoundingClientRect(); return { x0: r.left - EXROOT.l, x1: r.right - EXROOT.l, y0: r.top, y1: r.bottom }; };
+  function exLayout(kids) {
+    const cells = kids.map(k => Object.assign(exRect(k), { blocks: exBlock(k), span: 1, rspan: 1, fill: null, bd: [null, null, null, null], va: 'top' }));
+    return { t: 'lay', rows: [{ cells }], x0: cells[0].x0, x1: cells[cells.length - 1].x1 };
+  }
+  function exTable(el) {
+    const tr = exRect(el), rows = [];
+    [...el.rows].forEach(row => {
+      const rf = exHex(getComputedStyle(row).backgroundColor), sec = row.parentNode && row.parentNode.tagName !== 'TABLE' ? exHex(getComputedStyle(row.parentNode).backgroundColor) : null, cells = [];
+      [...row.cells].forEach(td => {
+        const c = getComputedStyle(td), r = exRect(td), bd = ['Top', 'Right', 'Bottom', 'Left'].map(s => (parseFloat(c['border' + s + 'Width']) > 0 && c['border' + s + 'Style'] !== 'none') ? (exHex(c['border' + s + 'Color']) || '555555') : null);
+        cells.push(Object.assign(r, { blocks: exContainer(td), span: td.colSpan || 1, rspan: td.rowSpan || 1, fill: exHex(c.backgroundColor) || rf || sec, bd, va: c.verticalAlign === 'middle' ? 'center' : c.verticalAlign === 'bottom' ? 'bottom' : 'top' }));
+      });
+      if (cells.length) rows.push({ cells });
     });
-    rows.forEach(r => r.forEach((c, i) => { if (r.length > 1 || c.k === 'th' || c.k === 'td') widths[i] = Math.max(widths[i] || 8, Math.min(48, String(c.v).length + 3)); }));
-    const sx = { tx: 0, b: 3, th: 1, td: 2 };
-    const sheet = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((c, ci) => {
-      const ref = colL(ci) + (ri + 1), v = String(c.v == null ? '' : c.v), st = sx[c.k] || 0;
-      if (c.k === 'td' && /^-?(0|[1-9]\d{0,8})([.,]\d+)?$/.test(v.trim())) return `<c r="${ref}" s="${st}"><v>${v.trim().replace(',', '.')}</v></c>`;
-      return v === '' ? `<c r="${ref}" s="${st}"/>` : `<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
-    }).join('')}</row>`).join('');
-    const cols = widths.map((w, i) => w ? `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>` : '').join('');
+    return { t: 'tbl', rows, x0: tr.x0, x1: tr.x1 };
+  }
+  function exGrid(vals, tol) {
+    const v = vals.slice().sort((a, b) => a - b), bp = [];
+    v.forEach(x => { if (!bp.length || x - bp[bp.length - 1] > tol) bp.push(x); });
+    return bp;
+  }
+  const exIdx = (bp, x) => { let bi = 0, bd = 1e9; bp.forEach((b, i) => { const d = Math.abs(b - x); if (d < bd) { bd = d; bi = i; } }); return bi; };
+  const exText = blocks => blocks.map(b => b.t === 'p' ? b.runs.map(r => r.br ? '\n' : r.t).join('') : b.t === 'img' ? '' : b.rows.map(r => r.cells.map(c => exText(c.blocks)).filter(Boolean).join('  ')).join('\n')).filter(Boolean).join('\n');
+  async function exLoadImgs(blocks, list) {
+    for (const b of blocks) {
+      if (b.t === 'img') list.push(b); else if (b.rows) for (const r of b.rows) for (const c of r.cells) await exLoadImgs(c.blocks, list);
+    }
+    return list;
+  }
+  async function exRaster(b) {
+    try {
+      const im = new Image(); im.crossOrigin = 'anonymous'; im.src = b.el.currentSrc || b.el.src; await im.decode();
+      const k = Math.min(1, 700 / Math.max(im.naturalWidth, 1)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const u = c.toDataURL('image/png'), bin = atob(u.split(',')[1]), by = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) by[i] = bin.charCodeAt(i);
+      b.bytes = by;
+    } catch (e) { b.bytes = null; }
+  }
+
+  function buildDocx(blocks, rootW, wide) {
+    const PW = wide ? 16838 : 11906, PH = wide ? 11906 : 16838, M = 567, CW = PW - 2 * M, s = CW / rootW, X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+    const media = []; let imgN = 0;
+    const run = r => r.br ? '<w:r><w:br/></w:r>' : `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${r.b ? '<w:b/>' : ''}${r.i ? '<w:i/>' : ''}<w:color w:val="${r.color}"/><w:sz w:val="${Math.max(12, Math.round(r.px * s / 10))}"/></w:rPr><w:t xml:space="preserve">${xe(r.t)}</w:t></w:r>`;
+    const jc = a => `<w:jc w:val="${a}"/>`;
+    const para = p => `<w:p><w:pPr><w:spacing w:before="0" w:after="20" w:line="240" w:lineRule="auto"/>${jc(p.al)}</w:pPr>${p.runs.map(run).join('')}</w:p>`;
+    const img = b => {
+      if (!b.bytes) return '';
+      imgN++; media.push({ n: imgN, bytes: b.bytes });
+      const cx = Math.round(b.w * s * 635), cy = Math.round(b.h * s * 635);
+      return `<w:p><w:pPr><w:spacing w:before="0" w:after="20"/>${jc(b.al)}</w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${imgN}" name="img${imgN}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${imgN}" name="img${imgN}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdI${imgN}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+    };
+    const content = bl => { const o = bl.map(b => b.t === 'p' ? para(b) : b.t === 'img' ? img(b) : b.t === 'pb' ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : tbl(b)).join(''); return (!o || /<\/w:tbl>$/.test(o)) ? o + '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>' : o; };
+    const tbl = tb => {
+      const cells = tb.rows.flatMap(r => r.cells), bp = exGrid([tb.x0, tb.x1, ...cells.flatMap(c => [c.x0, c.x1])], 3), G = bp.length - 1;
+      if (G < 1) return '';
+      const gw = []; for (let i = 0; i < G; i++) gw.push(Math.max(40, Math.round((bp[i + 1] - bp[i]) * s)));
+      const lay = tb.t === 'lay', occ = {};
+      const rowsX = tb.rows.map((row, ri) => {
+        const mine = row.cells.map(c => ({ c, a: exIdx(bp, c.x0), z: Math.max(exIdx(bp, c.x0) + 1, exIdx(bp, c.x1)) })).sort((p, q) => p.a - q.a);
+        let col = 0, k = 0, xml = '';
+        const cellX = (a, z, c, vm) => {
+          const w = gw.slice(a, z).reduce((p, q) => p + q, 0), b = c ? c.bd : [null, null, null, null], nm = ['top', 'right', 'bottom', 'left'];
+          const bd = (lay || !c) ? '<w:tcBorders>' + nm.map(n => `<w:${n} w:val="nil"/>`).join('') + '</w:tcBorders>' : '<w:tcBorders>' + nm.map((n, i) => b[i] ? `<w:${n} w:val="single" w:sz="4" w:space="0" w:color="${b[i]}"/>` : `<w:${n} w:val="nil"/>`).join('') + '</w:tcBorders>';
+          return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${z - a > 1 ? `<w:gridSpan w:val="${z - a}"/>` : ''}${vm ? `<w:vMerge${vm === 'r' ? ' w:val="restart"' : ''}/>` : ''}${bd}${c && c.fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${c.fill}"/>` : ''}<w:vAlign w:val="${c ? c.va : 'top'}"/></w:tcPr>${vm === 'c' || !c ? '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>' : content(c.blocks)}</w:tc>`;
+        };
+        while (col < G) {
+          const oc = occ[ri + ':' + col];
+          if (oc) { xml += cellX(col, oc.z, oc.c, 'c'); col = oc.z; continue; }
+          const m = mine[k];
+          if (!m) { xml += cellX(col, G, null, 0); col = G; break; }
+          if (m.a > col) { xml += cellX(col, m.a, null, 0); col = m.a; continue; }
+          if (m.a < col) { k++; continue; }
+          xml += cellX(m.a, m.z, m.c, m.c.rspan > 1 ? 'r' : 0);
+          for (let q = 1; q < m.c.rspan; q++) occ[(ri + q) + ':' + m.a] = { z: m.z, c: m.c };
+          col = m.z; k++;
+        }
+        return `<w:tr><w:trPr><w:cantSplit/></w:trPr>${xml}</w:tr>`;
+      });
+      const total = gw.reduce((p, q) => p + q, 0);
+      return `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="50" w:type="dxa"/><w:right w:w="50" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${gw.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rowsX.join('')}</w:tbl>`;
+    };
+    const body = content(blocks);
+    const files = [
+      { name: '[Content_Types].xml', data: X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>' },
+      { name: '_rels/.rels', data: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>' },
+      { name: 'word/_rels/document.xml.rels', data: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + media.map(m => `<Relationship Id="rIdI${m.n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/img${m.n}.png"/>`).join('') + '</Relationships>' },
+      { name: 'word/document.xml', data: X + `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:pgSz w:w="${PW}" w:h="${PH}"${wide ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${M}" w:right="${M}" w:bottom="${M}" w:left="${M}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>` }
+    ];
+    media.forEach(m => files.push({ name: `word/media/img${m.n}.png`, data: m.bytes }));
+    return zipStore(files);
+  }
+
+  function buildXlsx(blocks, sheetName, rootW, wide) {
+    const flat = []; blocks.forEach(b => { if (b.t === 'tbl' || b.t === 'lay') flat.push(b); else if (b.t === 'p') flat.push({ t: 'p1', b }); });
+    const xs = [0, rootW]; flat.forEach(b => { if (b.rows) b.rows.forEach(r => r.cells.forEach(c => { xs.push(c.x0, c.x1); })); });
+    const bp = exGrid(xs, 6), G = Math.max(1, bp.length - 1);
+    const fonts = [], fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'], borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>'], xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'], numf = [];
+    const reg = (arr, x) => { let i = arr.indexOf(x); if (i < 0) { arr.push(x); i = arr.length - 1; } return i; };
+    fonts.push('<font><sz val="10"/><name val="Arial"/></font>');
+    const style = (c, st, al, num) => {
+      const sz = Math.min(16, Math.max(8, Math.round(st.px * 0.75)));
+      const f = reg(fonts, `<font>${st.b ? '<b/>' : ''}${st.i ? '<i/>' : ''}<sz val="${sz}"/><color rgb="FF${st.color}"/><name val="Arial"/></font>`);
+      const fl = c.fill ? reg(fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${c.fill}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
+      const nm = ['left', 'right', 'top', 'bottom'], ix = [3, 1, 0, 2];
+      const bd = c.bd.some(Boolean) ? reg(borders, '<border>' + nm.map((n, k) => { const v = c.bd[ix[k]]; return v ? `<${n} style="thin"><color rgb="FF${v}"/></${n}>` : `<${n}/>`; }).join('') + '<diagonal/></border>') : 0;
+      const nf = num ? 164 + reg(numf, num) : 0;
+      return reg(xfs, `<xf numFmtId="${nf}" fontId="${f}" fillId="${fl}" borderId="${bd}" xfId="0" applyFont="1"${fl ? ' applyFill="1"' : ''}${bd ? ' applyBorder="1"' : ''}${nf ? ' applyNumberFormat="1"' : ''} applyAlignment="1"><alignment horizontal="${al === 'both' ? 'justify' : al}" vertical="${c.va === 'center' ? 'center' : c.va}" wrapText="1"/></xf>`);
+    };
+    const rows = [], merges = [];
+    const addRow = (cells, extra) => {
+      const r = rows.length + 1; let ht = 15; const out = [];
+      cells.forEach(cc => {
+        const c = cc.c, txt = cc.txt, w = (bp[cc.z] - bp[cc.a]) * 0.75, sz = Math.min(16, Math.max(8, Math.round(cc.st.px * 0.75)));
+        const lines = txt.split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(l.length * sz * 0.5 / Math.max(20, w))), 0);
+        ht = Math.max(ht, lines * sz * 1.35);
+        const num = cc.num && /^-?(0|[1-9]\d{0,8})([.,]\d+)?$/.test(txt.trim()) ? txt.trim().replace(',', '.') : null;
+        let nf = null; if (num) { const d = (num.split('.')[1] || '').length; nf = d ? '0.' + '0'.repeat(Math.min(d, 4)) : '0'; }
+        const si = style(c, cc.st, cc.al, nf);
+        for (let k = cc.a; k < cc.z; k++) {
+          const ref = colL(k) + r;
+          if (k > cc.a) out.push(`<c r="${ref}" s="${si}"/>`);
+          else if (num) out.push(`<c r="${ref}" s="${si}"><v>${num}</v></c>`);
+          else out.push(txt === '' ? `<c r="${ref}" s="${si}"/>` : `<c r="${ref}" s="${si}" t="inlineStr"><is><t xml:space="preserve">${xe(txt)}</t></is></c>`);
+        }
+        if (cc.z - cc.a > 1 || (cc.rs || 1) > 1) merges.push(`${colL(cc.a)}${r}:${colL(cc.z - 1)}${r + (cc.rs || 1) - 1}`);
+      });
+      rows.push({ xml: out.join(''), ht: Math.min(409, ht), pre: extra });
+    };
+    const firstStyle = bl => { const p = []; (function f(b) { b.forEach(x => { if (x.t === 'p') p.push(x); else if (x.rows) x.rows.forEach(r => r.cells.forEach(c => f(c.blocks))); }); })(bl); const r = p.length && p[0].runs.find(q => q.t !== undefined); return r ? r : { px: 14, color: '000000', b: false, i: false }; };
+    const plain = { fill: null, bd: [null, null, null, null], va: 'center' };
+    flat.forEach(b => {
+      if (b.t === 'p1') { const p = b.b; const st = p.runs.find(q => q.t !== undefined) || { px: 14, color: '000000' }; addRow([{ c: plain, a: 0, z: G, txt: exText([p]), st: Object.assign({ b: p.runs.every(q => q.b || q.t === undefined) }, st, { b: p.runs.every(q => q.b || q.br) }), al: p.al }]); return; }
+      const occ = {};
+      b.rows.forEach((row, ri) => {
+        const cells = row.cells.map(c => { const a = exIdx(bp, c.x0), z = Math.max(a + 1, exIdx(bp, c.x1)); return { c: b.t === 'lay' ? Object.assign({}, c, { bd: [null, null, null, null] }) : c, a, z, txt: exText(c.blocks), st: firstStyle(c.blocks), al: (c.blocks.find(x => x.t === 'p') || { al: 'left' }).al, num: b.t === 'tbl', rs: c.rspan }; });
+        addRow(cells);
+      });
+      if (b.t === 'tbl' || b.t === 'lay') addRow([]);
+    });
+    const colw = []; for (let i = 0; i < G; i++) colw.push(Math.max(2.5, Math.min(60, Math.round((bp[i + 1] - bp[i]) / 6.2 * 10) / 10)));
+    const sheet = rows.map((r, i) => `<row r="${i + 1}" ht="${Math.round(r.ht * 10) / 10}" customHeight="1">${r.xml}</row>`).join('');
     const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+    const sn = xe((sheetName || 'Document').replace(/[\\\/?*\[\]:]/g, ' ').slice(0, 31));
     return zipStore([
       { name: '[Content_Types].xml', data: X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
       { name: '_rels/.rels', data: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
-      { name: 'xl/workbook.xml', data: X + `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xe((sheetName || 'Document').slice(0, 31))}" sheetId="1" r:id="rId1"/></sheets></workbook>` },
+      { name: 'xl/workbook.xml', data: X + `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${sn}" sheetId="1" r:id="rId1"/></sheets></workbook>` },
       { name: 'xl/_rels/workbook.xml.rels', data: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
-      { name: 'xl/styles.xml', data: X + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6F4EF"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF555555"/></left><right style="thin"><color rgb="FF555555"/></right><top style="thin"><color rgb="FF555555"/></top><bottom style="thin"><color rgb="FF555555"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' },
-      { name: 'xl/worksheets/sheet1.xml', data: X + `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${cols}</cols><sheetData>${sheet}</sheetData></worksheet>` }
+      { name: 'xl/styles.xml', data: X + `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${numf.length ? `<numFmts count="${numf.length}">${numf.map((n, i) => `<numFmt numFmtId="${164 + i}" formatCode="${n}"/>`).join('')}</numFmts>` : ''}<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` },
+      { name: 'xl/worksheets/sheet1.xml', data: X + `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><cols>${colw.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sheet}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.3" right="0.3" top="0.3" bottom="0.3" header="0" footer="0"/><pageSetup paperSize="9" orientation="${wide ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>` }
     ]);
-  }
-  function buildDocx(blocks) {
-    const wide = blocks.some(b => b.type === 'table' && Math.max(...b.rows.map(r => r.reduce((a, c) => a + (c.span || 1), 0))) > 8);
-    const para = (t, o = {}) => `<w:p><w:pPr>${o.center ? '<w:jc w:val="center"/>' : ''}<w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:rPr>${o.bold ? '<w:b/>' : ''}<w:sz w:val="${o.sz || 20}"/></w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r></w:p>`;
-    const body = blocks.map(b => {
-      if (b.type === 'p') return para(b.text, { bold: b.bold, center: b.center, sz: b.big ? 26 : 20 });
-      const bd = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(x => `<w:${x} w:val="single" w:sz="4" w:space="0" w:color="555555"/>`).join('');
-      return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${bd}</w:tblBorders><w:tblLayout w:type="autofit"/></w:tblPr>${b.rows.map(r => `<w:tr>${r.map(c => `<w:tc><w:tcPr>${c.span > 1 ? `<w:gridSpan w:val="${c.span}"/>` : ''}${c.k === 'th' ? '<w:shd w:val="clear" w:color="auto" w:fill="E6F4EF"/>' : ''}</w:tcPr>${para(c.v, { bold: c.k === 'th', center: c.k === 'th', sz: 17 })}</w:tc>`).join('')}</w:tr>`).join('')}</w:tbl>${para('')}`;
-    }).join('');
-    const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
-    return zipStore([
-      { name: '[Content_Types].xml', data: X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>' },
-      { name: '_rels/.rels', data: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>' },
-      { name: 'word/document.xml', data: X + `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="${wide ? 16838 : 11906}" w:h="${wide ? 11906 : 16838}"${wide ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="400" w:footer="400" w:gutter="0"/></w:sectPr></w:body></w:document>` }
-    ]);
-  }
-
-  function domBlocks(root) {
-    const blocks = [], clean = t => t.replace(/\s+/g, ' ').trim();
-    const BLK = new Set(['DIV', 'P', 'H1', 'H2', 'H3', 'H4', 'UL', 'OL', 'LI', 'SECTION', 'TABLE']);
-    (function walk(el) {
-      if (el.nodeType !== 1) return;
-      if (el.tagName === 'TABLE') {
-        const rows = [];
-        el.querySelectorAll('tr').forEach(tr => { const r = []; Array.from(tr.children).forEach(c => { if (c.tagName === 'TH' || c.tagName === 'TD') r.push({ v: clean(c.textContent), k: c.tagName === 'TH' ? 'th' : 'td', span: parseInt(c.getAttribute('colspan')) || 1 }); }); if (r.length) rows.push(r); });
-        if (rows.length) blocks.push({ type: 'table', rows }); return;
-      }
-      if (el.tagName === 'BR' || el.tagName === 'IMG' || el.tagName === 'STYLE') return;
-      const hasBlock = Array.from(el.children).some(c => BLK.has(c.tagName));
-      if (hasBlock || el.querySelector('table')) { Array.from(el.children).forEach(walk); return; }
-      const t = clean(el.textContent); if (!t) return;
-      const h = /^H[1-4]$/.test(el.tagName), st = el.getAttribute('style') || '';
-      blocks.push({ type: 'p', text: t, bold: h || el.classList.contains('bulletin-title') || /font-weight:\s*(7|8|9)00|font-weight:\s*bold/.test(st) || !!el.querySelector('strong,b') && clean(el.querySelector('strong,b').textContent) === t, center: h || el.classList.contains('bulletin-title') || /text-align:\s*center/.test(st), big: el.tagName === 'H2' });
-    })(root);
-    return blocks;
   }
   function downloadBytes(bytes, name, type) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type }));
     a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   }
-  function exportDoc(ids, base, kind) {
-    const box = document.createElement('div');
+  async function exportDoc(ids, base, kind) {
+    const host = document.createElement('div'); let rootW = 0;
+    ids.forEach(id => { const el = document.getElementById(id); if (el && !el.classList.contains('hidden')) rootW = Math.max(rootW, el.getBoundingClientRect().width); });
+    rootW = Math.min(1400, Math.max(600, Math.round(rootW || 800)));
+    host.style.cssText = `position:fixed; left:-30000px; top:0; width:${rootW}px; background:#fff; z-index:-1;`;
+    const parts = [];
     ids.forEach(id => {
       const el = document.getElementById(id);
       if (!el || el.classList.contains('hidden') || !el.innerHTML.trim()) return;
-      const c = el.cloneNode(true);
+      const c = el.cloneNode(true); c.removeAttribute('id');
       c.querySelectorAll('.no-print,.res-noprint,button,.hidden,script').forEach(x => x.remove());
       c.querySelectorAll('.print-only').forEach(x => x.classList.remove('print-only'));
       c.querySelectorAll('input,select,textarea').forEach(x => {
@@ -6574,16 +6746,21 @@ return r('./index');})();
         sp.textContent = x.type === 'checkbox' ? (x.checked ? '✓' : '') : x.tagName === 'SELECT' ? ((x.options[x.selectedIndex] || {}).text || '') : x.value;
         x.replaceWith(sp);
       });
-      box.appendChild(c);
+      c.style.width = '100%'; c.style.maxWidth = 'none'; host.appendChild(c); parts.push(c);
     });
-    const blocks = domBlocks(box);
-    if (!blocks.length) return alert('Rien à exporter : affichez d\'abord le document.');
-    const name = `${base}_${(appState.classe || 'ecole').replace(/[^\w-]+/g, '_')}`;
-    if (kind === 'xls') downloadBytes(buildXlsx(blocks, base), name + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    else downloadBytes(buildDocx(blocks), name + '.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    if (!parts.length) return alert('Rien à exporter : affichez d\'abord le document.');
+    document.body.appendChild(host);
+    try {
+      EXROOT = { l: host.getBoundingClientRect().left, w: rootW };
+      let blocks = []; parts.forEach((c, i) => { if (i) blocks.push({ t: 'pb' }); blocks = blocks.concat(exContainer(c)); });
+      const wide = rootW > 900, name = `${base}_${(appState.classe || 'ecole').replace(/[^\w-]+/g, '_')}`;
+      if (kind === 'xls') downloadBytes(buildXlsx(blocks.filter(b => b.t !== 'pb'), base, rootW, wide), name + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      else { const imgs = await exLoadImgs(blocks, []); for (const b of imgs) await exRaster(b); downloadBytes(buildDocx(blocks, rootW, wide), name + '.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); }
+    } catch (e) { alert("L'export n'a pas pu être créé (" + (e && e.message || e) + '). Utilisez le bouton PDF.'); }
+    finally { host.remove(); }
   }
   EXPORTS.forEach(([btnId, ids, base]) => {
-    const b = document.getElementById(btnId); if (!b) return;
+    const b = document.getElementById(btnId); if (!b || btnId === 'btnPrintHonneur' || btnId === 'btnPrintCards') return;
     const mk = (label, fn) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'btn btn-outline no-print'; x.style.marginLeft = '6px'; x.textContent = label; x.addEventListener('click', fn); return x; };
     const g = document.createElement('span'); g.className = 'no-print'; g.style.cssText = 'display:inline-flex; gap:0;';
     g.append(mk('PDF', () => b.click()), mk('Word', () => exportDoc(ids, base, 'doc')), mk('Excel', () => exportDoc(ids, base, 'xls')));
@@ -6595,7 +6772,7 @@ return r('./index');})();
     ['Matières, classes et emplois du temps', [['MATIERES', '📚', 'Matières, coefficients et classes'], ['EDT', '🗓️', 'Emplois du temps'], ['PRESENCE', '✅', 'Contrôle de présence']]],
     ['Saisie des notes et bulletins', [['NOTES', '📝', 'Saisie des notes'], ['BULLETIN', '📄', 'Bulletins de notes'], ['RESULTS', '🏆', 'Résultats par classe'], ['HONNEUR', '🏅', "Tableau d'honneur"], ['DIPLOMES', '🎓', 'Diplômes préscolaire'], ['SATISF', '🌟', 'Satisfecit professionnels'], ['GOUV', '🏛️', 'Gouvernement des élèves']]],
     ['Informations', [['INFO', '⚽', 'Sport et culture : organigramme, tournoi de football']]],
-    ['Scolarité et paie', [['FINANCES', '💰', 'Scolarité et recouvrement'], ['RELEVE', '🧾', 'Relevé de scolarité'], ['MSG', '💬', 'Messages aux parents'], ['PAIE', '👨‍🏫', 'Paie du personnel'], ['BILAN', '📊', 'Revenu annuel et dépenses'], ['RECH', '🔎', 'Recherche élève']]],
+    ['Scolarité et paie', [['GESTFIN', '🏛️', 'Gestion financière (10 rubriques)'], ['FINANCES', '💰', 'Scolarité et recouvrement'], ['RELEVE', '🧾', 'Relevé de scolarité'], ['MSG', '💬', 'Messages aux parents'], ['PAIE', '👨‍🏫', 'Paie du personnel'], ['BILAN', '📊', 'Revenu annuel et dépenses'], ['RECH', '🔎', 'Recherche élève']]],
     ['Communication', [['CHAT', '✉️', 'Messagerie']]],
     ['Administration', [['CONFIG', '⚙️', 'Configuration'], ['USERS', '🔐', 'Comptes et accès'], ['ARCHIVES', '🗄️', 'Archives']]]
   ];
@@ -7300,6 +7477,9 @@ return r('./index');})();
 
 
   // ===== Éditeur de photo (recadrer / tourner) =====
+  // Qualité des photos d'identité (choisie dans Configuration) : plus de pixels = photo plus nette, mais plus lourde
+  const PHOTO_Q = { std: { W: 200, H: 250, q: 0.8 }, hd: { W: 320, H: 400, q: 0.86 }, uhd: { W: 480, H: 600, q: 0.88 } };
+  const photoSpec = () => PHOTO_Q[(appState.direction || {}).photoQ] || PHOTO_Q.hd;
   function editPhoto(file) {
     return new Promise((resolve, reject) => {
       const fr = new FileReader();
@@ -7312,7 +7492,7 @@ return r('./index');})();
           const st = { rot: 0, mir: false, ox: 0, oy: 0 };
           zoom.value = 1;
           const draw = (c, W, H, k) => {
-            const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+            const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
             const q = (st.rot % 2) ? [img.height, img.width] : [img.width, img.height];
             const base = Math.max(W / q[0], H / q[1]) * parseFloat(zoom.value);
             ctx.save(); ctx.translate(W / 2 + st.ox * k, H / 2 + st.oy * k); ctx.rotate(st.rot * Math.PI / 2); ctx.scale(st.mir ? -base : base, base);
@@ -7325,7 +7505,7 @@ return r('./index');})();
           const pm = e => { if (!drag) return; const r = cv.getBoundingClientRect(), f = cv.width / r.width; st.ox = drag.ox + (e.clientX - drag.x) * f; st.oy = drag.oy + (e.clientY - drag.y) * f; redraw(); };
           const pu = () => { drag = null; cv.style.cursor = 'grab'; };
           const L = () => { st.rot = (st.rot + 3) % 4; redraw(); }, R = () => { st.rot = (st.rot + 1) % 4; redraw(); }, M = () => { st.mir = !st.mir; redraw(); };
-          const OK = () => { const o = document.createElement('canvas'); o.width = 200; o.height = 250; draw(o, 200, 250, 200 / cv.width); done(o.toDataURL('image/jpeg', 0.8)); };
+          const OK = () => { const sp = photoSpec(), o = document.createElement('canvas'); o.width = sp.W; o.height = sp.H; draw(o, sp.W, sp.H, sp.W / cv.width); done(o.toDataURL('image/jpeg', sp.q)); };
           const CA = () => done(null);
           const byId = id => document.getElementById(id);
           cv.addEventListener('pointerdown', pd); cv.addEventListener('pointermove', pm); cv.addEventListener('pointerup', pu); cv.addEventListener('pointercancel', pu);
@@ -7415,7 +7595,7 @@ return r('./index');})();
       <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; max-height:420px; overflow:auto;">${keys.map(k => { const o = photoOwner(k); return `<div style="border:1px solid var(--border); border-radius:8px; padding:6px; text-align:center; font-size:0.74rem;">
         <img src="${appState.photos[k]}" alt="" style="width:64px;height:80px;object-fit:cover;border-radius:4px;" />
         <div style="word-break:break-all;"><code>${esc(phName(k))}</code></div><div style="color:${o ? 'inherit' : 'var(--danger)'};">${o ? esc(o.n) : 'Aucun élève'}</div>
-        <button type="button" class="btn btn-outline" data-phdel="${esc(k)}" style="padding:2px 8px; margin-top:4px; color:var(--danger);">Supprimer</button></div>`; }).join('')}</div>`;
+        <button type="button" class="btn btn-outline" data-phedit="${esc(k)}" style="padding:2px 8px; margin-top:4px;">✎ Retoucher</button> <button type="button" class="btn btn-outline" data-phdel="${esc(k)}" style="padding:2px 8px; margin-top:4px; color:var(--danger);">Supprimer</button></div>`; }).join('')}</div>`;
   }
   function delPhotoKey(k) {
     delete appState.photos[k];
@@ -7437,6 +7617,8 @@ return r('./index');})();
     const tr = e.target.closest('tr');
     if (tr && e.target.dataset.phcam) { phTarget = tr.dataset.mat; startCam(b => phSet(phTarget, b)); return; }
     if (tr && e.target.dataset.phfile) { phTarget = tr.dataset.mat; document.getElementById('phPickFile').click(); return; }
+    const ek = e.target.dataset && e.target.dataset.phedit;
+    if (ek) { fetch(appState.photos[ek]).then(r => r.blob()).then(b => phSet(ek, b)).catch(() => showAlert('Photo illisible.')); return; }
     const k = e.target.dataset && e.target.dataset.phdel; if (!k) return;
     if (k === '__all') { if (!confirm('Supprimer TOUTES les photos ?')) return; Object.keys(appState.photos).forEach(delPhotoKey); }
     else if (k === '__orphans') { if (!confirm('Supprimer les photos qui ne correspondent à aucun élève ?')) return; Object.keys(appState.photos).filter(x => !photoOwner(x)).forEach(delPhotoKey); }
@@ -7516,6 +7698,7 @@ return r('./index');})();
       else if (p.type === 'MENSUALITE') { mens += m; if (p.mois >= 0 && p.mois < MOIS.length) mensM[p.mois] += m; }
       else autresRec += m;
     }));
+    Object.values(appState.fin || {}).forEach(r => { if (r && r.k === 'rec') autresRec += (+r.montant || 0); });
     const upto = moisIndexNow();
     let sal = 0;
     for (let i = 0; i <= upto && i < MOIS.length; i++) { appState.employes.forEach(e => { const n = Math.max(0, paieCalc(e, paieRec(i, e.id), i).net); salM[i] += n; sal += n; }); }
@@ -7569,6 +7752,227 @@ return r('./index');})();
     delete appState.depenses[id]; saveState(false); renderBilan();
   });
   document.getElementById('btnPrintBilan').addEventListener('click', () => window.print());
+
+  // ===== Gestion financière : 10 rubriques (scolarité, comptabilité, trésorerie, budget, paie, achats, stocks, charges, rapports, direction) =====
+  const GF_SECS = [
+    [1, '🎓', 'Scolarité et recouvrement', 'Élèves, facturation, paiements et impayés'],
+    [2, '📒', 'Comptabilité générale', 'Recettes, dépenses, journaux et bilans'],
+    [3, '🏦', 'Trésorerie et banques', 'Caisses, comptes et rapprochements'],
+    [4, '🎯', 'Budget prévisionnel', 'Budgets, prévisions et réalisations'],
+    [5, '👨‍🏫', 'Personnel et paie', 'Contrats, rémunérations et avances'],
+    [6, '🛒', 'Achats et fournisseurs', 'Commandes, factures et règlements'],
+    [7, '📦', 'Stocks et immobilisations', 'Matériels, fournitures et inventaires'],
+    [8, '🛠️', 'Charges et maintenance', 'Factures, entretien et réparations'],
+    [9, '🧮', 'Rapports et contrôles', 'États financiers et vérifications'],
+    [10, '📈', 'Tableau de bord de direction', 'Indicateurs et analyses financières']
+  ];
+  const gf = { sec: 0, mois: '' };
+  const gfEdit = () => paieCanEdit();
+  const gfAll = k => Object.values(appState.fin || {}).filter(r => r && r.k === k);
+  const gfByDate = k => gfAll(k).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id).localeCompare(String(a.id)));
+  const gfId = () => 'f' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+  const gfAdd = (k, o) => { if (!appState.fin) appState.fin = {}; const id = gfId(); appState.fin[id] = Object.assign({ id, k }, o); return id; };
+  const gfN = v => Math.round(parseFloat(v) || 0);
+  const gfCalMonth = i => (9 + i) % 12; // 0 = octobre
+  const gfMoisOf = iso => { const m = parseInt(String(iso).slice(5, 7)) - 1; return isNaN(m) ? 0 : (m + 3) % 12; };
+  function gfCaisseSolde(c) { return gfN(c.init) + gfAll('mvt').filter(m => m.caisse === c.id).reduce((a, m) => a + (m.sens === 'E' ? 1 : -1) * gfN(m.montant), 0); }
+  function gfStockQte(s) { return gfAll('smv').filter(m => m.stk === s.id).reduce((a, m) => a + (m.sens === 'E' ? 1 : -1) * (parseFloat(m.qte) || 0), 0); }
+  const gfAchatPaye = a => (a.regl || []).reduce((x, r) => x + gfN(r.montant), 0);
+  function gfScol() {
+    let du = 0, paye = 0, exig = 0, nb = 0, deb = 0;
+    appState.students.forEach(st => { nb++; du += feeDue(st); paye += feePaid(st); const e = montantExigible(st) - 0; exig += Math.max(0, e); if (e > 0) deb++; });
+    return { du, paye, exig, nb, deb, taux: du ? paye / du * 100 : 0 };
+  }
+  function gfInput(f) {
+    const id = 'gf_' + f.n, req = f.req ? ' required' : '';
+    if (f.t === 'select') return `<div><label for="${id}">${f.l}</label><select id="${id}">${f.o.map(o => Array.isArray(o) ? `<option value="${esc(o[0])}">${esc(o[1])}</option>` : `<option>${esc(o)}</option>`).join('')}</select></div>`;
+    return `<div><label for="${id}">${f.l}</label><input id="${id}" type="${f.t || 'text'}"${req} ${f.t === 'number' ? 'min="0" step="any"' : ''} ${f.t === 'date' ? `value="${todayISO()}"` : ''} ${f.t === 'text' ? 'maxlength="100"' : ''} /></div>`;
+  }
+  function gfForm(kind, title, fields, btn) {
+    if (!gfEdit()) return '';
+    return `<div class="card no-print" style="margin-bottom:10px;"><h3 style="font-size:0.98rem; margin-bottom:8px;">${title}</h3><div class="form-grid" data-gfform="${kind}">${fields.map(gfInput).join('')}</div><button type="button" class="btn btn-primary" style="margin-top:8px;" data-gfadd="${kind}">${btn || '+ Ajouter'}</button></div>`;
+  }
+  const gfPaySel = () => { const cs = gfAll('caisse'); return cs.length && gfEdit() ? `<div class="card no-print" style="margin-bottom:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><label for="gfPayCaisse" style="margin:0;">Payer depuis :</label><select id="gfPayCaisse"><option value="">— Aucun compte (ne pas enregistrer en trésorerie) —</option>${cs.map(c => `<option value="${esc(c.id)}">${esc(c.nom)} (${formatGNF(gfCaisseSolde(c))})</option>`).join('')}</select><span style="font-size:0.78rem; color:var(--muted);">Le règlement sera enregistré comme sortie sur ce compte.</span></div>` : ''; };
+  const gfPayMvt = (montant, lib, link) => { const el = document.getElementById('gfPayCaisse'); if (el && el.value) gfAdd('mvt', { caisse: el.value, date: todayISO(), sens: 'S', montant, lib: String(lib).slice(0, 80), pointe: false, lien: link }); };
+  const gfDel = id => gfEdit() ? `<button type="button" class="btn btn-danger no-print" data-gfdel="${esc(id)}" style="padding:2px 8px;">✕</button>` : '';
+  const gfTbl = (head, rows, empty) => `<div style="overflow-x:auto;"><table><thead><tr>${head.map(h => `<th${/^>/.test(h) ? ' class="text-right"' : ''}>${esc(h.replace(/^>/, ''))}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.join('') : `<tr><td colspan="${head.length}" style="color:var(--muted);">${empty || 'Aucune donnée.'}</td></tr>`}</tbody></table></div>`;
+  const gfTile = (l, v, c) => `<div style="flex:1; min-width:150px; border:1px solid var(--border); border-radius:12px; padding:10px 12px; background:#fff;"><div style="font-size:0.72rem; color:var(--muted); text-transform:uppercase;">${l}</div><div style="font-size:1.15rem; font-weight:800; ${c ? 'color:' + c : ''}">${v}</div></div>`;
+  const gfTiles = a => `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">${a.join('')}</div>`;
+  const gfGo = (t, l) => TABS[t] && TABS[t].allowed() ? `<button type="button" class="btn btn-outline" data-gfgo="${t}">${l}</button>` : '';
+  const gfDoc = (title, inner) => `<div class="card" id="gfDoc">${docHeaderHtml(`<p style="font-size:0.85rem; margin-top:0.7rem;">Année scolaire <strong>${START_YEAR} - ${START_YEAR + 1}</strong></p>`)}<div class="bulletin-title" style="text-align:center; text-transform:uppercase; padding:4px; margin-bottom:0.6rem;">${title}</div>${inner}<p style="font-size:0.75rem; color:var(--muted); margin-top:8px;">Édité le ${new Date().toLocaleDateString('fr-FR')} — ${esc(accountant().nom || '')}</p></div>`;
+
+  function gfJournal() {
+    const rows = [], byDay = {};
+    appState.students.forEach(st => (st.paiements || []).forEach(p => { const d = p.date || todayISO(); (byDay[d] = byDay[d] || { n: 0, m: 0 }); byDay[d].n++; byDay[d].m += p.montant || 0; }));
+    Object.keys(byDay).forEach(d => rows.push({ date: d, lib: `Paiements des élèves (${byDay[d].n})`, rec: byDay[d].m, dep: 0, src: 'Scolarité' }));
+    gfAll('rec').forEach(r => rows.push({ date: r.date, lib: r.lib || 'Recette', rec: gfN(r.montant), dep: 0, src: 'Autre recette', id: r.id }));
+    Object.values(appState.depenses || {}).forEach(d => rows.push({ date: d.date, lib: `${d.cat}${d.lib ? ' — ' + d.lib : ''}`, rec: 0, dep: d.montant || 0, src: d.ach ? 'Achat' : d.chg ? 'Charge' : 'Dépense' }));
+    for (let i = 0; i <= moisIndexNow() && i < MOIS.length; i++) {
+      const tot = appState.employes.reduce((a, e) => a + Math.max(0, paieCalc(e, paieRec(i, e.id), i).net), 0);
+      if (tot > 0) rows.push({ date: `${moisYear(i)}-${String(gfCalMonth(i) + 1).padStart(2, '0')}-28`, lib: `Salaires nets — ${MOIS[i]}`, rec: 0, dep: tot, src: 'Paie' });
+    }
+    return rows.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  }
+
+  function gfSec(n) {
+    const b = bilanData(), ed = gfEdit();
+    if (n === 1) {
+      const s = gfScol();
+      return gfTiles([gfTile('Élèves inscrits', s.nb), gfTile('Frais attendus', formatGNF(s.du)), gfTile('Encaissé', formatGNF(s.paye), '#166534'), gfTile('Reste exigible', formatGNF(s.exig), '#b91c1c'), gfTile('Taux de recouvrement', s.taux.toFixed(2).replace('.', ',') + ' %'), gfTile('Élèves en retard', s.deb)]) +
+        `<div class="card no-print"><p style="font-size:0.88rem; margin-bottom:8px;">Les inscriptions, paiements, reçus et relances se gèrent dans ces écrans :</p><div style="display:flex; gap:8px; flex-wrap:wrap;">${gfGo('FINANCES', '💰 Scolarité et recouvrement')}${gfGo('RELEVE', '🧾 Relevé de scolarité')}${gfGo('MSG', '💬 Messages aux parents')}${gfGo('RECH', '🔎 Recherche élève')}${gfGo('ELEVES', '👤 Élèves')}</div></div>`;
+    }
+    if (n === 2) {
+      const rows = gfJournal().filter(r => !gf.mois || gfMoisOf(r.date) === parseInt(gf.mois));
+      let cum = 0; const tr = rows.map(r => { cum += r.rec - r.dep; return `<tr><td>${fmtDate(r.date)}</td><td>${esc(r.lib)}</td><td>${esc(r.src)}</td><td class="text-right">${r.rec ? formatGNF(r.rec) : ''}</td><td class="text-right">${r.dep ? formatGNF(r.dep) : ''}</td><td class="text-right">${formatGNF(cum)}</td><td>${r.id ? gfDel(r.id) : ''}</td></tr>`; });
+      const tR = rows.reduce((a, r) => a + r.rec, 0), tD = rows.reduce((a, r) => a + r.dep, 0);
+      return gfTiles([gfTile('Recettes', formatGNF(b.rec), '#166534'), gfTile('Dépenses', formatGNF(b.dep), '#b91c1c'), gfTile('Résultat', formatGNF(b.net), b.net >= 0 ? '#166534' : '#b91c1c')]) +
+        gfForm('rec', 'Enregistrer une autre recette (don, subvention, location…)', [{ n: 'date', l: 'Date', t: 'date' }, { n: 'lib', l: 'Libellé', req: 1 }, { n: 'montant', l: 'Montant (GNF)', t: 'number', req: 1 }]) +
+        `<div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; align-items:center;"><label for="gfMois" style="margin:0;">Mois :</label><select id="gfMois"><option value="">Toute l'année</option>${MOIS.map((m, i) => `<option value="${i}" ${String(i) === gf.mois ? 'selected' : ''}>${m}</option>`).join('')}</select>${gfGo('BILAN', '➕ Saisir une dépense / Revenu annuel')}</div>` +
+        gfDoc('Journal comptable', gfTbl(['Date', 'Libellé', 'Source', '>Recettes', '>Dépenses', '>Solde cumulé', ''], tr, 'Aucune écriture.') + `<p style="margin-top:6px;"><strong>Total : recettes ${formatGNF(tR)} — dépenses ${formatGNF(tD)} — solde ${formatGNF(tR - tD)}</strong></p>`);
+    }
+    if (n === 3) {
+      const cs = gfAll('caisse'), tot = cs.reduce((a, c) => a + gfCaisseSolde(c), 0);
+      const mv = gfByDate('mvt').slice(0, 60), nom = id => (cs.find(c => c.id === id) || {}).nom || '—';
+      return gfTiles([gfTile('Trésorerie totale', formatGNF(tot), tot >= 0 ? '#166534' : '#b91c1c'), gfTile('Comptes / caisses', cs.length)]) +
+        gfForm('caisse', 'Ajouter une caisse ou un compte bancaire', [{ n: 'nom', l: 'Nom (ex. Caisse principale, Banque X)', req: 1 }, { n: 'type', l: 'Type', t: 'select', o: ['Caisse', 'Banque', 'Mobile money'] }, { n: 'init', l: 'Solde initial (GNF)', t: 'number' }]) +
+        (cs.length ? gfForm('mvt', 'Enregistrer un mouvement', [{ n: 'caisse', l: 'Compte', t: 'select', o: cs.map(c => [c.id, c.nom]) }, { n: 'date', l: 'Date', t: 'date' }, { n: 'sens', l: 'Sens', t: 'select', o: [['E', 'Entrée'], ['S', 'Sortie']] }, { n: 'montant', l: 'Montant (GNF)', t: 'number', req: 1 }, { n: 'lib', l: 'Libellé' }], '+ Enregistrer') : '') +
+        gfDoc('Situation de trésorerie', gfTbl(['Compte', 'Type', '>Solde initial', '>Entrées', '>Sorties', '>Solde actuel', ''], cs.map(c => { const e = gfAll('mvt').filter(m => m.caisse === c.id && m.sens === 'E').reduce((a, m) => a + gfN(m.montant), 0), s = gfAll('mvt').filter(m => m.caisse === c.id && m.sens === 'S').reduce((a, m) => a + gfN(m.montant), 0); return `<tr><td>${esc(c.nom)}</td><td>${esc(c.type)}</td><td class="text-right">${formatGNF(gfN(c.init))}</td><td class="text-right">${formatGNF(e)}</td><td class="text-right">${formatGNF(s)}</td><td class="text-right"><strong>${formatGNF(gfCaisseSolde(c))}</strong></td><td>${gfDel(c.id)}</td></tr>`; }), 'Aucun compte : ajoutez-en un.') +
+          '<h3 style="font-size:0.95rem; margin:12px 0 6px;">Derniers mouvements (rapprochement avec le relevé bancaire)</h3>' + gfTbl(['Date', 'Compte', 'Libellé', '>Entrée', '>Sortie', 'Pointé', ''], mv.map(m => `<tr><td>${fmtDate(m.date)}</td><td>${esc(nom(m.caisse))}</td><td>${esc(m.lib || '')}</td><td class="text-right">${m.sens === 'E' ? formatGNF(gfN(m.montant)) : ''}</td><td class="text-right">${m.sens === 'S' ? formatGNF(gfN(m.montant)) : ''}</td><td><input type="checkbox" data-gfpoint="${esc(m.id)}" ${m.pointe ? 'checked' : ''} ${ed ? '' : 'disabled'} /></td><td>${gfDel(m.id)}</td></tr>`), 'Aucun mouvement.'));
+    }
+    if (n === 4) {
+      const sk = k => String(k).replace(/[^A-Za-z0-9]+/g, '_'), get = key => (appState.fin || {})['bud_' + sk(key)] || {};
+      const rec = [['Droits d\'inscription / réinscription', b.droitsIns + b.droitsRe, 'r1'], ['Mensualités de scolarité', b.mens, 'r2'], ['Autres recettes', b.autresRec, 'r3']];
+      const cats = DEP_CATS.concat(Object.keys(b.cats).filter(c => !DEP_CATS.includes(c)));
+      const dep = [['Salaires du personnel', b.sal, 'd_sal']].concat(cats.map(c => [c, b.cats[c] || 0, 'd_' + c]));
+      const line = ([l, real, key]) => { const pv = gfN(get(key).prevu), ec = real - pv; return `<tr><td>${esc(l)}</td><td class="text-right">${ed ? `<input type="number" min="0" step="1" value="${pv || ''}" data-gfbud="${esc(sk(key))}" style="width:130px; text-align:right;" />` : formatGNF(pv)}</td><td class="text-right">${formatGNF(real)}</td><td class="text-right" style="color:${ec >= 0 ? '#166534' : '#b91c1c'};">${formatGNF(ec)}</td><td class="text-right">${pv ? (real / pv * 100).toFixed(2).replace('.', ',') + ' %' : '—'}</td></tr>`; };
+      const sum = arr => arr.reduce((a, r) => a + gfN(get(r[2]).prevu), 0);
+      return gfDoc('Budget prévisionnel et réalisations', gfTbl(['Rubrique', '>Prévu (GNF)', '>Réalisé (GNF)', '>Écart', '>Taux'], [`<tr><td colspan="5" style="font-weight:800;">RECETTES</td></tr>`].concat(rec.map(line), [`<tr style="font-weight:800;"><td>Total recettes</td><td class="text-right">${formatGNF(sum(rec))}</td><td class="text-right">${formatGNF(b.rec)}</td><td colspan="2"></td></tr>`, `<tr><td colspan="5" style="font-weight:800;">DÉPENSES</td></tr>`], dep.map(line), [`<tr style="font-weight:800;"><td>Total dépenses</td><td class="text-right">${formatGNF(sum(dep))}</td><td class="text-right">${formatGNF(b.dep)}</td><td colspan="2"></td></tr>`, `<tr style="font-weight:800;"><td>Résultat prévu / réalisé</td><td class="text-right">${formatGNF(sum(rec) - sum(dep))}</td><td class="text-right">${formatGNF(b.net)}</td><td colspan="2"></td></tr>`])) + '<p class="no-print" style="font-size:0.78rem; color:var(--muted);">Saisissez les montants prévus : le réalisé vient automatiquement de la scolarité, de la paie et des dépenses. Écart = réalisé − prévu.</p>');
+    }
+    if (n === 5) {
+      const i = moisIndexNow(), emp = appState.employes || [];
+      const net = emp.reduce((a, e) => a + Math.max(0, paieCalc(e, paieRec(i, e.id), i).net), 0);
+      return gfTiles([gfTile('Employés', emp.length), gfTile('Salaires nets de ' + (MOIS[i] || ''), formatGNF(net)), gfTile('Salaires cumulés', formatGNF(b.sal))]) +
+        `<div class="card no-print"><p style="font-size:0.88rem; margin-bottom:8px;">Contrats, fiches de paie, avances et retenues se gèrent dans :</p><div style="display:flex; gap:8px; flex-wrap:wrap;">${gfGo('PAIE', '👨‍🏫 Paie du personnel')}${gfGo('CARTES', '🪪 Cartes professionnelles')}${gfGo('SATISF', '🌟 Satisfecit professionnels')}</div></div>` +
+        gfDoc('Personnel et masse salariale', gfTbl(['Employé', 'Poste', '>Net du mois'], emp.map(e => `<tr><td>${esc(e.nom)}</td><td>${esc(e.poste || e.fonction || '')}</td><td class="text-right">${formatGNF(Math.max(0, paieCalc(e, paieRec(i, e.id), i).net))}</td></tr>`), 'Aucun employé enregistré.'));
+    }
+    if (n === 6) {
+      const fs = gfAll('four'), ac = gfByDate('ach'), fn = id => (fs.find(f => f.id === id) || {}).nom || '—';
+      const dette = ac.reduce((a, x) => a + Math.max(0, gfN(x.montant) - gfAchatPaye(x)), 0);
+      return gfTiles([gfTile('Fournisseurs', fs.length), gfTile('Achats', ac.length), gfTile('Reste à payer', formatGNF(dette), dette ? '#b91c1c' : '')]) +
+        gfPaySel() + gfForm('four', 'Ajouter un fournisseur', [{ n: 'nom', l: 'Nom', req: 1 }, { n: 'tel', l: 'Téléphone' }]) +
+        (fs.length ? gfForm('ach', 'Enregistrer une commande / facture', [{ n: 'four', l: 'Fournisseur', t: 'select', o: fs.map(f => [f.id, f.nom]) }, { n: 'date', l: 'Date', t: 'date' }, { n: 'lib', l: 'Désignation', req: 1 }, { n: 'montant', l: 'Montant (GNF)', t: 'number', req: 1 }], '+ Enregistrer') : '') +
+        gfDoc('Achats et règlements fournisseurs', gfTbl(['Date', 'Fournisseur', 'Désignation', '>Montant', '>Réglé', '>Reste', 'Statut', ''], ac.map(x => { const p = gfAchatPaye(x), r = gfN(x.montant) - p; return `<tr><td>${fmtDate(x.date)}</td><td>${esc(fn(x.four))}</td><td>${esc(x.lib)}</td><td class="text-right">${formatGNF(gfN(x.montant))}</td><td class="text-right">${formatGNF(p)}</td><td class="text-right">${formatGNF(Math.max(0, r))}</td><td>${r <= 0 ? '✔ Réglé' : p ? 'Partiel' : 'À régler'}</td><td class="no-print">${ed && r > 0 ? `<button type="button" class="btn btn-outline" data-gfpay="${esc(x.id)}" style="padding:2px 8px;">Régler</button> ` : ''}${gfDel(x.id)}</td></tr>`; }), 'Aucun achat.'));
+    }
+    if (n === 7) {
+      const st = gfAll('stk'), im = gfByDate('imm'), sn = id => (st.find(s => s.id === id) || {}).nom || '—';
+      const mv = gfByDate('smv').slice(0, 40), vnc = x => { const yrs = Math.max(0, (Date.now() - new Date(x.date || Date.now()).getTime()) / 31557600000), d = Math.max(1, parseFloat(x.duree) || 5), am = Math.min(gfN(x.valeur), gfN(x.valeur) * yrs / d); return { am: Math.round(am), net: Math.round(gfN(x.valeur) - am) }; };
+      return gfTiles([gfTile('Articles en stock', st.length), gfTile('Sous le seuil', st.filter(s => gfStockQte(s) <= (parseFloat(s.seuil) || 0)).length, '#b91c1c'), gfTile('Valeur nette des immobilisations', formatGNF(im.reduce((a, x) => a + vnc(x).net, 0)))]) +
+        gfForm('stk', 'Ajouter un article (fourniture, matériel…)', [{ n: 'nom', l: 'Article', req: 1 }, { n: 'unite', l: 'Unité (ex. boîte, ramette)' }, { n: 'seuil', l: 'Seuil d\'alerte', t: 'number' }]) +
+        (st.length ? gfForm('smv', 'Mouvement de stock', [{ n: 'stk', l: 'Article', t: 'select', o: st.map(s => [s.id, s.nom]) }, { n: 'date', l: 'Date', t: 'date' }, { n: 'sens', l: 'Sens', t: 'select', o: [['E', 'Entrée'], ['S', 'Sortie']] }, { n: 'qte', l: 'Quantité', t: 'number', req: 1 }, { n: 'note', l: 'Note' }], '+ Enregistrer') : '') +
+        gfForm('imm', 'Ajouter une immobilisation (bâtiment, mobilier, ordinateur…)', [{ n: 'nom', l: 'Désignation', req: 1 }, { n: 'date', l: 'Date d\'acquisition', t: 'date' }, { n: 'valeur', l: 'Valeur (GNF)', t: 'number', req: 1 }, { n: 'duree', l: 'Durée d\'amortissement (ans)', t: 'number' }]) +
+        gfDoc('Stocks et immobilisations', '<h3 style="font-size:0.95rem; margin-bottom:6px;">Inventaire des stocks</h3>' + gfTbl(['Article', 'Unité', '>Quantité', '>Seuil', 'État', ''], st.map(s => { const q = gfStockQte(s), low = q <= (parseFloat(s.seuil) || 0); return `<tr><td>${esc(s.nom)}</td><td>${esc(s.unite || '')}</td><td class="text-right"><strong>${q}</strong></td><td class="text-right">${esc(s.seuil || '')}</td><td style="color:${low ? '#b91c1c' : '#166534'};">${low ? '⚠ À réapprovisionner' : 'OK'}</td><td>${gfDel(s.id)}</td></tr>`; }), 'Aucun article.') +
+          '<h3 style="font-size:0.95rem; margin:12px 0 6px;">Immobilisations</h3>' + gfTbl(['Désignation', 'Acquisition', '>Valeur', '>Amortissement', '>Valeur nette', ''], im.map(x => { const v = vnc(x); return `<tr><td>${esc(x.nom)}</td><td>${fmtDate(x.date)}</td><td class="text-right">${formatGNF(gfN(x.valeur))}</td><td class="text-right">${formatGNF(v.am)}</td><td class="text-right">${formatGNF(v.net)}</td><td>${gfDel(x.id)}</td></tr>`; }), 'Aucune immobilisation.') +
+          '<h3 style="font-size:0.95rem; margin:12px 0 6px;">Derniers mouvements de stock</h3>' + gfTbl(['Date', 'Article', 'Sens', '>Quantité', 'Note', ''], mv.map(m => `<tr><td>${fmtDate(m.date)}</td><td>${esc(sn(m.stk))}</td><td>${m.sens === 'E' ? 'Entrée' : 'Sortie'}</td><td class="text-right">${esc(m.qte)}</td><td>${esc(m.note || '')}</td><td>${gfDel(m.id)}</td></tr>`), 'Aucun mouvement.'));
+    }
+    if (n === 8) {
+      const ch = gfByDate('chg'), tot = ch.reduce((a, x) => a + gfN(x.montant), 0), todo = ch.filter(x => x.statut !== 'Payé').length;
+      return gfTiles([gfTile('Total des charges', formatGNF(tot)), gfTile('À traiter / à payer', todo, todo ? '#b91c1c' : '')]) +
+        gfPaySel() + gfForm('chg', 'Enregistrer une facture, un entretien ou une réparation', [{ n: 'date', l: 'Date', t: 'date' }, { n: 'type', l: 'Nature', t: 'select', o: ['Facture (eau, électricité…)', 'Entretien', 'Réparation'] }, { n: 'lieu', l: 'Lieu / équipement' }, { n: 'lib', l: 'Description', req: 1 }, { n: 'montant', l: 'Montant (GNF)', t: 'number', req: 1 }, { n: 'statut', l: 'État', t: 'select', o: ['À faire', 'En cours', 'Fait', 'Payé'] }]) +
+        gfDoc('Charges et maintenance', gfTbl(['Date', 'Nature', 'Lieu', 'Description', '>Montant', 'État', ''], ch.map(x => `<tr><td>${fmtDate(x.date)}</td><td>${esc(x.type)}</td><td>${esc(x.lieu || '')}</td><td>${esc(x.lib)}</td><td class="text-right">${formatGNF(gfN(x.montant))}</td><td>${esc(x.statut)}</td><td class="no-print">${ed && x.statut !== 'Payé' ? `${x.statut !== 'Fait' ? `<button type="button" class="btn btn-outline" data-gfnext="${esc(x.id)}" style="padding:2px 8px;">Avancer</button> ` : ''}<button type="button" class="btn btn-outline" data-gfchpay="${esc(x.id)}" style="padding:2px 8px;">Payer</button> ` : ''}${gfDel(x.id)}</td></tr>`), 'Aucune charge enregistrée.'));
+    }
+    if (n === 9) {
+      const s = gfScol(), cs = gfAll('caisse'), neg = cs.filter(c => gfCaisseSolde(c) < 0), unp = gfAll('ach').filter(a => gfN(a.montant) > gfAchatPaye(a)), low = gfAll('stk').filter(x => gfStockQte(x) <= (parseFloat(x.seuil) || 0));
+      const nodate = appState.students.reduce((a, st) => a + (st.paiements || []).filter(p => !p.date).length, 0), nolib = Object.values(appState.depenses || {}).filter(d => !d.lib).length;
+      const sansFrais = appState.classes.filter(c => !feesOf(c.nom).mensualite && appState.students.some(st => st.classe === c.nom)).map(c => c.nom);
+      const chk = (ok, t, d) => `<tr><td style="width:40px; text-align:center;">${ok ? '✅' : '⚠️'}</td><td><strong>${t}</strong><div style="font-size:0.8rem; color:var(--muted);">${d}</div></td></tr>`;
+      return gfDoc('Rapports et contrôles', '<h3 style="font-size:0.95rem; margin-bottom:6px;">État financier</h3>' + gfTbl(['Rubrique', '>Montant (GNF)'], [['Recettes', b.rec], ['Dépenses (salaires inclus)', b.dep], ['Résultat', b.net], ['Trésorerie (caisses et banques)', cs.reduce((a, c) => a + gfCaisseSolde(c), 0)], ['Dettes fournisseurs', unp.reduce((a, x) => a + gfN(x.montant) - gfAchatPaye(x), 0)], ['Reste exigible des élèves', s.exig]].map(r => `<tr><td>${r[0]}</td><td class="text-right">${formatGNF(r[1])}</td></tr>`)) +
+        '<h3 style="font-size:0.95rem; margin:12px 0 6px;">Vérifications</h3><table><tbody>' +
+        chk(!neg.length, 'Soldes de trésorerie', neg.length ? 'Solde négatif : ' + neg.map(c => esc(c.nom)).join(', ') : 'Aucun compte à découvert.') +
+        chk(!unp.length, 'Achats non réglés', unp.length ? unp.length + ' facture(s) fournisseur à régler.' : 'Toutes les factures sont réglées.') +
+        chk(!low.length, 'Stocks', low.length ? 'Sous le seuil : ' + low.map(x => esc(x.nom)).join(', ') : 'Aucun article sous le seuil.') +
+        chk(!sansFrais.length, 'Frais de scolarité', sansFrais.length ? 'Mensualité non définie pour : ' + sansFrais.map(esc).join(', ') : 'Tous les tarifs sont définis.') +
+        chk(!nodate, 'Paiements des élèves', nodate ? nodate + ' paiement(s) sans date.' : 'Tous les paiements sont datés.') +
+        chk(!nolib, 'Dépenses', nolib ? nolib + ' dépense(s) sans libellé.' : 'Toutes les dépenses sont décrites.') + '</tbody></table>');
+    }
+    if (n === 10) {
+      const s = gfScol(), cs = gfAll('caisse'), tres = cs.reduce((a, c) => a + gfCaisseSolde(c), 0), dette = gfAll('ach').reduce((a, x) => a + Math.max(0, gfN(x.montant) - gfAchatPaye(x)), 0);
+      const mx = Math.max(1, ...MOIS.map((m, i) => Math.max(b.mensM[i], b.salM[i] + b.depM[i])));
+      const bar = (v, c) => `<div style="height:${Math.round(v / mx * 90)}px; width:11px; background:${c}; border-radius:3px 3px 0 0;" title="${formatGNF(v)}"></div>`;
+      return gfTiles([gfTile('Recettes', formatGNF(b.rec), '#166534'), gfTile('Dépenses', formatGNF(b.dep), '#b91c1c'), gfTile('Résultat', formatGNF(b.net), b.net >= 0 ? '#166534' : '#b91c1c'), gfTile('Trésorerie', formatGNF(tres)), gfTile('Recouvrement', s.taux.toFixed(2).replace('.', ',') + ' %'), gfTile('Reste exigible', formatGNF(s.exig), '#b91c1c'), gfTile('Dettes fournisseurs', formatGNF(dette))]) +
+        gfDoc('Tableau de bord de direction', `<h3 style="font-size:0.95rem; margin-bottom:6px;">Mensualités encaissées <span style="color:#16a34a;">■</span> et dépenses <span style="color:#dc2626;">■</span> par mois</h3><div style="display:flex; gap:6px; align-items:flex-end; overflow-x:auto; padding-bottom:4px; border-bottom:1px solid var(--border);">${MOIS.map((m, i) => `<div style="text-align:center; font-size:0.65rem;"><div style="display:flex; gap:2px; align-items:flex-end; height:92px;">${bar(b.mensM[i], '#16a34a')}${bar(b.salM[i] + b.depM[i], '#dc2626')}</div>${m.slice(0, 3)}</div>`).join('')}</div>` +
+          '<h3 style="font-size:0.95rem; margin:12px 0 6px;">Principales dépenses</h3>' + gfTbl(['Rubrique', '>Montant (GNF)', '>Part'], [['Salaires', b.sal]].concat(Object.entries(b.cats)).sort((x, y) => y[1] - x[1]).slice(0, 6).map(r => `<tr><td>${esc(r[0])}</td><td class="text-right">${formatGNF(r[1])}</td><td class="text-right">${b.dep ? (r[1] / b.dep * 100).toFixed(2).replace('.', ',') + ' %' : '—'}</td></tr>`)));
+    }
+    return '';
+  }
+  function renderGestFin() {
+    const hub = document.getElementById('gfHub'), body = document.getElementById('gfBody'), bar = document.getElementById('gfBar');
+    if (!gf.sec) {
+      hub.classList.remove('hidden'); body.innerHTML = ''; bar.classList.add('hidden');
+      const s = gfScol(), b = bilanData();
+      const hint = { 1: 'Recouvrement ' + s.taux.toFixed(2).replace('.', ',') + ' %', 2: 'Résultat ' + formatGNF(b.net), 3: gfAll('caisse').length + ' compte(s)', 4: '', 5: (appState.employes || []).length + ' employé(s)', 6: gfAll('ach').length + ' achat(s)', 7: gfAll('stk').length + ' article(s)', 8: gfAll('chg').length + ' ligne(s)', 9: '', 10: '' };
+      hub.innerHTML = '<h2 style="font-size:1.05rem; margin-bottom:8px;">Architecture fonctionnelle</h2><div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:10px;">' + GF_SECS.map(r => `<button type="button" class="card" data-gfsec="${r[0]}" style="text-align:left; cursor:pointer; display:flex; gap:12px; align-items:center; margin:0;"><span style="font-size:1.6rem; font-weight:800; color:var(--muted); min-width:2.2rem;">${String(r[0]).padStart(2, '0')}</span><span style="flex:1; min-width:0; overflow-wrap:anywhere;"><strong style="display:block; font-size:1.02rem;">${r[1]} ${r[2]}</strong><span style="font-size:0.82rem; color:var(--muted);">${r[3]}</span>${hint[r[0]] ? `<span style="display:block; font-size:0.78rem; color:var(--primary-dark); margin-top:2px;">${esc(hint[r[0]])}</span>` : ''}</span><span style="font-size:1.4rem; color:var(--muted);">›</span></button>`).join('') + '</div>';
+      return;
+    }
+    hub.classList.add('hidden'); bar.classList.remove('hidden');
+    const r = GF_SECS.find(x => x[0] === gf.sec);
+    document.getElementById('gfTitle').textContent = String(r[0]).padStart(2, '0') + ' — ' + r[2];
+    const ae = document.activeElement, keep = ae && ae.id && body.contains(ae) ? ae.id : '';
+    body.innerHTML = gfSec(gf.sec);
+    if (keep && document.getElementById(keep)) document.getElementById(keep).focus();
+  }
+  (function gfWire() {
+    const root = document.getElementById('sec_GESTFIN');
+    const done = () => { saveState(false); renderGestFin(); };
+    root.addEventListener('click', (e) => {
+      const t = e.target.closest('button,[data-gfsec]'); if (!t) return; const d = t.dataset;
+      if (d.gfsec) { gf.sec = parseInt(d.gfsec); gf.mois = ''; renderGestFin(); window.scrollTo(0, 0); return; }
+      if (t.id === 'gfBack') { gf.sec = 0; renderGestFin(); return; }
+      if (t.id === 'btnPrintGf') return window.print();
+      if (d.gfgo) return setTab(d.gfgo);
+      if (!gfEdit()) return;
+      if (d.gfadd) {
+        const k = d.gfadd, box = root.querySelector(`[data-gfform="${k}"]`), v = n => { const el = box.querySelector('#gf_' + n); return el ? el.value.trim() : ''; };
+        const need = { rec: ['lib', 'montant'], caisse: ['nom'], mvt: ['montant'], four: ['nom'], ach: ['lib', 'montant'], stk: ['nom'], smv: ['qte'], imm: ['nom', 'valeur'], chg: ['lib', 'montant'] }[k] || [];
+        if (need.some(n => !v(n))) return showAlert('Veuillez remplir les champs obligatoires.');
+        const o = {}; box.querySelectorAll('input,select').forEach(el => { o[el.id.replace('gf_', '')] = el.value.trim(); });
+        ['montant', 'init', 'valeur'].forEach(n => { if (n in o) o[n] = gfN(o[n]); });
+        if (k === 'ach') o.regl = [];
+        gfAdd(k, o); return done();
+      }
+      if (d.gfdel) {
+        const r = appState.fin[d.gfdel]; if (!r || !confirm('Supprimer cet élément ?')) return;
+        if (r.k === 'caisse') gfAll('mvt').filter(m => m.caisse === r.id).forEach(m => delete appState.fin[m.id]);
+        if (r.k === 'stk') gfAll('smv').filter(m => m.stk === r.id).forEach(m => delete appState.fin[m.id]);
+        if (r.k === 'ach' || r.k === 'chg') gfAll('mvt').filter(m => m.lien === r.id).forEach(m => delete appState.fin[m.id]);
+        if (r.k === 'ach') Object.values(appState.depenses || {}).filter(x => x.ach === r.id).forEach(x => delete appState.depenses[x.id]);
+        if (r.k === 'chg') Object.values(appState.depenses || {}).filter(x => x.chg === r.id).forEach(x => delete appState.depenses[x.id]);
+        delete appState.fin[d.gfdel]; return done();
+      }
+      if (d.gfpay) {
+        const a = appState.fin[d.gfpay]; if (!a) return; const reste = gfN(a.montant) - gfAchatPaye(a);
+        const m = gfN(prompt('Montant du règlement (GNF)', reste)); if (!(m > 0)) return; const mm = Math.min(m, reste), date = todayISO();
+        (a.regl = a.regl || []).push({ date, montant: mm });
+        const did = 'd' + Date.now() + Math.floor(Math.random() * 100), four = (appState.fin[a.four] || {}).nom || '';
+        appState.depenses[did] = { id: did, date, mois: moisIndexNow(), cat: 'Fournitures et matériel', lib: `Règlement ${four} — ${a.lib}`.slice(0, 80), montant: mm, ach: a.id };
+        gfPayMvt(mm, `Règlement ${four} — ${a.lib}`, a.id);
+        return done();
+      }
+      if (d.gfnext) { const x = appState.fin[d.gfnext]; if (x) { x.statut = x.statut === 'À faire' ? 'En cours' : 'Fait'; done(); } return; }
+      if (d.gfchpay) {
+        const x = appState.fin[d.gfchpay]; if (!x) return; const did = 'd' + Date.now() + Math.floor(Math.random() * 100);
+        appState.depenses[did] = { id: did, date: todayISO(), mois: moisIndexNow(), cat: /^Facture/.test(x.type) ? 'Eau et électricité' : 'Entretien et réparations', lib: String(x.lib || '').slice(0, 80), montant: gfN(x.montant), chg: x.id };
+        gfPayMvt(gfN(x.montant), 'Charge — ' + (x.lib || ''), x.id);
+        x.statut = 'Payé'; return done();
+      }
+    });
+    root.addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.id === 'gfMois') { gf.mois = t.value; return renderGestFin(); }
+      if (!gfEdit()) return;
+      if (t.dataset.gfbud) { const id = 'bud_' + t.dataset.gfbud; if (!appState.fin) appState.fin = {}; appState.fin[id] = { id, k: 'bud', prevu: gfN(t.value) }; saveState(false); return renderGestFin(); }
+      if (t.dataset.gfpoint) { const m = appState.fin[t.dataset.gfpoint]; if (m) { m.pointe = t.checked; saveState(false); } }
+    });
+  })();
 
   // ===== Recherche d'un élève =====
   function renderRech() {
@@ -8124,6 +8528,7 @@ return r('./index');})();
     if (currentTab === 'GOUV') renderGouv();
     if (currentTab === 'INFO') renderInfo();
     if (currentTab === 'BILAN') renderBilan();
+    if (currentTab === 'GESTFIN') renderGestFin();
     if (currentTab === 'RECH') renderRech();
     if (currentTab === 'PRESENCE') renderPresence();
     if (currentTab === 'EDT') renderEdt();
@@ -8790,14 +9195,14 @@ let pendingPhoto = null;
         const img = new Image();
         img.onerror = () => reject(new Error('image'));
         img.onload = () => {
-          const W = 160, H = 200;
+          const sp = photoSpec(), W = sp.W, H = sp.H;
           const c = document.createElement('canvas'); c.width = W; c.height = H;
-          const ctx = c.getContext('2d');
+          const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
           const sc = Math.max(W / img.width, H / img.height);
           const w = img.width * sc, h = img.height * sc;
           ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
           ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
-          resolve(c.toDataURL('image/jpeg', 0.75));
+          resolve(c.toDataURL('image/jpeg', sp.q));
         };
         img.src = reader.result;
       };
@@ -8922,14 +9327,14 @@ let pendingPhoto = null;
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const H = 240, W = 192;
+        const sp = photoSpec(), H = sp.H, W = sp.W;
         const c = document.createElement('canvas'); c.width = W; c.height = H;
-        const ctx = c.getContext('2d');
+        const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
         const sc = Math.max(W / img.width, H / img.height);
         const w = img.width * sc, h = img.height * sc;
         ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
         ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
-        pendingPhoto = c.toDataURL('image/jpeg', 0.8);
+        pendingPhoto = c.toDataURL('image/jpeg', sp.q);
         document.getElementById('esPhotoPrev').innerHTML = `<img src="${pendingPhoto}" alt="" style="width:60px;height:75px;object-fit:cover;border:1px solid #cbd5e1;" />`;
       };
       img.onerror = () => alert("Image illisible.");
@@ -9333,7 +9738,7 @@ let pendingPhoto = null;
   // ===== Synchronisation Firebase (hors ligne / en ligne) =====
   const SYNC_CFG_KEY = 'erp_sync_cfg', SYNC_META_KEY = 'erp_sync_meta';
   const SYNC_KEYS = ['classes', 'subjects', 'fees', 'direction', 'presenceCfg', 'employes', 'edt', 'rolePerms', 'profsPublic', 'anneeDebut', 'bloquerImpayes', 'periodLock', 'couleurs'];
-  const SYNC_DICTS = { presence: 'pres', paie: 'paie', depenses: 'dep', gouv: 'gov', sport: 'spo', satisf: 'sat', dipl: 'dip', sigs: 'sig' };
+  const SYNC_DICTS = { presence: 'pres', paie: 'paie', depenses: 'dep', fin: 'fin', gouv: 'gov', sport: 'spo', satisf: 'sat', dipl: 'dip', sigs: 'sig' };
   const SDK = 'https://www.gstatic.com/firebasejs/9.23.0/';
   const sync = { cfg: null, db: null, remote: new Map(), meta: {}, lct: {}, unsub: null, timer: null, running: false, again: false, mode: null, applying: false, pendingRender: false, state: 'off' };
   try { sync.cfg = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || 'null'); sync.meta = JSON.parse(localStorage.getItem(SYNC_META_KEY) || '{}'); } catch (e) {}
