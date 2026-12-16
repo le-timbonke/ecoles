@@ -7786,7 +7786,7 @@ return r('./index');})();
   function gfInput(f) {
     const id = 'gf_' + f.n, req = f.req ? ' required' : '';
     if (f.t === 'select') return `<div><label for="${id}">${f.l}</label><select id="${id}">${f.o.map(o => Array.isArray(o) ? `<option value="${esc(o[0])}">${esc(o[1])}</option>` : `<option>${esc(o)}</option>`).join('')}</select></div>`;
-    return `<div><label for="${id}">${f.l}</label><input id="${id}" type="${f.t || 'text'}"${req} ${f.t === 'number' ? 'min="0" step="any"' : ''} ${f.t === 'date' ? `value="${todayISO()}"` : ''} ${f.t === 'text' ? 'maxlength="100"' : ''} /></div>`;
+    return `<div><label for="${id}">${f.l}</label><input id="${id}" type="${f.t || 'text'}"${req} ${f.t === 'number' ? 'min="0" step="any"' : ''} ${f.t === 'date' ? `value="${todayISO()}"` : f.v !== undefined ? `value="${f.v}"` : ''} ${f.t === 'text' ? 'maxlength="100"' : ''} /></div>`;
   }
   function gfForm(kind, title, fields, btn) {
     if (!gfEdit()) return '';
@@ -7860,8 +7860,9 @@ return r('./index');})();
       const dette = ac.reduce((a, x) => a + Math.max(0, gfN(x.montant) - gfAchatPaye(x)), 0);
       return gfTiles([gfTile('Fournisseurs', fs.length), gfTile('Achats', ac.length), gfTile('Reste à payer', formatGNF(dette), dette ? '#b91c1c' : '')]) +
         gfPaySel() + gfForm('four', 'Ajouter un fournisseur', [{ n: 'nom', l: 'Nom', req: 1 }, { n: 'tel', l: 'Téléphone' }]) +
-        (fs.length ? gfForm('ach', 'Enregistrer une commande / facture', [{ n: 'four', l: 'Fournisseur', t: 'select', o: fs.map(f => [f.id, f.nom]) }, { n: 'date', l: 'Date', t: 'date' }, { n: 'lib', l: 'Désignation', req: 1 }, { n: 'montant', l: 'Montant (GNF)', t: 'number', req: 1 }], '+ Enregistrer') : '') +
-        gfDoc('Achats et règlements fournisseurs', gfTbl(['Date', 'Fournisseur', 'Désignation', '>Montant', '>Réglé', '>Reste', 'Statut', ''], ac.map(x => { const p = gfAchatPaye(x), r = gfN(x.montant) - p; return `<tr><td>${fmtDate(x.date)}</td><td>${esc(fn(x.four))}</td><td>${esc(x.lib)}</td><td class="text-right">${formatGNF(gfN(x.montant))}</td><td class="text-right">${formatGNF(p)}</td><td class="text-right">${formatGNF(Math.max(0, r))}</td><td>${r <= 0 ? '✔ Réglé' : p ? 'Partiel' : 'À régler'}</td><td class="no-print">${ed && r > 0 ? `<button type="button" class="btn btn-outline" data-gfpay="${esc(x.id)}" style="padding:2px 8px;">Régler</button> ` : ''}${gfDel(x.id)}</td></tr>`; }), 'Aucun achat.'));
+        (fs.length ? gfForm('ach', 'Enregistrer une commande / facture', [{ n: 'four', l: 'Fournisseur', t: 'select', o: fs.map(f => [f.id, f.nom]) }, { n: 'date', l: 'Date', t: 'date' }, { n: 'lib', l: 'Désignation (article)', req: 1 }, { n: 'qte', l: 'Nombre d\'articles', t: 'number', v: 1, req: 1 }, { n: 'pu', l: 'Prix unitaire (GNF)', t: 'number', req: 1 }], '+ Enregistrer') : '') +
+        (fs.length ? `<div class="card no-print" style="margin-bottom:10px;"><h3 style="font-size:0.98rem; margin-bottom:6px;">Fournisseurs</h3>${gfTbl(['Nom', 'Téléphone', '>Reste à payer', ''], fs.map(f => { const rp = ac.filter(x => x.four === f.id).reduce((a, x) => a + Math.max(0, gfN(x.montant) - gfAchatPaye(x)), 0); return `<tr><td>${esc(f.nom)}</td><td>${esc(f.tel || '')}</td><td class="text-right">${formatGNF(rp)}</td><td>${gfDel(f.id)}</td></tr>`; }))}</div>` : '') +
+        gfDoc('Achats et règlements fournisseurs', gfTbl(['Date', 'Fournisseur', 'Désignation', '>Nb', '>Prix unitaire', '>Montant', '>Réglé', '>Reste à payer', 'Statut', ''], ac.map(x => { const p = gfAchatPaye(x), r = gfN(x.montant) - p, q = x.qte || 1, pu = x.pu || gfN(x.montant); return `<tr><td>${fmtDate(x.date)}</td><td>${esc(fn(x.four))}</td><td>${esc(x.lib)}</td><td class="text-right">${q}</td><td class="text-right">${formatGNF(pu)}</td><td class="text-right">${formatGNF(gfN(x.montant))}</td><td class="text-right">${formatGNF(p)}</td><td class="text-right"><strong>${formatGNF(Math.max(0, r))}</strong></td><td>${r <= 0 ? '✔ Réglé' : p ? 'Partiel' : 'À régler'}</td><td class="no-print">${ed && r > 0 ? `<button type="button" class="btn btn-outline" data-gfpay="${esc(x.id)}" style="padding:2px 8px;">Régler</button> ` : ''}${gfDel(x.id)}</td></tr>`; }).concat(ac.length ? [`<tr style="font-weight:800; background:#f2f7f5;"><td colspan="5">TOTAL</td><td class="text-right">${formatGNF(ac.reduce((a, x) => a + gfN(x.montant), 0))}</td><td class="text-right">${formatGNF(ac.reduce((a, x) => a + gfAchatPaye(x), 0))}</td><td class="text-right">${formatGNF(dette)}</td><td colspan="2"></td></tr>`] : []), 'Aucun achat.'));
     }
     if (n === 7) {
       const st = gfAll('stk'), im = gfByDate('imm'), sn = id => (st.find(s => s.id === id) || {}).nom || '—';
@@ -7932,15 +7933,16 @@ return r('./index');})();
       if (!gfEdit()) return;
       if (d.gfadd) {
         const k = d.gfadd, box = root.querySelector(`[data-gfform="${k}"]`), v = n => { const el = box.querySelector('#gf_' + n); return el ? el.value.trim() : ''; };
-        const need = { rec: ['lib', 'montant'], caisse: ['nom'], mvt: ['montant'], four: ['nom'], ach: ['lib', 'montant'], stk: ['nom'], smv: ['qte'], imm: ['nom', 'valeur'], chg: ['lib', 'montant'] }[k] || [];
+        const need = { rec: ['lib', 'montant'], caisse: ['nom'], mvt: ['montant'], four: ['nom'], ach: ['lib', 'qte', 'pu'], stk: ['nom'], smv: ['qte'], imm: ['nom', 'valeur'], chg: ['lib', 'montant'] }[k] || [];
         if (need.some(n => !v(n))) return showAlert('Veuillez remplir les champs obligatoires.');
         const o = {}; box.querySelectorAll('input,select').forEach(el => { o[el.id.replace('gf_', '')] = el.value.trim(); });
         ['montant', 'init', 'valeur'].forEach(n => { if (n in o) o[n] = gfN(o[n]); });
-        if (k === 'ach') o.regl = [];
+        if (k === 'ach') { o.qte = parseFloat(o.qte) || 1; o.pu = gfN(o.pu); o.montant = Math.round(o.qte * o.pu); o.regl = []; }
         gfAdd(k, o); return done();
       }
       if (d.gfdel) {
         const r = appState.fin[d.gfdel]; if (!r || !confirm('Supprimer cet élément ?')) return;
+        if (r.k === 'four' && gfAll('ach').some(x => x.four === r.id)) return showAlert('Ce fournisseur a des achats enregistrés : supprimez d\'abord ses achats.');
         if (r.k === 'caisse') gfAll('mvt').filter(m => m.caisse === r.id).forEach(m => delete appState.fin[m.id]);
         if (r.k === 'stk') gfAll('smv').filter(m => m.stk === r.id).forEach(m => delete appState.fin[m.id]);
         if (r.k === 'ach' || r.k === 'chg') gfAll('mvt').filter(m => m.lien === r.id).forEach(m => delete appState.fin[m.id]);
