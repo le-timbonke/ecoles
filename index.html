@@ -3839,7 +3839,7 @@ return r('./index');})();
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px;">
           <div><label for="crType">Type</label><select id="crType">${Object.entries(CRS_T).filter(([k]) => k !== 'SUJET' || crsCanPost()).map(([k, v]) => `<option value="${k}" ${k === kT ? 'selected' : ''}>${v[0]} ${v[1]}</option>`).join('')}</select></div>
           <div><label for="crClasse">Classe</label><select id="crClasse">${cls.map(c => `<option ${c === cl ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-          <div><label for="crMat">Matière</label><input type="text" id="crMat" list="crMatList" value="${esc(kM)}" placeholder="ex. Mathématiques" /><datalist id="crMatList">${subs.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
+          <div><label for="crMat">Matière</label>${subs.length ? `<select id="crMat"><option value="">— Choisir la matière —</option>${subs.map(n => `<option value="${esc(n)}" ${n === kM ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : `<input type="text" id="crMat" value="${esc(kM)}" placeholder="Aucune matière définie pour cette classe" />`}</div>
           <div><label for="crChap">Chapitre</label><input type="text" id="crChap" value="${esc(keep('crChap'))}" placeholder="ex. Chapitre 3" /></div>
           <div id="crLimiteBox"><label for="crLimite">À rendre pour le (devoir)</label><input type="date" id="crLimite" value="${esc(kD)}" /></div>
         </div>
