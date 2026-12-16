@@ -1523,6 +1523,7 @@
           <div><label for="depCat">Catégorie</label><select id="depCat"></select></div>
           <div><label for="depLib">Libellé</label><input type="text" id="depLib" maxlength="80" placeholder="Ex. Facture d'électricité" /></div>
           <div><label for="depMontant">Montant (GNF)</label><input type="number" id="depMontant" min="1" step="1" required /></div>
+          <div><label for="depCaisse">Payée depuis le compte</label><select id="depCaisse"></select></div>
         </div>
         <button type="submit" class="btn btn-primary" style="margin-top:8px;">+ Ajouter la dépense</button>
       </form>
@@ -7716,6 +7717,7 @@ return r('./index');})();
       document.getElementById('depCat').innerHTML = DEP_CATS.map(c => `<option>${esc(c)}</option>`).join('');
       document.getElementById('depDate').value = todayISO();
     }
+    { const dc = document.getElementById('depCaisse'), keep = dc.value; dc.innerHTML = '<option value="">— Aucun compte —</option>' + gfAll('caisse').map(c => `<option value="${esc(c.id)}">${esc(c.nom)}</option>`).join(''); dc.value = keep; }
     const list = Object.values(appState.depenses || {}).sort((a, b) => String(b.date).localeCompare(String(a.date)));
     document.getElementById('depBody').innerHTML = list.length ? list.map(d => `<tr><td>${fmtDate(d.date)}</td><td>${esc(MOIS[d.mois] || '')}</td><td>${esc(d.cat)}</td><td>${esc(d.lib || '')}</td><td class="text-right">${formatGNF(d.montant)}</td><td><button type="button" class="btn btn-danger" data-depdel="${esc(d.id)}" style="padding:2px 8px; font-size:0.72rem;">Supprimer</button></td></tr>`).join('') : '<tr><td colspan="6" style="color:var(--muted);">Aucune dépense enregistrée.</td></tr>';
     const b = bilanData(), row = (l, v, bold) => `<tr style="${bold ? 'font-weight:800; background:#f2f7f5;' : ''}"><td>${l}</td><td class="text-right">${formatGNF(v)}</td></tr>`;
@@ -7744,11 +7746,19 @@ return r('./index');})();
     if (!(montant > 0)) return showAlert('Montant invalide.');
     const id = 'd' + Date.now() + Math.floor(Math.random() * 100);
     appState.depenses[id] = { id, date: document.getElementById('depDate').value || todayISO(), mois: parseInt(document.getElementById('depMois').value), cat: document.getElementById('depCat').value, lib: document.getElementById('depLib').value.trim(), montant: Math.round(montant) };
+    { const cid = document.getElementById('depCaisse').value; if (cid) gfAdd('mvt', { caisse: cid, date: appState.depenses[id].date, sens: 'S', montant: Math.round(montant), lib: ((appState.depenses[id].cat || '') + ' ' + (appState.depenses[id].lib || '')).trim().slice(0, 80), pointe: false, dep: id }); }
     document.getElementById('depLib').value = ''; document.getElementById('depMontant').value = '';
     saveState(false); renderBilan();
   });
   document.getElementById('depBody').addEventListener('click', (e) => {
     const id = e.target.dataset.depdel; if (!id || !paieCanEdit() || !confirm('Supprimer cette dépense ?')) return;
+    const dp = appState.depenses[id] || {};
+    Object.values(appState.fin || {}).forEach(r => {
+      if (!r) return;
+      if (r.k === 'mvt' && r.dep === id) delete appState.fin[r.id];
+      if (r.k === 'ach' && dp.ach === r.id) r.regl = (r.regl || []).filter(g => g.dep !== id);
+      if (r.k === 'chg' && dp.chg === r.id) r.statut = 'Fait';
+    });
     delete appState.depenses[id]; saveState(false); renderBilan();
   });
   document.getElementById('btnPrintBilan').addEventListener('click', () => window.print());
@@ -7775,7 +7785,16 @@ return r('./index');})();
   const gfN = v => Math.round(parseFloat(v) || 0);
   const gfCalMonth = i => (9 + i) % 12; // 0 = octobre
   const gfMoisOf = iso => { const m = parseInt(String(iso).slice(5, 7)) - 1; return isNaN(m) ? 0 : (m + 3) % 12; };
-  function gfCaisseSolde(c) { return gfN(c.init) + gfAll('mvt').filter(m => m.caisse === c.id).reduce((a, m) => a + (m.sens === 'E' ? 1 : -1) * gfN(m.montant), 0); }
+  const gfCfg = () => (appState.fin || {}).cfg || {};
+  function gfAuto() { if (!gf.auto) { const b = bilanData(); gf.auto = { scol: b.droitsIns + b.droitsRe + b.mens + (b.rec - b.droitsIns - b.droitsRe - b.mens - gfAll('rec').reduce((a, r) => a + gfN(r.montant), 0)), sal: b.sal }; } return gf.auto; }
+  function gfFlows(c) {
+    const cf = gfCfg(), m = gfAll('mvt').filter(x => x.caisse === c.id);
+    let e = m.filter(x => x.sens === 'E').reduce((a, x) => a + gfN(x.montant), 0), s = m.filter(x => x.sens === 'S').reduce((a, x) => a + gfN(x.montant), 0);
+    if (cf.scol === c.id) e += gfAuto().scol;
+    if (cf.paie === c.id) s += gfAuto().sal;
+    return { e, s };
+  }
+  function gfCaisseSolde(c) { const f = gfFlows(c); return gfN(c.init) + f.e - f.s; }
   function gfStockQte(s) { return gfAll('smv').filter(m => m.stk === s.id).reduce((a, m) => a + (m.sens === 'E' ? 1 : -1) * (parseFloat(m.qte) || 0), 0); }
   const gfAchatPaye = a => (a.regl || []).reduce((x, r) => x + gfN(r.montant), 0);
   function gfScol() {
@@ -7793,12 +7812,12 @@ return r('./index');})();
     return `<div class="card no-print" style="margin-bottom:10px;"><h3 style="font-size:0.98rem; margin-bottom:8px;">${title}</h3><div class="form-grid" data-gfform="${kind}">${fields.map(gfInput).join('')}</div><button type="button" class="btn btn-primary" style="margin-top:8px;" data-gfadd="${kind}">${btn || '+ Ajouter'}</button></div>`;
   }
   const gfPaySel = () => { const cs = gfAll('caisse'); return cs.length && gfEdit() ? `<div class="card no-print" style="margin-bottom:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><label for="gfPayCaisse" style="margin:0;">Payer depuis :</label><select id="gfPayCaisse"><option value="">— Aucun compte (ne pas enregistrer en trésorerie) —</option>${cs.map(c => `<option value="${esc(c.id)}" ${gf.pay === c.id ? 'selected' : ''}>${esc(c.nom)} (${formatGNF(gfCaisseSolde(c))})</option>`).join('')}</select><span style="font-size:0.78rem; color:var(--muted);">Le règlement sera enregistré comme sortie sur ce compte.</span></div>` : ''; };
-  const gfPayMvt = (montant, lib, link) => { const el = document.getElementById('gfPayCaisse'); if (el && el.value) gfAdd('mvt', { caisse: el.value, date: todayISO(), sens: 'S', montant, lib: String(lib).slice(0, 80), pointe: false, lien: link }); };
+  const gfPayMvt = (montant, lib, link, dep) => { const el = document.getElementById('gfPayCaisse'); if (el && el.value) gfAdd('mvt', { caisse: el.value, date: todayISO(), sens: 'S', montant, lib: String(lib).slice(0, 80), pointe: false, lien: link, dep: dep || '' }); };
   function gfRegler(a, mm) {
     const date = todayISO(), did = 'd' + Date.now() + Math.floor(Math.random() * 100), four = (appState.fin[a.four] || {}).nom || '';
-    (a.regl = a.regl || []).push({ date, montant: mm });
+    (a.regl = a.regl || []).push({ date, montant: mm, dep: did });
     appState.depenses[did] = { id: did, date, mois: moisIndexNow(), cat: 'Fournitures et matériel', lib: `Règlement ${four} — ${a.lib}`.slice(0, 80), montant: mm, ach: a.id };
-    gfPayMvt(mm, `Règlement ${four} — ${a.lib}`, a.id);
+    gfPayMvt(mm, `Règlement ${four} — ${a.lib}`, a.id, did);
   }
   const gfDel = id => gfEdit() ? `<button type="button" class="btn btn-danger no-print" data-gfdel="${esc(id)}" style="padding:2px 8px;">✕</button>` : '';
   const gfTbl = (head, rows, empty) => `<div style="overflow-x:auto;"><table><thead><tr>${head.map(h => `<th${/^>/.test(h) ? ' class="text-right"' : ''}>${esc(h.replace(/^>/, ''))}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.join('') : `<tr><td colspan="${head.length}" style="color:var(--muted);">${empty || 'Aucune donnée.'}</td></tr>`}</tbody></table></div>`;
@@ -7832,17 +7851,19 @@ return r('./index');})();
       let cum = 0; const tr = rows.map(r => { cum += r.rec - r.dep; return `<tr><td>${fmtDate(r.date)}</td><td>${esc(r.lib)}</td><td>${esc(r.src)}</td><td class="text-right">${r.rec ? formatGNF(r.rec) : ''}</td><td class="text-right">${r.dep ? formatGNF(r.dep) : ''}</td><td class="text-right">${formatGNF(cum)}</td><td>${r.id ? gfDel(r.id) : ''}</td></tr>`; });
       const tR = rows.reduce((a, r) => a + r.rec, 0), tD = rows.reduce((a, r) => a + r.dep, 0);
       return gfTiles([gfTile('Recettes', formatGNF(b.rec), '#166534'), gfTile('Dépenses', formatGNF(b.dep), '#b91c1c'), gfTile('Résultat', formatGNF(b.net), b.net >= 0 ? '#166534' : '#b91c1c')]) +
-        gfForm('rec', 'Enregistrer une autre recette (don, subvention, location…)', [{ n: 'date', l: 'Date', t: 'date' }, { n: 'lib', l: 'Libellé', req: 1 }, { n: 'montant', l: 'Montant (GNF)', t: 'number', req: 1 }]) +
+        gfForm('rec', 'Enregistrer une autre recette (don, subvention, location…)', [{ n: 'date', l: 'Date', t: 'date' }, { n: 'lib', l: 'Libellé', req: 1 }, { n: 'montant', l: 'Montant (GNF)', t: 'number', req: 1 }, { n: 'caisse', l: 'Encaissée sur le compte', t: 'select', o: [['', '— Aucun compte —']].concat(gfAll('caisse').map(c => [c.id, c.nom])) }]) +
         `<div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; align-items:center;"><label for="gfMois" style="margin:0;">Mois :</label><select id="gfMois"><option value="">Toute l'année</option>${MOIS.map((m, i) => `<option value="${i}" ${String(i) === gf.mois ? 'selected' : ''}>${m}</option>`).join('')}</select>${gfGo('BILAN', '➕ Saisir une dépense / Revenu annuel')}</div>` +
         gfDoc('Journal comptable', gfTbl(['Date', 'Libellé', 'Source', '>Recettes', '>Dépenses', '>Solde cumulé', ''], tr, 'Aucune écriture.') + `<p style="margin-top:6px;"><strong>Total : recettes ${formatGNF(tR)} — dépenses ${formatGNF(tD)} — solde ${formatGNF(tR - tD)}</strong></p>`);
     }
     if (n === 3) {
       const cs = gfAll('caisse'), tot = cs.reduce((a, c) => a + gfCaisseSolde(c), 0);
       const mv = gfByDate('mvt').slice(0, 60), nom = id => (cs.find(c => c.id === id) || {}).nom || '—';
+      const cf = gfCfg(), opt = cur => '<option value="">— Aucun —</option>' + cs.map(c => `<option value="${esc(c.id)}" ${cur === c.id ? 'selected' : ''}>${esc(c.nom)}</option>`).join('');
       return gfTiles([gfTile('Trésorerie totale', formatGNF(tot), tot >= 0 ? '#166534' : '#b91c1c'), gfTile('Comptes / caisses', cs.length)]) +
+        (cs.length && ed ? `<div class="card no-print" style="margin-bottom:10px;"><h3 style="font-size:0.98rem; margin-bottom:6px;">Liaisons automatiques</h3><div class="form-grid"><div><label for="gfCfgScol">Les paiements des élèves entrent dans :</label><select id="gfCfgScol" data-gfcfg="scol">${opt(cf.scol)}</select></div><div><label for="gfCfgPaie">Les salaires nets sortent de :</label><select id="gfCfgPaie" data-gfcfg="paie">${opt(cf.paie)}</select></div></div><p style="font-size:0.78rem; color:var(--muted); margin-top:4px;">Ces flux sont calculés automatiquement depuis la scolarité et la paie : ne les ressaisissez pas ici.</p></div>` : '') +
         gfForm('caisse', 'Ajouter une caisse ou un compte bancaire', [{ n: 'nom', l: 'Nom (ex. Caisse principale, Banque X)', req: 1 }, { n: 'type', l: 'Type', t: 'select', o: ['Caisse', 'Banque', 'Mobile money'] }, { n: 'init', l: 'Solde initial (GNF)', t: 'number' }]) +
         (cs.length ? gfForm('mvt', 'Enregistrer un mouvement', [{ n: 'caisse', l: 'Compte', t: 'select', o: cs.map(c => [c.id, c.nom]) }, { n: 'date', l: 'Date', t: 'date' }, { n: 'sens', l: 'Sens', t: 'select', o: [['E', 'Entrée'], ['S', 'Sortie']] }, { n: 'montant', l: 'Montant (GNF)', t: 'number', req: 1 }, { n: 'lib', l: 'Libellé' }], '+ Enregistrer') : '') +
-        gfDoc('Situation de trésorerie', gfTbl(['Compte', 'Type', '>Solde initial', '>Entrées', '>Sorties', '>Solde actuel', ''], cs.map(c => { const e = gfAll('mvt').filter(m => m.caisse === c.id && m.sens === 'E').reduce((a, m) => a + gfN(m.montant), 0), s = gfAll('mvt').filter(m => m.caisse === c.id && m.sens === 'S').reduce((a, m) => a + gfN(m.montant), 0); return `<tr><td>${esc(c.nom)}</td><td>${esc(c.type)}</td><td class="text-right">${formatGNF(gfN(c.init))}</td><td class="text-right">${formatGNF(e)}</td><td class="text-right">${formatGNF(s)}</td><td class="text-right"><strong>${formatGNF(gfCaisseSolde(c))}</strong></td><td>${gfDel(c.id)}</td></tr>`; }), 'Aucun compte : ajoutez-en un.') +
+        gfDoc('Situation de trésorerie', gfTbl(['Compte', 'Type', '>Solde initial', '>Entrées', '>Sorties', '>Solde actuel', ''], cs.map(c => { const fl = gfFlows(c), e = fl.e, s = fl.s; return `<tr><td>${esc(c.nom)}</td><td>${esc(c.type)}</td><td class="text-right">${formatGNF(gfN(c.init))}</td><td class="text-right">${formatGNF(e)}</td><td class="text-right">${formatGNF(s)}</td><td class="text-right"><strong>${formatGNF(gfCaisseSolde(c))}</strong></td><td>${gfDel(c.id)}</td></tr>`; }), 'Aucun compte : ajoutez-en un.') +
           '<h3 style="font-size:0.95rem; margin:12px 0 6px;">Derniers mouvements (rapprochement avec le relevé bancaire)</h3>' + gfTbl(['Date', 'Compte', 'Libellé', '>Entrée', '>Sortie', 'Pointé', ''], mv.map(m => `<tr><td>${fmtDate(m.date)}</td><td>${esc(nom(m.caisse))}</td><td>${esc(m.lib || '')}</td><td class="text-right">${m.sens === 'E' ? formatGNF(gfN(m.montant)) : ''}</td><td class="text-right">${m.sens === 'S' ? formatGNF(gfN(m.montant)) : ''}</td><td><input type="checkbox" data-gfpoint="${esc(m.id)}" ${m.pointe ? 'checked' : ''} ${ed ? '' : 'disabled'} /></td><td>${gfDel(m.id)}</td></tr>`), 'Aucun mouvement.'));
     }
     if (n === 4) {
@@ -7866,7 +7887,7 @@ return r('./index');})();
       const dette = ac.reduce((a, x) => a + Math.max(0, gfN(x.montant) - gfAchatPaye(x)), 0);
       return gfTiles([gfTile('Fournisseurs', fs.length), gfTile('Achats', ac.length), gfTile('Reste à payer', formatGNF(dette), dette ? '#b91c1c' : '')]) +
         gfPaySel() + gfForm('four', 'Ajouter un fournisseur', [{ n: 'nom', l: 'Nom', req: 1 }, { n: 'tel', l: 'Téléphone' }]) +
-        (fs.length ? gfForm('ach', 'Enregistrer une commande / facture', [{ n: 'four', l: 'Fournisseur', t: 'select', o: fs.map(f => [f.id, f.nom]) }, { n: 'date', l: 'Date', t: 'date' }, { n: 'lib', l: 'Désignation (article)', req: 1 }, { n: 'qte', l: 'Nombre d\'articles', t: 'number', v: 1, req: 1 }, { n: 'pu', l: 'Prix unitaire (GNF)', t: 'number', req: 1 }, { n: 'paye', l: 'Montant payé maintenant (GNF)', t: 'number' }], '+ Enregistrer') : '') +
+        (fs.length ? gfForm('ach', 'Enregistrer une commande / facture', [{ n: 'four', l: 'Fournisseur', t: 'select', o: fs.map(f => [f.id, f.nom]) }, { n: 'date', l: 'Date', t: 'date' }, { n: 'lib', l: 'Désignation (article)', req: 1 }, { n: 'qte', l: 'Nombre d\'articles', t: 'number', v: 1, req: 1 }, { n: 'pu', l: 'Prix unitaire (GNF)', t: 'number', req: 1 }, { n: 'paye', l: 'Montant payé maintenant (GNF)', t: 'number' }, { n: 'immo', l: 'Immobilisation ? (matériel durable)', t: 'select', o: [['', 'Non'], ['1', 'Oui']] }, { n: 'duree', l: 'Durée d\'amortissement (ans)', t: 'number', v: 5 }, { n: 'stk', l: 'Ajouter au stock de l\'article', t: 'select', o: [['', '— Aucun —']].concat(gfAll('stk').map(x => [x.id, x.nom])) }], '+ Enregistrer') : '') +
         (fs.length ? `<div class="card no-print" style="margin-bottom:10px;"><h3 style="font-size:0.98rem; margin-bottom:6px;">Fournisseurs</h3>${gfTbl(['Nom', 'Téléphone', '>Reste à payer', ''], fs.map(f => { const rp = ac.filter(x => x.four === f.id).reduce((a, x) => a + Math.max(0, gfN(x.montant) - gfAchatPaye(x)), 0); return `<tr><td>${esc(f.nom)}</td><td>${esc(f.tel || '')}</td><td class="text-right">${formatGNF(rp)}</td><td>${gfDel(f.id)}</td></tr>`; }))}</div>` : '') +
         gfDoc('Achats et règlements fournisseurs', gfTbl(['Date', 'Fournisseur', 'Désignation', '>Nb', '>Prix unitaire', '>Montant', '>Réglé', '>Reste à payer', 'Statut', ''], ac.map(x => { const p = gfAchatPaye(x), r = gfN(x.montant) - p, q = x.qte || 1, pu = x.pu || gfN(x.montant); return `<tr><td>${fmtDate(x.date)}</td><td>${esc(fn(x.four))}</td><td>${esc(x.lib)}</td><td class="text-right">${q}</td><td class="text-right">${formatGNF(pu)}</td><td class="text-right">${formatGNF(gfN(x.montant))}</td><td class="text-right">${formatGNF(p)}</td><td class="text-right"><strong>${formatGNF(Math.max(0, r))}</strong></td><td>${r <= 0 ? '✔ Réglé' : p ? 'Partiel' : 'À régler'}</td><td class="no-print">${ed && r > 0 ? `<button type="button" class="btn btn-outline" data-gfpay="${esc(x.id)}" style="padding:2px 8px;">Payer / saisir un montant</button> ` : ''}${gfDel(x.id)}</td></tr>`; }).concat(ac.length ? [`<tr style="font-weight:800; background:#f2f7f5;"><td colspan="5">TOTAL</td><td class="text-right">${formatGNF(ac.reduce((a, x) => a + gfN(x.montant), 0))}</td><td class="text-right">${formatGNF(ac.reduce((a, x) => a + gfAchatPaye(x), 0))}</td><td class="text-right">${formatGNF(dette)}</td><td colspan="2"></td></tr>`] : []), 'Aucun achat.'));
     }
@@ -7912,6 +7933,7 @@ return r('./index');})();
     return '';
   }
   function renderGestFin() {
+    gf.auto = null;
     const hub = document.getElementById('gfHub'), body = document.getElementById('gfBody'), bar = document.getElementById('gfBar');
     if (!gf.sec) {
       hub.classList.remove('hidden'); body.innerHTML = ''; bar.classList.add('hidden');
@@ -7944,7 +7966,10 @@ return r('./index');})();
         const o = {}; box.querySelectorAll('input,select').forEach(el => { o[el.id.replace('gf_', '')] = el.value.trim(); });
         ['montant', 'init', 'valeur'].forEach(n => { if (n in o) o[n] = gfN(o[n]); });
         if (k === 'ach') { o.qte = parseFloat(o.qte) || 1; o.pu = gfN(o.pu); o.montant = Math.round(o.qte * o.pu); o.regl = []; }
-        if (k === 'ach') { const paye = Math.min(gfN(o.paye), o.montant); delete o.paye; const id = gfAdd(k, o); if (paye > 0) gfRegler(appState.fin[id], paye); return done(); }
+        if (k === 'ach' && o.stk) { /* entrée de stock créée après l'achat */ }
+        if (k === 'chg' && o.statut === 'Payé') { const cid = gfAdd(k, o), did = 'd' + Date.now() + Math.floor(Math.random() * 100); appState.depenses[did] = { id: did, date: o.date || todayISO(), mois: gfMoisOf(o.date || todayISO()), cat: /^Facture/.test(o.type) ? 'Eau et électricité' : 'Entretien et réparations', lib: String(o.lib || '').slice(0, 80), montant: o.montant, chg: cid }; gfPayMvt(o.montant, 'Charge — ' + o.lib, cid, did); return done(); }
+        if (k === 'rec') { const cid = o.caisse; delete o.caisse; const id = gfAdd(k, o); if (cid) gfAdd('mvt', { caisse: cid, date: o.date || todayISO(), sens: 'E', montant: o.montant, lib: String(o.lib).slice(0, 80), pointe: false, lien: id }); return done(); }
+        if (k === 'ach') { const paye = Math.min(gfN(o.paye), o.montant); delete o.paye; const id = gfAdd(k, o); if (o.immo) gfAdd('imm', { nom: o.lib, date: o.date, valeur: o.montant, duree: parseFloat(o.duree) || 5, lien: id }); if (o.stk) gfAdd('smv', { stk: o.stk, date: o.date, sens: 'E', qte: o.qte, note: 'Achat — ' + o.lib, lien: id }); if (paye > 0) gfRegler(appState.fin[id], paye); return done(); }
         gfAdd(k, o); return done();
       }
       if (d.gfdel) {
@@ -7952,7 +7977,9 @@ return r('./index');})();
         if (r.k === 'four' && gfAll('ach').some(x => x.four === r.id)) return showAlert('Ce fournisseur a des achats enregistrés : supprimez d\'abord ses achats.');
         if (r.k === 'caisse') gfAll('mvt').filter(m => m.caisse === r.id).forEach(m => delete appState.fin[m.id]);
         if (r.k === 'stk') gfAll('smv').filter(m => m.stk === r.id).forEach(m => delete appState.fin[m.id]);
-        if (r.k === 'ach' || r.k === 'chg') gfAll('mvt').filter(m => m.lien === r.id).forEach(m => delete appState.fin[m.id]);
+        if (r.k === 'ach') gfAll('imm').filter(m => m.lien === r.id).forEach(m => delete appState.fin[m.id]);
+        if (r.k === 'ach') gfAll('smv').filter(m => m.lien === r.id).forEach(m => delete appState.fin[m.id]);
+        if (r.k === 'ach' || r.k === 'chg' || r.k === 'rec') gfAll('mvt').filter(m => m.lien === r.id).forEach(m => delete appState.fin[m.id]);
         if (r.k === 'ach') Object.values(appState.depenses || {}).filter(x => x.ach === r.id).forEach(x => delete appState.depenses[x.id]);
         if (r.k === 'chg') Object.values(appState.depenses || {}).filter(x => x.chg === r.id).forEach(x => delete appState.depenses[x.id]);
         delete appState.fin[d.gfdel]; return done();
@@ -7966,13 +7993,14 @@ return r('./index');})();
       if (d.gfchpay) {
         const x = appState.fin[d.gfchpay]; if (!x) return; const did = 'd' + Date.now() + Math.floor(Math.random() * 100);
         appState.depenses[did] = { id: did, date: todayISO(), mois: moisIndexNow(), cat: /^Facture/.test(x.type) ? 'Eau et électricité' : 'Entretien et réparations', lib: String(x.lib || '').slice(0, 80), montant: gfN(x.montant), chg: x.id };
-        gfPayMvt(gfN(x.montant), 'Charge — ' + (x.lib || ''), x.id);
+        gfPayMvt(gfN(x.montant), 'Charge — ' + (x.lib || ''), x.id, did);
         x.statut = 'Payé'; return done();
       }
     });
     root.addEventListener('change', (e) => {
       const t = e.target;
       if (t.id === 'gfPayCaisse') { gf.pay = t.value; return; }
+      if (t.dataset.gfcfg && gfEdit()) { if (!appState.fin.cfg) appState.fin.cfg = { id: 'cfg', k: 'cfg' }; appState.fin.cfg[t.dataset.gfcfg] = t.value; saveState(false); return renderGestFin(); }
       if (t.id === 'gfMois') { gf.mois = t.value; return renderGestFin(); }
       if (!gfEdit()) return;
       if (t.dataset.gfbud) { const id = 'bud_' + t.dataset.gfbud; if (!appState.fin) appState.fin = {}; appState.fin[id] = { id, k: 'bud', prevu: gfN(t.value) }; saveState(false); return renderGestFin(); }
