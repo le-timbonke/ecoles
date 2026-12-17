@@ -3659,12 +3659,20 @@ return r('./index');})();
   function crsDetach() { if (crs.unsub) { try { crs.unsub(); } catch (e) {} crs.unsub = null; } crsCommDetach(); crs.cloud = new Map(); crs.err = ''; }
   function crsAttach() {
     crsDetach(); if (!sync.db) return;
-    let q = fcol('cours');
-    if (!crsStaffAll()) { const mine = crsMyClasses().slice(0, 10); if (!mine.length) return; q = q.where('classe', 'in', mine); }
-    crs.unsub = q.onSnapshot(snap => {
-      const m = new Map(); snap.forEach(d => m.set(d.id, { id: d.id, ...d.data() })); crs.cloud = m; crs.err = '';
-      if (currentTab === 'COURS') renderCours();
-    }, err => { crs.err = (err && err.message) || 'erreur'; if (currentTab === 'COURS') renderCours(); });
+    const col = fcol('cours'), me = currentUser.id, qs = [], unsubs = [], parts = [];
+    // Les règles Firestore interdisent la lecture des « sujets » aux non-directeurs : on demande donc chaque type séparément
+    if (crsIsDir()) qs.push(col);
+    else {
+      const all = crsStaffAll(), mine = crsMyClasses().slice(0, 10);
+      if (all || mine.length) ['LECON', 'DEVOIR', 'REVISION'].forEach(t => { let q = col.where('type', '==', t); if (!all) q = q.where('classe', 'in', mine); qs.push(q); });
+      if (crsCanPost()) qs.push(col.where('auteurId', '==', me).where('type', '==', 'SUJET'));
+    }
+    if (!qs.length) return;
+    const merge = () => { const m = new Map(); parts.forEach(pm => pm && pm.forEach((v, k) => m.set(k, v))); crs.cloud = m; if (currentTab === 'COURS') renderCours(); };
+    qs.forEach((q, i) => unsubs.push(q.onSnapshot(snap => {
+      const m = new Map(); snap.forEach(d => m.set(d.id, { id: d.id, ...d.data() })); parts[i] = m; crs.err = ''; merge();
+    }, err => { crs.err = (err && err.message) || 'erreur'; if (currentTab === 'COURS') renderCours(); })));
+    crs.unsub = () => unsubs.forEach(f => { try { f(); } catch (e) {} });
   }
   const crsDoneKey = () => 'erp_crs_done_' + (currentUser ? currentUser.id : '');
   function crsDone() { try { return new Set(JSON.parse(localStorage.getItem(crsDoneKey()) || '[]')); } catch (e) { return new Set(); } }
@@ -3832,14 +3840,19 @@ return r('./index');})();
     if (crsCanPost()) {
       const cls = crsPostClasses(), cur = (document.getElementById('crClasse') || {}).value;
       const keep = id => (document.getElementById(id) || {}).value || '';
-      const kT = keep('crType'), kTi = keep('crTitre'), kC = keep('crContenu'), kL = keep('crLien'), kD = keep('crLimite'), kM = keep('crMat');
+      const kT = keep('crType'), kTi = keep('crTitre'), kC = keep('crContenu'), kL = keep('crLien'), kD = keep('crLimite'), kM0 = keep('crMat');
       const cl = cls.includes(cur) ? cur : (cls.includes(appState.classe) ? appState.classe : cls[0] || '');
-      const subs = (appState.subjects[cl] || []).map(x => x.nom);
+      let subs = (appState.subjects[cl] || []).map(x => x.nom), subsInfo = '';
+      if (!subs.length) { // classe sans matières définies : on propose celles des classes du même cycle
+        const cy = classCycle(cl); subs = [...new Set(appState.classes.filter(c => c.nom !== cl && classCycle(c.nom) === cy).flatMap(c => (appState.subjects[c.nom] || []).map(x => x.nom)))].sort((x, y) => x.localeCompare(y, 'fr'));
+        subsInfo = subs.length ? 'Aucune matière définie pour cette classe : matières des classes du même cycle.' : 'Aucune matière définie : ajoutez-les dans « Matières et coefficients ».';
+      }
+      const kM = crs.prevCl === cl ? kM0 : ''; crs.prevCl = cl;
       post.innerHTML = `<h2 style="font-size:1.05rem; margin-bottom:8px;">Publier un cours, un devoir ou une révision</h2>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px;">
           <div><label for="crType">Type</label><select id="crType">${Object.entries(CRS_T).filter(([k]) => k !== 'SUJET' || crsCanPost()).map(([k, v]) => `<option value="${k}" ${k === kT ? 'selected' : ''}>${v[0]} ${v[1]}</option>`).join('')}</select></div>
           <div><label for="crClasse">Classe</label><select id="crClasse">${cls.map(c => `<option ${c === cl ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-          <div><label for="crMat">Matière</label>${subs.length ? `<select id="crMat"><option value="">— Choisir la matière —</option>${subs.map(n => `<option value="${esc(n)}" ${n === kM ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : `<input type="text" id="crMat" value="${esc(kM)}" placeholder="Aucune matière définie pour cette classe" />`}</div>
+          <div><label for="crMat">Matière</label>${subs.length ? `<select id="crMat"><option value="">— Choisir la matière —</option>${subs.map(n => `<option value="${esc(n)}" ${n === kM ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : `<input type="text" id="crMat" value="${esc(kM)}" placeholder="Écrire la matière" />`}${subsInfo ? `<div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">${subsInfo}</div>` : ''}</div>
           <div><label for="crChap">Chapitre</label><input type="text" id="crChap" value="${esc(keep('crChap'))}" placeholder="ex. Chapitre 3" /></div>
           <div id="crLimiteBox"><label for="crLimite">À rendre pour le (devoir)</label><input type="date" id="crLimite" value="${esc(kD)}" /></div>
         </div>
@@ -3872,7 +3885,7 @@ return r('./index');})();
     const fC = document.getElementById('crsFClasse'), fM = document.getElementById('crsFMat');
     const classes = [...new Set(all.map(x => x.classe))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
     fC.innerHTML = '<option value="">Toutes les classes</option>' + classes.map(c => `<option ${c === crs.classe ? 'selected' : ''}>${esc(c)}</option>`).join('');
-    const mats = [...new Set(all.filter(x => !crs.classe || x.classe === crs.classe).map(x => x.matiere).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+    const mats = [...new Set(all.filter(x => !crs.classe || x.classe === crs.classe).map(x => x.matiere).filter(Boolean).concat(crs.classe ? (appState.subjects[crs.classe] || []).map(x => x.nom) : []))].sort((a, b) => a.localeCompare(b, 'fr'));
     fM.innerHTML = '<option value="">Toutes les matières</option>' + mats.map(m => `<option ${m === crs.mat ? 'selected' : ''}>${esc(m)}</option>`).join('');
     document.getElementById('crsErr').textContent = crs.err ? 'Chargement impossible : ' + crs.err + ' (vérifiez les règles Firestore de la collection « cours »).' : '';
     const done = crsDone(), list = all.filter(x => (crs.type === 'ALL' || x.type === crs.type) && (!crs.classe || x.classe === crs.classe) && (!crs.mat || x.matiere === crs.mat) && crsMatch(x));
@@ -8811,7 +8824,7 @@ return r('./index');})();
     if (acc.error) return alert(acc.error);
     if (isCloud()) {
       cloudCreateAuth(username, pass).then(async uid => {
-        const rec = { username, nom, role, statut: 'actif', affect: acc.affect, eleves: acc.eleves, expireLe: document.getElementById('uExpire').value || '', createdAt: new Date().toISOString() };
+        const rec = { username, nom, role, statut: 'actif', affect: acc.affect, eleves: acc.eleves, expireLe: document.getElementById('uExpire').value || '', createdAt: new Date().toISOString() }; Object.assign(rec, profExtras(rec));
         // Le profil est écrit tout de suite dans Firebase (et non plus seulement à la prochaine synchronisation) pour qu'il ne soit jamais perdu
         if (!sync.db) throw new Error('Connexion au serveur absente : réessayez dans un instant.');
         try { await firebase.firestore().collection('utilisateurs').doc(uid).set({ ecole: SCHOOL }); }
@@ -9804,25 +9817,33 @@ let pendingPhoto = null;
     if (m) m.innerHTML = state === 'off' ? '' : `<span style="color:${col};">●</span> ${txt}${detail ? ' — ' + esc(detail) : ''}`;
   }
 
+  // Sécurité : chaque document porte une « audience » (aud) vérifiée par les règles Firestore
+  //  F = finances (administrateur, direction, comptable) ; S = personnel (+ élèves/parents de la même classe pour les dossiers) ; A = tous les comptes actifs
+  const AUD_F = /^(pay|paie|dep|fin|arcm|arcs)_/, AUD_A = /^(key_(classes|subjects|fees|direction|presenceCfg|edt|rolePerms|profsPublic|anneeDebut|bloquerImpayes|periodLock|couleurs)|gov_|spo_|pho_|meta_)/;
+  const audOf = id => AUD_F.test(id) ? 'F' : AUD_A.test(id) ? 'A' : 'S';
+  const isFinRole = () => !isCloud() || !currentUser || ['ADMIN', 'DIRECTION', 'COMPTABLE'].includes(currentUser.role);
   function buildLocalDocs() {
-    const d = {};
+    const d = {}, fin = isFinRole();
+    d['meta_aud'] = '2';
     // Les photos (volumineuses) ne partent jamais dans Firebase : elles restent dans l'application (réseau local excepté, voir lanDocs)
     appState.photos = appState.photos || {};
     appState.students.forEach(st => {
       if (st.photo) { const pk = String(st.matricule || '').trim().toLowerCase(); if (pk && !appState.photos[pk]) appState.photos[pk] = st.photo; }
-      const c = Object.assign({}, st); delete c.photo;
+      const c = Object.assign({}, st); delete c.photo; delete c.paiements;
       d['stu_' + st.id] = JSON.stringify(c);
+      if (fin) d['pay_' + st.id] = JSON.stringify(st.paiements || []);
     });
-    (appState.archives || []).forEach(a => {
+    (fin ? (appState.archives || []) : []).forEach(a => {
       d['arcm_' + a.id] = JSON.stringify({ id: a.id, annee: a.annee, date: a.date || '', partial: !!a.partial, classes: a.classes || [], subjects: a.subjects || {}, fees: a.fees || {}, paie: a.paie || {}, depenses: a.depenses || {} });
       (a.students || []).forEach(st => { d['arcs_' + a.id + '__' + st.id] = JSON.stringify(st); });
     });
     SYNC_KEYS.forEach(k => { if (appState[k] !== undefined) d['key_' + k] = JSON.stringify(appState[k]); });
-    Object.keys(SYNC_DICTS).forEach(k => Object.keys(appState[k] || {}).forEach(sub => { d[SYNC_DICTS[k] + '_' + sub] = JSON.stringify(appState[k][sub]); }));
+    Object.keys(SYNC_DICTS).forEach(k => (!fin && ['paie', 'depenses', 'fin'].includes(k)) ? 0 : Object.keys(appState[k] || {}).forEach(sub => { d[SYNC_DICTS[k] + '_' + sub] = JSON.stringify(appState[k][sub]); }));
     return d;
   }
   function applyRemoteDoc(id, json) {
     const val = JSON.parse(json), i = id.indexOf('_'), kind = id.slice(0, i), key = id.slice(i + 1);
+    const noPay = kind === 'stu' && val && typeof val === 'object' && !('paiements' in val);
     if (kind === 'stu' || kind === 'arcs') fixStu(val); else if (kind === 'arcm') (val.students || []).forEach(fixStu);
     if (kind === 'stu') {
       const idx = appState.students.findIndex(x => String(x.id) === key);
@@ -9830,7 +9851,11 @@ let pendingPhoto = null;
       appState.photos = appState.photos || {};
       const pk = String(val.matricule || '').trim().toLowerCase();
       if (val.photo) { if (pk && !appState.photos[pk]) appState.photos[pk] = val.photo; delete val.photo; }
+      if (noPay) val.paiements = idx >= 0 ? (appState.students[idx].paiements || []) : ((sync.payBuf || {})[key] || []);
       if (idx >= 0) appState.students[idx] = val; else appState.students.push(val);
+    } else if (kind === 'pay') {
+      const sx = appState.students.find(x => String(x.id) === key);
+      if (sx) sx.paiements = Array.isArray(val) ? val : []; else (sync.payBuf = sync.payBuf || {})[key] = val;
     } else if (kind === 'arcm' || kind === 'arcs') {
       appState.archives = appState.archives || [];
       const aid = kind === 'arcm' ? val.id : key.slice(0, key.indexOf('__'));
@@ -9941,6 +9966,7 @@ let pendingPhoto = null;
           else if (mj === R) take.push(id); else if (mj === L) push.push(id); else mrg[id] = mj;
         }
       });
+      if (isCloud() && !isFinRole() && !sync.remote.has('meta_aud')) { drop.length = 0; del.length = 0; push.length = 0; } // base pas encore migrée : on ne supprime rien
       let changed = false;
       if (take.length || drop.length || Object.keys(mrg).length) safetyBackup();
       sync.applying = true;
@@ -9961,13 +9987,22 @@ let pendingPhoto = null;
         syncStatus(navigator.onLine ? 'busy' : 'offline');
         for (let i = 0; i < ops.length; i += 18) {
           const chunk = ops.slice(i, i + 18), batch = sync.db.batch();
-          chunk.forEach(o => { const ref = fcol('donnees').doc(o.id); if (o.j !== undefined) batch.set(ref, { j: o.j, ts: Date.now() }); else batch.delete(ref); });
+          chunk.forEach(o => { const ref = fcol('donnees').doc(o.id); if (o.j !== undefined) { const dd = { j: o.j, ts: Date.now(), aud: audOf(o.id) }; if (o.id.indexOf('stu_') === 0) { try { dd.cls = String(JSON.parse(o.j).classe || ''); } catch (e) {} } batch.set(ref, dd); } else batch.delete(ref); });
           batch.commit().then(() => {
             chunk.forEach(o => { if (o.j !== undefined) { sync.meta[o.id] = { j: o.j }; delete sync.lct[o.id]; } else delete sync.meta[o.id]; });
             saveSyncMeta(); syncStatus('ok');
           }).catch(err => syncStatus(navigator.onLine ? 'error' : 'offline', err && err.message));
         }
       } else syncStatus(navigator.onLine ? 'ok' : 'offline');
+      // Migration : étiquette « aud » (et classe) sur les documents créés avant ce correctif
+      if (isCloud() && isFinRole() && canPush && !LAN) {
+        const fx = []; sync.remote.forEach((r, id) => { if (r.j === undefined || push.includes(id) || del.includes(id) || mrg[id]) return; if (r.aud !== audOf(id) || (id.indexOf('stu_') === 0 && r.cls === undefined)) fx.push(id); });
+        for (let i = 0; i < fx.length && i < 2000; i += 400) {
+          const b2 = sync.db.batch();
+          fx.slice(i, i + 400).forEach(id => { const r = sync.remote.get(id), up = { aud: audOf(id) }; if (id.indexOf('stu_') === 0) { try { up.cls = String(JSON.parse(r.j).classe || ''); } catch (e) { up.cls = ''; } } b2.update(fcol('donnees').doc(id), up); });
+          b2.commit().catch(err => syncStatus('error', err && err.message));
+        }
+      }
     } catch (err) { syncStatus('error', err && err.message); }
     sync.running = false;
     if (sync.again) { sync.again = false; runReconcile(); }
@@ -10525,11 +10560,21 @@ let pendingPhoto = null;
     Object.keys(sync.annJ).forEach(id => { if (!cur[id]) { batch.delete(fcol('annuaire').doc(id)); delete sync.annJ[id]; n++; } });
     if (n) batch.commit().catch(err => { sync.annJ = {}; chat.dirErr = (err && err.message) || 'erreur'; if (currentTab === 'CHAT') renderChat(); });
   }
+  // Champs calculés écrits dans le profil par l'administrateur : ils servent aux règles Firestore (accès aux dossiers de ses enfants / de sa classe)
+  function profExtras(u) {
+    const o = {};
+    if (u.role === 'ELEVE' || u.role === 'PARENT') {
+      const ids = (u.eleves || []).map(String);
+      o.ek = ids.map(x => 'stu_' + x).concat(u.role === 'PARENT' ? ids.map(x => 'pay_' + x) : []);
+      o.classes = [...new Set(appState.students.filter(st => ids.includes(String(st.id))).map(st => st.classe))].slice(0, 10);
+    } else if (u.role === 'PROF') o.classes = [...new Set((u.affect || []).map(a => a.classe))].slice(0, 10);
+    return o;
+  }
   function pushProfiles() {
     pushAnnuaire();
     if (!isCloud() || !sync.profReady || !currentUser || currentUser.role !== 'ADMIN' || !sync.db) return;
     const cur = {};
-    appState.users.forEach(u => { const c = JSON.parse(JSON.stringify(u)); delete c.pwd; delete c.id; delete c.ecole; delete c.ecoleNom; cur[u.id] = c; });
+    appState.users.forEach(u => { const c = JSON.parse(JSON.stringify(u)); delete c.pwd; delete c.id; delete c.ecole; delete c.ecoleNom; Object.assign(c, profExtras(u)); cur[u.id] = c; });
     if (!Object.keys(cur).length) return;
     const batch = sync.db.batch(); let n = 0;
     Object.keys(cur).forEach(id => { if (sync.profJ[id] !== JSON.stringify(cur[id])) { batch.set(fcol('profils').doc(id), cur[id]); n++; } });
@@ -10537,6 +10582,39 @@ let pendingPhoto = null;
     if (n) batch.commit().catch(err => syncStatus('error', err && err.message));
   }
 
+  // Écoute de la collection « donnees » selon le rôle (chaque rôle ne demande que ce que les règles lui permettent)
+  function donneesListen() {
+    const col = fcol('donnees'), u = currentUser || {}, parts = {}, ready = {}, unsubs = [];
+    const mk = (name, ref, isDoc, main) => {
+      ready[name] = false;
+      unsubs.push(ref.onSnapshot(snap => {
+        const m = new Map(), add = d => { const v = d.data() || {}; m.set(d.id, { j: v.j, ts: v.ts || 0, aud: v.aud, cls: v.cls }); };
+        if (isDoc) { if (snap.exists) add(snap); } else snap.forEach(add);
+        parts[name] = m; ready[name] = true; merge();
+      }, err => {
+        if (main) return syncStatus('error', err && err.message);
+        parts[name] = new Map(); ready[name] = true; merge();
+      }));
+    };
+    const merge = () => {
+      if (!Object.values(ready).every(Boolean)) return;
+      sync.remote = new Map(); Object.values(parts).forEach(m => m.forEach((v, id) => sync.remote.set(id, v)));
+      if (isCloud() && sync.first) { sync.first = false; if (!Object.keys(sync.meta).length && sync.remote.size > 0 && !sync.mode && !(appState.students || []).length) sync.mode = 'pull'; }
+      runReconcile();
+    };
+    if (!isCloud() || isFinRole()) mk('all', col, false, true);
+    else if (u.role === 'PROF') mk('staff', col.where('aud', 'in', ['A', 'S']), false, true);
+    else {
+      mk('pub', col.where('aud', '==', 'A'), false, true);
+      (u.eleves || []).forEach(id => {
+        mk('s' + id, col.doc('stu_' + id), true, false);
+        if (u.role === 'PARENT') mk('p' + id, col.doc('pay_' + id), true, false);
+      });
+      const cl = (u.classes || []).slice(0, 10);
+      if (cl.length) mk('cls', col.where('aud', '==', 'S').where('cls', 'in', cl), false, false);
+    }
+    return () => unsubs.forEach(f => { try { f(); } catch (e) {} });
+  }
   async function syncStart() {
     if (isCloud() && !currentUser) return;
     if (!isCloud() && !sync.cfg) return;
@@ -10549,14 +10627,10 @@ let pendingPhoto = null;
       }
       else await firebase.auth().signInWithEmailAndPassword(sync.cfg.email, sync.cfg.pwd);
       sync.db = firebase.firestore();
+      if (isCloud() && !isFinRole()) { appState.paie = {}; appState.depenses = {}; appState.fin = {}; appState.archives = []; (appState.students || []).forEach(st => { if (!ownStudents().includes(st)) st.paiements = []; }); }
       if (sync.unsub) sync.unsub();
       sync.first = true;
-      sync.unsub = fcol('donnees').onSnapshot(snap => {
-        sync.remote = new Map();
-        snap.forEach(d => { const v = d.data(); sync.remote.set(d.id, { j: v.j, ts: v.ts || 0 }); });
-        if (isCloud() && sync.first) { sync.first = false; if (!Object.keys(sync.meta).length && sync.remote.size > 0 && !sync.mode && !(appState.students || []).length) sync.mode = 'pull'; }
-        runReconcile();
-      }, err => syncStatus('error', err && err.message));
+      sync.unsub = donneesListen();
       if (isCloud() && currentUser.role === 'ADMIN') attachProfiles();
       if (isCloud() && can('chat')) chatAttach();
       if (isCloud()) crsAttach();
