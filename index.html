@@ -1385,7 +1385,7 @@
         <div class="form-grid">
           <div><label for="smsGwUrl">Adresse de la passerelle</label><input type="url" id="smsGwUrl" placeholder="https://api.sms-gate.app/3rdparty/v1/message" autocomplete="off" /></div>
           <div><label for="smsGwUser">Identifiant</label><input type="text" id="smsGwUser" autocomplete="off" /></div>
-          <div><label for="smsGwPass">Mot de passe</label><input type="password" id="smsGwPass" autocomplete="new-password" /></div>
+          <div><label for="smsGwPass">Mot de passe</label><input type="password" id="smsGwPass" autocomplete="new-password" /><label style="font-weight:400; font-size:0.78rem; display:flex; gap:6px; align-items:center; margin-top:4px;"><input type="checkbox" id="smsGwKeep" /> Mémoriser sur cet appareil (déconseillé sur un ordinateur partagé)</label></div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;"><button type="button" class="btn btn-primary" id="btnSmsGwSave">Enregistrer</button><button type="button" class="btn btn-outline" id="btnSmsGwTest">Tester l'envoi</button><button type="button" class="btn btn-outline" id="btnSmsGwClear">Effacer</button><button type="button" class="btn btn-dark" id="btnSmsGwTest">Envoyer un SMS de test</button></div>
         <p id="smsGwState" style="font-size:0.8rem; margin-top:6px;"></p>
@@ -4220,11 +4220,13 @@ return r('./index');})();
   }
 
   function logout() {
+    const prevRole = currentUser && currentUser.role;
     chat.find = ''; chat.rebuild = true; { const cf = document.getElementById('chatFind'); if (cf) cf.value = ''; }
     if (typeof cloudSignOut === 'function') cloudSignOut();
     currentUser = null; tabHist.length = 0; tabFresh = true; updateBackBtn();
     chat.lastTab = ''; document.getElementById('chatTo').innerHTML = '';
-    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    try { sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(lsKey('erp_sms_pass')); } catch (e) {}
+    if (prevRole && !['ADMIN', 'DIRECTION', 'COMPTABLE'].includes(prevRole)) bkClear();
     document.getElementById('loginUser').value = '';
     document.getElementById('loginPass').value = '';
     document.getElementById('loginError').classList.add('hidden');
@@ -8197,7 +8199,9 @@ return r('./index');})();
   const lsSet = (k, v) => { try { localStorage.setItem(lsKey(k), v); } catch (e) {} };
   const msgCanal = () => lsGet('erp_msg_canal') === 'SMS' ? 'SMS' : 'WA';
   const chanName = c => (c || msgCanal()) === 'SMS' ? 'SMS' : 'WhatsApp';
-  const smsGw = () => { try { const g = JSON.parse(lsGet('erp_sms_gateway') || 'null'); return g && g.url ? g : null; } catch (e) { return null; } };
+  // Le mot de passe de la passerelle n'est gardé que le temps de la session (onglet), sauf si « Mémoriser » est coché
+  const smsGw = () => { try { const g = JSON.parse(lsGet('erp_sms_gateway') || 'null'); if (!(g && g.url)) return null; if (!g.pass) { try { g.pass = sessionStorage.getItem(lsKey('erp_sms_pass')) || ''; } catch (e) {} } return g; } catch (e) { return null; } };
+  function smsGwNeedPass(g) { if (g && !g.pass) { const v = prompt('Mot de passe de la passerelle SMS (non mémorisé) :'); if (v === null) return false; g.pass = v; try { sessionStorage.setItem(lsKey('erp_sms_pass'), v); } catch (e) {} } return !!g; }
   const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   function msgPhone(st) { let d = String(st.contact || '').replace(/[^\d]/g, ''); if (!d) return ''; if (d.length === 9) d = '224' + d; return '+' + d; }
   function smsUrl(st, msg) { const ph = msgPhone(st); return ph ? 'sms:' + ph + (IS_IOS ? '&' : '?') + 'body=' + encodeURIComponent(msg) : ''; }
@@ -8236,6 +8240,7 @@ return r('./index');})();
     }
     const g = smsGw();
     if (!g) return smsQueue(items);
+    if (!smsGwNeedPass(g)) return;
     if (!confirm(`Envoyer ${items.length} SMS automatiquement par la passerelle (un message différent par personne) ?`)) return;
     let ok = 0; const bad = [];
     for (const x of items) {
@@ -8301,7 +8306,7 @@ return r('./index');})();
   });
 
   function renderMsg() {
-    { const g = smsGw(), u = document.getElementById('smsGwUrl'); if (g && !u.value) { u.value = g.url; document.getElementById('smsGwUser').value = g.user || ''; document.getElementById('smsGwPass').value = g.pass || ''; } }
+    { const g = smsGw(), u = document.getElementById('smsGwUrl'); if (g && !u.value) { u.value = g.url; document.getElementById('smsGwUser').value = g.user || ''; document.getElementById('smsGwPass').value = g.pass || ''; document.getElementById('smsGwKeep').checked = !!g.keep; } }
     const sel = document.getElementById('msgClasse'), keep = sel.value, cl = [...new Set(appState.students.map(x => x.classe))];
     sel.innerHTML = '<option value="">Toutes les classes</option>' + cl.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
     sel.value = cl.includes(keep) ? keep : '';
@@ -8337,7 +8342,8 @@ return r('./index');})();
     if (id === 'btnSmsGwSave') {
       const url = document.getElementById('smsGwUrl').value.trim();
       if (!/^https?:\/\//i.test(url)) return alert("Indiquez l'adresse de la passerelle (elle commence par https://).");
-      lsSet('erp_sms_gateway', JSON.stringify({ url, user: document.getElementById('smsGwUser').value.trim(), pass: document.getElementById('smsGwPass').value }));
+      { const pw = document.getElementById('smsGwPass').value, keep = document.getElementById('smsGwKeep').checked; try { if (pw) sessionStorage.setItem(lsKey('erp_sms_pass'), pw); } catch (er) {}
+        lsSet('erp_sms_gateway', JSON.stringify({ url, user: document.getElementById('smsGwUser').value.trim(), pass: keep ? pw : '', keep })); }
       renderMsg(); return showAlert('Passerelle SMS enregistrée sur cet appareil.');
     }
     if (id === 'btnSmsGwTest') {
@@ -8366,7 +8372,7 @@ return r('./index');})();
         .catch(er => alert('Échec du test : ' + ((er && er.message) || 'erreur') + (/HTTP 401|HTTP 403/.test((er && er.message) || '') ? '\n\nIdentifiant ou mot de passe incorrect.' : /Failed to fetch|NetworkError|Load failed/i.test((er && er.message) || '') ? "\n\nAdresse injoignable, ou refusée par le navigateur (adresse en http:// depuis une page https, ou serveur qui n'autorise pas ce site)." : '')));
       return;
     }
-    if (id === 'btnSmsGwClear') { try { localStorage.removeItem(lsKey('erp_sms_gateway')); } catch (er) {} ['smsGwUrl', 'smsGwUser', 'smsGwPass'].forEach(k => { document.getElementById(k).value = ''; }); renderMsg(); return; }
+    if (id === 'btnSmsGwClear') { try { localStorage.removeItem(lsKey('erp_sms_gateway')); sessionStorage.removeItem(lsKey('erp_sms_pass')); } catch (er) {} ['smsGwUrl', 'smsGwUser', 'smsGwPass'].forEach(k => { document.getElementById(k).value = ''; }); renderMsg(); return; }
     if (!id || id.indexOf('btnMsg') !== 0) return;
     const list = msgList(), withTel = list.filter(x => waLink(x));
     if (id === 'btnMsgChecked') {
@@ -9003,8 +9009,40 @@ return r('./index');})();
   document.getElementById('btnPrintClassBulletins').addEventListener('click', () => printBulletins(true));
   document.getElementById('btnSaveNotes').addEventListener('click', () => saveState(true));
 
-  document.getElementById('btnResetAll').addEventListener('click', () => {
-    if (confirm('Voulez-vous vraiment réinitialiser toutes les notes et listes ?')) {
+  // Confirmation par mot de passe pour les actions destructrices (fenêtre dédiée : le mot de passe n'est jamais affiché)
+  function askPassword(titre, texte) {
+    return new Promise(resolve => {
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;';
+      ov.innerHTML = `<div role="dialog" aria-modal="true" style="background:#fff;border-radius:14px;max-width:420px;width:100%;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.4);"><h3 style="margin-bottom:8px;color:#b91c1c;">${esc(titre)}</h3><p style="font-size:0.88rem;margin-bottom:10px;">${esc(texte)}</p><label for="apPwd">Votre mot de passe</label><input type="password" id="apPwd" autocomplete="current-password" style="width:100%;margin-bottom:6px;" /><div id="apErr" style="color:#b91c1c;font-size:0.82rem;min-height:1.1em;"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;"><button type="button" class="btn btn-outline" id="apNo">Annuler</button><button type="button" class="btn btn-danger" id="apYes">Confirmer</button></div></div>`;
+      document.body.appendChild(ov);
+      const inp = ov.querySelector('#apPwd'), err = ov.querySelector('#apErr'); inp.focus();
+      const end = v => { ov.remove(); resolve(v); };
+      let tries = 0;
+      const ok = async () => {
+        const pw = inp.value; if (!pw) { err.textContent = 'Saisissez votre mot de passe.'; return; }
+        err.textContent = 'Vérification…';
+        try {
+          let good = false;
+          if (isCloud() && typeof firebase !== 'undefined' && firebase.auth().currentUser) {
+            const u = firebase.auth().currentUser;
+            await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pw)); good = true;
+          } else good = !!(currentUser && checkPwd(currentUser.pwd, pw));
+          if (good) return end(true);
+        } catch (e) {}
+        tries++; inp.value = ''; err.textContent = tries >= 3 ? 'Mot de passe incorrect. Opération annulée.' : 'Mot de passe incorrect.';
+        if (tries >= 3) setTimeout(() => end(false), 900);
+      };
+      ov.querySelector('#apYes').addEventListener('click', ok);
+      ov.querySelector('#apNo').addEventListener('click', () => end(false));
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); if (e.key === 'Escape') end(false); });
+    });
+  }
+  document.getElementById('btnResetAll').addEventListener('click', async () => {
+    if (!can('config')) return alert('Action réservée à l\'administrateur.');
+    if (!confirm('Voulez-vous vraiment réinitialiser toutes les notes et listes ?\nCette action efface les élèves, notes, paiements, dépenses et finances de l\'école.')) return;
+    if (!(await askPassword('Réinitialiser les données', 'Pour confirmer, saisissez le mot de passe de votre compte. Cette action est irréversible.'))) return;
+    {
       const keepUsers = appState.users, keepPerms = appState.rolePerms, keepArch = appState.archives;
       appState = clone(INITIAL_DATA);
       appState.users = keepUsers;
@@ -9215,12 +9253,13 @@ document.getElementById('modeNew').addEventListener('click', () => setInscMode('
 let pendingPhoto = null;
 
   // ===== Ouverture d'une nouvelle année scolaire =====
-  document.getElementById('btnNewYear').addEventListener('click', () => {
+  document.getElementById('btnNewYear').addEventListener('click', async () => {
     if (!canArch()) return;
     const cur = START_YEAR, next = cur + 1, label = cur + '-' + (cur + 1), nlabel = next + '-' + (next + 1);
     if (!confirm(`Ouvrir l'année scolaire ${nlabel} ?\n\nL'année ${label} sera d'abord ARCHIVÉE (élèves, notes, paiements, paie), consultable dans « Archives ».\nEnsuite, pour la nouvelle année :\n• la liste des élèves est VIDÉE : les élèves ne restent que dans les archives ;\n• notes, paiements, absences, présences et paie sont remis à zéro ;\n• classes, matières, frais, comptes et emplois du temps sont conservés.\n\nPour réinscrire un élève : « Réinscription », saisir son matricule.\n\nFaites d'abord une sauvegarde (Exporter une sauvegarde). Continuer ?`)) return;
     const exist = appState.archives.findIndex(a => a.annee === label);
     if (exist >= 0 && !confirm(`Une archive « ${label} » existe déjà. La remplacer ?`)) return;
+    if (!(await askPassword('Ouvrir une nouvelle année', `Pour confirmer l'ouverture de l'année ${nlabel} (la liste des élèves sera vidée après archivage), saisissez le mot de passe de votre compte.`))) return;
     const snap = { id: 'a_' + Date.now(), annee: label, date: new Date().toISOString().slice(0, 10), partial: false,
       classes: clone(appState.classes), subjects: clone(appState.subjects), fees: clone(appState.fees), students: clone(appState.students),
       paie: clone(appState.paie || {}), depenses: clone(appState.depenses || {}), fin: clone(appState.fin || {}) };
@@ -9911,9 +9950,13 @@ let pendingPhoto = null;
   function bkLegacy() { // anciennes copies sans école : supprimées (on ne sait pas à qui elles appartiennent), sauf en mode appareil seul
     try { ['0', '1', '2', 'n', 'ts'].forEach(k => { const v = localStorage.getItem('erp_bk_' + k); if (v === null) return; if (!SCHOOL && !isCloud() && localStorage.getItem(bkK(k)) === null) localStorage.setItem(bkK(k), v); localStorage.removeItem('erp_bk_' + k); }); } catch (e) {}
   }
+  function bkExpire() { // les copies de plus de 14 jours sont effacées
+    try { for (let n = 0; n < 3; n++) { const v = localStorage.getItem(bkK(n)); if (!v) continue; let ts = 0; try { ts = JSON.parse(v).ts || 0; } catch (e) {} if (Date.now() - ts > 14 * 86400000) localStorage.removeItem(bkK(n)); } } catch (e) {}
+  }
+  function bkClear() { try { ['0', '1', '2', 'n', 'ts'].forEach(k => localStorage.removeItem(bkK(k))); } catch (e) {} }
   function safetyBackup() {
     try {
-      bkLegacy();
+      bkLegacy(); bkExpire();
       const last = parseInt(localStorage.getItem(bkK('ts')) || '0');
       if (Date.now() - last < 600000 || !(appState.students || []).length) return;
       const n = (parseInt(localStorage.getItem(bkK('n')) || '0') + 1) % 3;
@@ -9924,11 +9967,12 @@ let pendingPhoto = null;
   }
   function renderBackups() {
     const box = document.getElementById('backupBox'); if (!box) return;
-    bkLegacy();
+    bkLegacy(); bkExpire();
     const items = [];
     for (let n = 0; n < 3; n++) { try { const s = JSON.parse(localStorage.getItem(bkK(n)) || 'null'); if (s) items.push({ n, s }); } catch (e) {} }
     items.sort((a, b) => b.s.ts - a.s.ts);
-    box.innerHTML = items.length ? `<h2 style="font-size:1.05rem; margin-bottom:0.25rem;">Copies de sécurité de cet appareil</h2><p style="font-size:0.82rem; color: var(--muted); margin-bottom:6px;">Faites avant chaque synchronisation qui modifie les données. « Récupérer les notes » remet les notes manquantes sans effacer le travail actuel.</p>` + items.map(x => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;"><span>${new Date(x.s.ts).toLocaleString('fr-FR')} — ${x.s.students.length} élève(s)</span><button type="button" class="btn btn-outline" data-bk="${x.n}">Récupérer les notes</button></div>`).join('') : '';
+    box.innerHTML = items.length ? `<h2 style="font-size:1.05rem; margin-bottom:0.25rem;">Copies de sécurité de cet appareil</h2><p style="font-size:0.82rem; color: var(--muted); margin-bottom:6px;">Faites avant chaque synchronisation qui modifie les données. « Récupérer les notes » remet les notes manquantes sans effacer le travail actuel.</p>` + items.map(x => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;"><span>${new Date(x.s.ts).toLocaleString('fr-FR')} — ${x.s.students.length} élève(s)</span><button type="button" class="btn btn-outline" data-bk="${x.n}">Récupérer les notes</button></div>`).join('') + `<button type="button" class="btn btn-outline" id="btnBkClear" style="margin-top:4px;">🗑 Effacer les copies de cet appareil</button><p style="font-size:0.74rem; color:var(--muted);">Effacées automatiquement après 14 jours.</p>` : '';
+    const bc = document.getElementById('btnBkClear'); if (bc) bc.addEventListener('click', () => { if (confirm('Effacer les copies de sécurité de cet appareil ?')) { bkClear(); renderBackups(); } });
     box.classList.toggle('hidden', !items.length);
     box.querySelectorAll('[data-bk]').forEach(b => b.addEventListener('click', () => {
       try {
@@ -10444,10 +10488,12 @@ let pendingPhoto = null;
     function showSuperBar(nom) {
       const old = document.getElementById('superBar'); if (old) old.remove();
       const bar = document.createElement('div'); bar.id = 'superBar';
-      bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:99980;background:#7c2d12;color:#fff;padding:8px 12px;border-radius:999px;font-size:.78rem;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:94vw;';
-      bar.innerHTML = '<span>Mode support · ' + esc(nom) + '</span><button type="button" style="background:#fff;color:#7c2d12;border:0;border-radius:999px;padding:4px 10px;font-weight:700;cursor:pointer;">Quitter</button>';
+      bar.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99980;background:rgba(124,45,18,.92);color:#fff;padding:2px 3px 2px 8px;border-radius:999px;font-size:.62rem;line-height:1.2;display:flex;gap:6px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.3);max-width:70vw;';
+      bar.innerHTML = '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw;cursor:pointer;" title="Appuyer pour réduire ou agrandir">Support · ' + esc(nom) + '</span><button type="button" style="background:#fff;color:#7c2d12;border:0;border-radius:999px;padding:1px 7px;font-size:.62rem;font-weight:700;cursor:pointer;">Quitter</button>';
+      document.body.style.paddingBottom = '30px'; // la barre ne masque plus la fin de page
+      bar.querySelector('span').addEventListener('click', e => { const sp = e.currentTarget; sp.dataset.min = sp.dataset.min ? '' : '1'; sp.style.maxWidth = sp.dataset.min ? '1.2em' : '42vw'; });
       bar.querySelector('button').addEventListener('click', () => {
-        bar.querySelector('span').textContent = 'Synchronisation…';
+        bar.querySelector('span').textContent = 'Synchronisation…'; bar.querySelector('span').style.maxWidth = '60vw';
         setTimeout(() => { wipeLocal(); location.reload(); }, 1800);
       });
       document.body.appendChild(bar);
@@ -10494,6 +10540,7 @@ let pendingPhoto = null;
           const t = prompt("SUPPRESSION DÉFINITIVE de « " + b.dataset.nom + " » : élèves, notes, paiements, comptes, photos, messages… Cette action est irréversible.\n\nPour confirmer, tapez le code de l'école : " + sid);
           if (t === null) return;
           if (t.trim().toLowerCase() !== sid) return alert('Code incorrect : suppression annulée.');
+          if (!(await askPassword('Supprimer l\'école « ' + b.dataset.nom + ' »', 'Dernière confirmation : saisissez le mot de passe du super-administrateur. La suppression est définitive.'))) return;
           const old = b.textContent; b.disabled = true;
           try { await superDeleteSchool(db, sid, x => { b.textContent = x; }); alert('École « ' + b.dataset.nom + ' » supprimée.'); }
           finally { b.disabled = false; b.textContent = old; }
