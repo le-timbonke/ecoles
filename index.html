@@ -9906,26 +9906,33 @@ let pendingPhoto = null;
     try { const m = mergeVal(baseJ ? JSON.parse(baseJ) : {}, JSON.parse(lj), JSON.parse(rj)); return isPO(m) ? JSON.stringify(m) : null; } catch (e) { return null; }
   }
   // Copies de sécurité automatiques (3 emplacements tournants) avant qu'une synchronisation ne modifie les données de l'appareil
+  // Les copies sont rangées PAR ÉCOLE (clé terminée par l'identifiant de l'école) : une école ne voit jamais celles d'une autre
+  const bkK = k => (typeof lsKey === 'function' ? lsKey('erp_bk_' + k) : 'erp_bk_' + k);
+  function bkLegacy() { // anciennes copies sans école : supprimées (on ne sait pas à qui elles appartiennent), sauf en mode appareil seul
+    try { ['0', '1', '2', 'n', 'ts'].forEach(k => { const v = localStorage.getItem('erp_bk_' + k); if (v === null) return; if (!SCHOOL && !isCloud() && localStorage.getItem(bkK(k)) === null) localStorage.setItem(bkK(k), v); localStorage.removeItem('erp_bk_' + k); }); } catch (e) {}
+  }
   function safetyBackup() {
     try {
-      const last = parseInt(localStorage.getItem('erp_bk_ts') || '0');
+      bkLegacy();
+      const last = parseInt(localStorage.getItem(bkK('ts')) || '0');
       if (Date.now() - last < 600000 || !(appState.students || []).length) return;
-      const n = (parseInt(localStorage.getItem('erp_bk_n') || '0') + 1) % 3;
+      const n = (parseInt(localStorage.getItem(bkK('n')) || '0') + 1) % 3;
       const snap = { ts: Date.now(), students: appState.students.map(s => { const c = Object.assign({}, s); delete c.photo; return c; }), paie: appState.paie || {}, presence: appState.presence || {} };
-      localStorage.setItem('erp_bk_' + n, JSON.stringify(snap));
-      localStorage.setItem('erp_bk_n', String(n)); localStorage.setItem('erp_bk_ts', String(Date.now()));
+      localStorage.setItem(bkK(n), JSON.stringify(snap));
+      localStorage.setItem(bkK('n'), String(n)); localStorage.setItem(bkK('ts'), String(Date.now()));
     } catch (e) {}
   }
   function renderBackups() {
     const box = document.getElementById('backupBox'); if (!box) return;
+    bkLegacy();
     const items = [];
-    for (let n = 0; n < 3; n++) { try { const s = JSON.parse(localStorage.getItem('erp_bk_' + n) || 'null'); if (s) items.push({ n, s }); } catch (e) {} }
+    for (let n = 0; n < 3; n++) { try { const s = JSON.parse(localStorage.getItem(bkK(n)) || 'null'); if (s) items.push({ n, s }); } catch (e) {} }
     items.sort((a, b) => b.s.ts - a.s.ts);
     box.innerHTML = items.length ? `<h2 style="font-size:1.05rem; margin-bottom:0.25rem;">Copies de sécurité de cet appareil</h2><p style="font-size:0.82rem; color: var(--muted); margin-bottom:6px;">Faites avant chaque synchronisation qui modifie les données. « Récupérer les notes » remet les notes manquantes sans effacer le travail actuel.</p>` + items.map(x => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;"><span>${new Date(x.s.ts).toLocaleString('fr-FR')} — ${x.s.students.length} élève(s)</span><button type="button" class="btn btn-outline" data-bk="${x.n}">Récupérer les notes</button></div>`).join('') : '';
     box.classList.toggle('hidden', !items.length);
     box.querySelectorAll('[data-bk]').forEach(b => b.addEventListener('click', () => {
       try {
-        const s = JSON.parse(localStorage.getItem('erp_bk_' + b.dataset.bk));
+        const s = JSON.parse(localStorage.getItem(bkK(b.dataset.bk)));
         s.students.forEach(o => {
           const cur = appState.students.find(x => String(x.id) === String(o.id));
           if (!cur) appState.students.push(o); else cur.periodes = mergeVal({}, cur.periodes || {}, o.periodes || {});
@@ -10147,6 +10154,7 @@ let pendingPhoto = null;
 
   // Efface les données d'école présentes sur cet appareil (utilisé en sortie du mode support)
   function wipeLocal() {
+    try { Object.keys(localStorage).filter(k => k.indexOf('erp_bk_') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {}
     try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem('erp_school_id'); localStorage.removeItem(SYNC_META_KEY); sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
   }
   // Données de départ d'une nouvelle école : vides (pas d'élèves ni de comptes de démonstration)
@@ -10175,6 +10183,7 @@ let pendingPhoto = null;
     if (accessExpired(user)) { showExpiredMsg(user); try { firebase.auth().signOut(); } catch (e) {} return; }
     if (!SCHOOL) { try { firebase.auth().signOut(); } catch (e) {} return; }
     switchSchoolIfNeeded(user);
+    try { renderBackups(); } catch (e) {}
     if (user.role !== 'ADMIN') appState.users = [user];
     const info = document.getElementById('loginInfo'); if (info) info.classList.add('hidden');
     document.getElementById('loginPass').value = '';
