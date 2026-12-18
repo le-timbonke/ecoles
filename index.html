@@ -8572,22 +8572,32 @@ return r('./index');})();
     if (!currentUser || !can('notes_edit')) return [];
     const all = []; [...PERIODS.PRIMAIRE, ...PERIODS.COLLEGE, ...MONTH_PERIODS].forEach(p => { if (!all.some(x => x.id === p.id)) all.push(p); });
     const dayAfter = iso => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + 1); return d.toLocaleDateString('sv-SE'); };
-    const out = [];
+    const now = new Date(), out = [];
+    const duree = ms => {
+      const m = Math.max(1, Math.ceil(ms / 60000)), j = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mn = m % 60;
+      return j ? j + ' jour' + (j > 1 ? 's' : '') + (h ? ' et ' + h + ' h' : '') : h ? h + ' h' + (mn ? ' ' + String(mn).padStart(2, '0') + ' min' : '') : mn + ' min';
+    };
     all.forEach(p => {
       const st = periodState(p.id); if (!st.sched || st.phase === 'apres') return;
       const sc = st.s, L = '<strong>' + esc(p.label) + '</strong>';
+      const fermeMs = sc.to ? new Date(dayAfter(sc.to) + 'T00:00:00') - now : 0;
       const fin = sc.to ? ' et sera fermée à partir du <strong>' + fmtDate(dayAfter(sc.to)) + '</strong>' : '';
-      out.push(st.phase === 'avant'
-        ? '📅 La période de saisie des notes (' + L + ') ouvrira le <strong>' + fmtDate(sc.from) + '</strong>' + fin + '.'
-        : '📢 La période de saisie des notes (' + L + ') est <strong>ouverte</strong>' + fin + '.');
+      if (st.phase === 'avant') {
+        // affiché seulement 2 jours avant l'ouverture
+        const jours = Math.round((new Date(sc.from + 'T12:00:00') - new Date(todayISO() + 'T12:00:00')) / 86400000);
+        if (jours > 2) return;
+        out.push({ key: p.id + ':avant', html: '📅 La période de saisie des notes (' + L + ') ouvrira ' + (jours === 1 ? '<strong>demain</strong>' : 'dans <strong>2 jours</strong>') + ', le <strong>' + fmtDate(sc.from) + '</strong>' + fin + '.' });
+      } else {
+        out.push({ key: p.id + ':ouvert', html: '📢 La période de saisie des notes (' + L + ') est <strong>ouverte</strong>' + fin + '.' + (sc.to ? ' ⏳ Temps restant avant la fermeture : <strong>' + duree(fermeMs) + '</strong>.' : '') });
+      }
     });
     return out;
   }
   let schedPopSig = '';
   function renderSchedBanner() {
-    const msgs = schedMessages(), html = msgs.map(m => `<div style="margin:0 0 8px; padding:10px 12px; border-radius:10px; background:#dcfce7; color:#14532d; border:1px solid #86efac; font-size:0.88rem;">${m}</div>`).join('');
+    const msgs = schedMessages(), html = msgs.map(m => m.html).map(m => `<div style="margin:0 0 8px; padding:10px 12px; border-radius:10px; background:#dcfce7; color:#14532d; border:1px solid #86efac; font-size:0.88rem;">${m}</div>`).join('');
     document.querySelectorAll('.sched-ban').forEach(e => { e.innerHTML = html; });
-    const sig = todayISO() + '|' + msgs.join('|');
+    const sig = todayISO() + '|' + msgs.map(m => m.key).join('|');
     if (msgs.length && sig !== schedPopSig && !document.body.classList.contains('locked')) {
       let seen = ''; try { seen = sessionStorage.getItem('erp_sched_seen') || ''; } catch (e) {}
       schedPopSig = sig;
@@ -8595,7 +8605,7 @@ return r('./index');})();
         try { sessionStorage.setItem('erp_sched_seen', sig); } catch (e) {}
         const ov = document.createElement('div');
         ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
-        ov.innerHTML = `<div style="background:#fff;color:#111;max-width:440px;width:100%;border-radius:14px;padding:18px 18px 14px;box-shadow:0 10px 40px rgba(0,0,0,.35);"><h3 style="margin:0 0 10px;font-size:1.05rem;">Information – saisie des notes</h3>${msgs.map(m => '<p style="margin:0 0 10px;font-size:0.92rem;line-height:1.45;">' + m + '</p>').join('')}<div style="text-align:right;"><button type="button" class="btn" style="padding:7px 18px;">OK</button></div></div>`;
+        ov.innerHTML = `<div style="background:#fff;color:#111;max-width:440px;width:100%;border-radius:14px;padding:18px 18px 14px;box-shadow:0 10px 40px rgba(0,0,0,.35);"><h3 style="margin:0 0 10px;font-size:1.05rem;">Information – saisie des notes</h3>${msgs.map(m => '<p style="margin:0 0 10px;font-size:0.92rem;line-height:1.45;">' + m.html + '</p>').join('')}<div style="text-align:right;"><button type="button" class="btn" style="padding:7px 18px;">OK</button></div></div>`;
         ov.querySelector('button').onclick = () => ov.remove();
         document.body.appendChild(ov);
       }
