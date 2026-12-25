@@ -512,7 +512,16 @@
       body.cards-sel .card-row:not(.picked) { display: none !important; }
       body.cards-sel .card-row.picked:nth-child(4n) { break-after: auto; page-break-after: auto; }
       .id-card { box-shadow: none; }
-      body.print-resA #resBlockB { display: none !important; }
+      body:not(.print-resB) #resBlockB { display: none !important; }
+      #superBar { display: none !important; }
+      #resBlockA th, #resBlockA td, #resBlockB th, #resBlockB td { padding: 1px 4px !important; line-height: 1.15 !important; height: auto !important; }
+      #resBlockA tbody td, #resBlockB tbody td { height: 6mm !important; vertical-align: middle; }
+      #resBlockA thead, #resBlockB thead { display: table-header-group; } #resBlockA tr, #resBlockB tr { break-inside: avoid; }
+      #resBlockA table, #resBlockB table { font-size: 10.5px; }
+      #resBlockB table { font-size: 9px; width: 100%; }
+      #resBlockB th, #resBlockB td { padding: 1px 2px !important; }
+      #resBlockB td { white-space: nowrap; }
+      #resBlockA div, #resBlockB div { overflow: visible !important; }
       body.print-resB #resBlockA { display: none !important; }
       body.print-resB #resBlockB { border: 0; box-shadow: none; padding: 0; margin: 0; }
       body.print-slip #paieEtat, body.print-slip #paieEmpCard, body.print-slip #certTravail { display: none !important; }
@@ -5801,13 +5810,17 @@ return r('./index');})();
         ${sig("L'Employeur", dir.general)}${sig('Le Comptable', dir.comptable)}${sig("L'Employé", e.nom)}
       </div>`;
   }
+  let printReset = null;
   function printPaie(cls) {
+    if (printReset) printReset();
     document.body.classList.add(cls);
     let pst = null;
     if (cls === 'print-recouv' || cls === 'print-resB' || cls === 'print-dipl' || cls === 'print-cert' || cls === 'print-hon' || cls === 'print-spcal' || cls === 'print-spclas') { pst = document.createElement('style'); pst.textContent = '@page { size: A4 landscape; margin: 4mm; }'; document.head.appendChild(pst); }
-    const done = () => { document.body.classList.remove(cls); if (pst) pst.remove(); window.removeEventListener('afterprint', done); };
-    window.addEventListener('afterprint', done);
+    // Sur téléphone, « afterprint » peut arriver avant la création du PDF : on garde la mise en page jusqu'à la prochaine action
+    const done = () => { document.body.classList.remove(cls); if (pst) pst.remove(); document.removeEventListener('pointerdown', done, true); printReset = null; };
+    printReset = done;
     window.print();
+    setTimeout(() => { if (printReset === done) document.addEventListener('pointerdown', done, true); }, 500);
   }
   const secPaie = document.getElementById('sec_PAIE');
   const certField = (ev) => {
