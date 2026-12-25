@@ -90,7 +90,20 @@
     @media print {
       .dipl-off { display: none !important; }
       .dipl { max-width: none; width: 100%; aspect-ratio: auto; margin: 0; }
-      .dipl { page-break-after: auto !important; break-after: auto !important; height: 182mm; overflow: hidden; }
+      .dipl { page-break-after: auto !important; break-after: auto !important; height: calc(100vh - 2mm); overflow: hidden; padding: 4.5vh 12mm 3.5vh; }
+      .dipl > div:nth-child(2) { margin: 0; }
+      .dipl .d-head { font-size: 1.6vh; line-height: 1.25; }
+      .dipl .d-logo { width: 10vh; height: 10vh; }
+      .dipl .d-head .d-mid * { margin: 0; line-height: 1.2; }
+      .dipl h2.d-title, .dipl h2.d-title[style] { font-size: 5vh !important; margin: 0 !important; line-height: 1.15; }
+      .dipl .d-sub { font-size: 2vh; }
+      .dipl .d-name { font-size: 4.4vh; line-height: 1.2; }
+      .dipl .d-photo { width: 11vh; height: 13.5vh; }
+      .dipl .d-photo-lg { width: 12vh; height: 15vh; }
+      .dipl .d-text { font-size: 2.2vh; line-height: 1.4; max-width: 240mm; margin-top: .6vh !important; }
+      .dipl .d-sign { font-size: 1.8vh; }
+      .dipl .d-sign .sigbox { height: 9vh; }
+      .dipl .d-sign .sigbox .sig-img { max-height: 10vh; max-width: 55mm; }
       .dipl-wrap { page-break-after: always; break-after: page; }
       #diplArea .dipl-wrap:last-child, #satArea .dipl-wrap:last-child { page-break-after: auto; break-after: auto; }
       body.print-dipl { background: #fff; }
@@ -244,6 +257,11 @@
     .id-head .id-flags.multi .fl, .id-head .id-flags.multi img.fl { width: 5.8mm; height: 3.9mm; }
     .id-head .fl, .id-head img.fl { height: 5.2mm; width: 7.8mm; border-radius: .5mm; border: .2mm solid rgba(255,255,255,.75); object-fit: cover; background: #fff; padding: 0; display: block; }
     .id-head .t { flex: 1; min-width: 0; text-align: center; }
+    .id-dir { flex: none; max-width: 16mm; text-align: left; font-size: 3.8pt; font-weight: 800; line-height: 1.25; }
+    .id-dir span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; color: inherit; font-size: inherit; }
+    .id-head { gap: 1mm; padding: 0 1.8mm; }
+    .id-head .id-flags.duo { flex-direction: column; justify-content: center; gap: .6mm; }
+    .id-head .id-flags.duo .fl, .id-head .id-flags.duo img.fl { width: 6.6mm; height: 4.2mm; }
     .id-head .t b { display: block; font-size: 8.4pt; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .id-head .t b.two { font-size: 7.2pt; white-space: normal; line-height: 1.12; overflow: visible; }
     .id-head .t b.long { font-size: 7pt; white-space: normal; line-height: 1.12; overflow: visible; }
@@ -261,6 +279,9 @@
     .id-info .r b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .id-foot { display: flex; justify-content: space-between; gap: 2mm; margin-top: 1.2mm; padding: 1mm 2.6mm; background: var(--cardfoot-bg); color: var(--cardfoot-on); font-size: 5.6pt; font-weight: 600; }
     .id-foot span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .id-foot .id-dg { display: flex; flex-direction: column; align-items: center; width: 22mm; flex: none; overflow: visible; line-height: 1.2; }
+    .id-foot .id-dg small { font-size: 4.4pt; font-weight: 500; }
+    .id-card.rev:not(.v) .id-foot { flex-direction: row-reverse; }
     .id-back-body { display: flex; gap: 2.6mm; padding: 2mm 2.6mm 0; flex: 1; min-height: 0; }
     .id-rules { flex: 1; min-width: 0; }
     .id-rules h4 { font-size: 6.2pt; color: var(--card-ink); text-transform: uppercase; letter-spacing: .08em; border-bottom: .25mm solid var(--card-acc); margin-bottom: .8mm; padding-bottom: .4mm; }
@@ -421,11 +442,23 @@
     .pc-vf { display: flex; justify-content: space-between; align-items: center; gap: 2mm; background: var(--cardfoot-bg, #e3b53a); color: var(--cardfoot-on, #0a1630); padding: 1.2mm 3.2mm; min-height: 12mm; }
     .pc-notice { font-size: 5.6pt; font-weight: 700; line-height: 1.3; }
     .pc-dir { text-align: center; flex: none; background: none; border: 0; box-shadow: none; padding: .5mm 1.6mm; }
-    .pc-dir small { display: block; font-size: 4.8pt; font-weight: 800; color: var(--card-txt, #fff); }
+    .pc-dir small { display: block; font-size: 4.8pt; font-weight: 800; color: var(--cardfoot-on, #fff); }
+    .pc-info .pc-ct { display: block; text-transform: uppercase; font-weight: 900; font-size: 7pt; letter-spacing: .04em; margin-bottom: .8mm; }
     .pc-dir img { height: 9mm; max-width: 26mm; object-fit: contain; display: block; margin: 0 auto; }
     .pc-dir em { display: block; height: 7mm; width: 20mm; }
     .pc.v .pc-head { flex-direction: column; text-align: center; padding: 2mm; gap: 1mm; }
     .pc.v .pc-flag { flex-direction: row; }
+    .pc-head .id-dir { background: #fff; color: #0a1630; border-radius: 1mm; padding: .5mm 1mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .id-card.v .id-photo { width: 17mm; height: 20mm; }
+    .id-card.v:not(.pc) .id-phwrap { margin-bottom: 4mm; }
+    .id-card.v:not(.pc) .id-sig { width: 24mm; height: 7mm; bottom: -4.8mm; }
+    .id-card.v:not(.pc) .id-body { gap: .6mm; padding-top: 1mm; }
+    .id-card.v:not(.pc) .id-info .r { line-height: 1.15; margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; }
+    .pc-head { gap: 1mm; padding-left: 2mm; padding-right: 2mm; }
+    .pc-head .pc-lg { width: 9mm; height: 9mm; }
+    .pc:not(.v) .pc-l2 { font-size: 8pt; }
+    .id-card.v .id-head { flex-wrap: wrap; }
+    .id-card.v .id-head .id-dir, .id-card.v .pc-head .id-dir { max-width: none; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 0 2mm; }
     .pc.v .pc-body { flex-direction: column; align-items: center; text-align: center; padding: 1mm 2mm 0; }
     .pc.v .pc-info { width: 100%; }
     .pc.v .pc-foot { flex-direction: column; align-items: center; }
@@ -725,9 +758,6 @@
           <select id="regRole"><option value="PROF">Enseignant</option><option value="ELEVE">Élève</option><option value="PARENT">Parent d'élève</option></select></div>
         <div id="regProfBox" style="margin-bottom: 10px;">
           <div style="margin-bottom: 10px;"><label for="regTel">Téléphone</label><input id="regTel" type="tel" /></div>
-          <div style="margin-bottom: 10px;"><label for="regTaux">Taux horaire (GNF)</label><input id="regTaux" type="number" min="0" step="1" /></div>
-          <div style="margin-bottom: 10px;"><label for="regCot">Cotisation mensuelle (GNF)</label><input id="regCot" type="number" min="0" step="1" /></div>
-          <div style="margin-bottom: 10px;"><label for="regTon">Tontine mensuelle (GNF)</label><input id="regTon" type="number" min="0" step="1" /></div>
         </div>
         <div style="margin-bottom: 10px;"><label for="regNote">Précisions pour l'administrateur (classe, nom de l'enfant…)</label><input id="regNote" type="text" /></div>
         <div style="margin-bottom: 10px;"><label for="regPass">Mot de passe (6 caractères minimum)</label><input id="regPass" type="password" minlength="6" autocomplete="new-password" required /></div>
@@ -1339,8 +1369,8 @@
 
   <!-- RELEVÉ DE PAIEMENTS -->
   <section id="sec_RELEVE" class="hidden">
-    <div class="card no-print flex-between" style="padding: 1rem 1.5rem;">
-      <div style="display: flex; align-items: center; gap: 12px; flex: 1;">
+    <div class="card no-print flex-between" style="padding: 1rem 1.5rem; flex-wrap: wrap; gap: 12px;">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex: 1 1 100%; min-width: 0;">
         <label style="margin:0; white-space:nowrap;">Élève :</label>
         <select id="releveClasseFilter" style="max-width: 160px;" aria-label="Filtrer par classe"></select>
         <select id="releveStudentSelect" style="max-width: 320px;"></select>
@@ -6064,20 +6094,21 @@ return r('./index');})();
     const sg = (cfg.tx.sigle || schoolNameParts().slice(-1)[0].split(/\s+/)[0] || 'ECOLE').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
     return sg + '-' + START_YEAR + '-' + dg.slice(-3).padStart(3, '0');
   }
+  const cardDirBlock = (cfg, dir) => `<div class="id-dir"${dEl(cfg, 'r', 'md')}><span>${esc(dir.mepu || 'MEPU-A')}</span><span>IRE : ${esc(dir.ire || '……')}</span><span>DCE : ${esc(dir.dce || '……')}</span><span>DSEE : ${esc(dir.dsee || '……')}</span></div>`;
   function stuCard(st, cfg, dir, ctx) {
     const v = cfg.orient === 'V' ? ' v' : '', rev = cfg.side === 'R' ? ' rev' : '';
     const ph = photoOf(st), name = [st.prenom, st.nomFamille].filter(Boolean).join(' ') || st.nom;
     const qr = qrSvg(`${schoolName()}|${st.matricule}|${name}|${st.classe}|${ctx.validite}`);
     const row = (l, val) => `<div class="r"><i>${l}</i><b>${esc(val || '—')}</b></div>`;
     const sg = sigData(sigNameKey(dir.general)) || sigData('general');
-    const head = (sub) => `<div class="id-head"><div class="id-side"${dEl(cfg, 'r', 'hl', 0, ctx.sideW ? 'width:' + ctx.sideW + 'mm;' : '')}>${ctx.logo}</div><div class="t"${dEl(cfg, 'r', 'ht')}><b><span class="school-name">GROUPE SCOLAIRE EXCELLENCE</span></b><span>${esc(sub)}</span></div><div class="id-side id-flags${ctx.multi ? ' multi' : ''}"${dEl(cfg, 'r', 'hr', 0, ctx.sideW ? 'width:' + ctx.sideW + 'mm;' : '')}>${ctx.flags}</div></div>`;
+    const head = (sub) => `<div class="id-head">${cardDirBlock(cfg, dir)}<div class="id-side"${dEl(cfg, 'r', 'hl')}>${ctx.logo}</div><div class="t"${dEl(cfg, 'r', 'ht')}><b><span class="school-name">GROUPE SCOLAIRE EXCELLENCE</span></b><span>${esc(sub)}</span></div><div class="id-side id-flags${ctx.multi ? ' multi' : ''}${ctx.duo ? ' duo' : ''}"${dEl(cfg, 'r', 'hr')}>${ctx.flags}</div></div>`;
     const recto = `<div class="id-card${v}${rev}">${head(cfg.tx.sub + ' • ' + START_YEAR + '-' + (START_YEAR + 1))}
       <div class="id-body">
         <div class="id-phwrap"${dEl(cfg, 'r', 'ph')}><div class="id-photo">${ph ? `<img src="${ph}" alt="" />` : 'Photo'}</div>${sg ? `<img class="id-sig"${dEl(cfg, 'r', 'sg', 'translateX(-50%)')} src="${sg}" alt="" />` : ''}</div>
         <div class="id-info"${dEl(cfg, 'r', 'in')}><div class="nm">${esc(name)}</div>${row('Matricule', st.matricule)}${row('Classe', st.classe)}${row('Sexe', st.sexe === 'F' ? 'Féminin' : 'Masculin')}${row('Père', st.pere)}${row('Mère', st.mere)}${row('Adresse', st.adresse)}${row('Contact parents', st.contact)}</div>
       </div>
-      <div class="id-foot"><span>Directeur Général : ${esc(dir.general || '—')}</span><span>${esc(dir.telephone ? 'Tél : ' + dir.telephone : '')}</span></div></div>`;
-    const verso = `<div class="id-card${v}${rev}">${head('RÈGLEMENT • VALIDITÉ')}
+      <div class="id-foot"><span class="id-dg">${esc(dir.general || '—')}<small>Directeur Général</small></span><span>${esc(dir.telephone ? 'Tél : ' + dir.telephone : '')}</span></div></div>`;
+    const verso = `<div class="id-card${v}${rev}">${head('RÈGLEMENT • VALIDITÉ').replace(/<div class="id-dir".*?<\/div>/, '').replace(/<b><span class="school-name">[^<]*<\/span><\/b>/, '')}
       <div class="id-back-body">
         <div class="id-rules"${dEl(cfg, 'v', 'ru')}><h4>Règlement de la carte</h4><ol>${ctx.rules.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
         <div class="id-qr"${dEl(cfg, 'v', 'qr')}>${qr}<small>Scanner pour vérifier</small><div class="id-valid">Valable jusqu'au ${ctx.fv}</div></div>
@@ -6096,18 +6127,18 @@ return r('./index');})();
     const ecole = schoolName().replace(/^(GROUPE|COMPLEXE)\s+SCOLAIRE(\s+PRIV[ÉE]E?)?\s+/i, '') || schoolName();
     const sigle = (tx.sigle || ecole.split(/\s+/)[0]).toUpperCase();
     const logo = dir.logo ? `<img src="${dir.logo}" alt="" />` : `<span class="pc-lgi">${esc(initials(ecole))}</span>`;
-    const head = `<div class="pc-head"><div class="pc-lg"${dEl(cfg, 'r', 'hl')}>${logo}</div><div class="pc-title"${dEl(cfg, 'r', 'ht')}>${l1 ? `<div class="pc-l1">${esc(l1)}</div>` : ''}<div class="pc-l2">${esc(l2)}</div><div class="pc-tag">${esc(tx.tag)}</div></div><div class="pc-flag"${dEl(cfg, 'r', 'hr')}><div class="pc-fl"><i style="background:#ce1126"></i><i style="background:#fcd116"></i><i style="background:#009460"></i></div><div class="pc-motto"><span><u style="background:#ce1126"></u>Travail</span><span><u style="background:#fcd116"></u>Justice</span><span><u style="background:#009460"></u>Solidarité</span></div></div></div>`;
+    const head = `<div class="pc-head">${cardDirBlock(cfg, dir)}<div class="pc-lg"${dEl(cfg, 'r', 'hl')}>${logo}</div><div class="pc-title"${dEl(cfg, 'r', 'ht')}>${l1 ? `<div class="pc-l1">${esc(l1)}</div>` : ''}<div class="pc-l2">${esc(l2)}</div><div class="pc-tag">${esc(tx.tag)}</div></div><div class="pc-flag"${dEl(cfg, 'r', 'hr')}><div class="pc-fl"><i style="background:#ce1126"></i><i style="background:#fcd116"></i><i style="background:#009460"></i></div><div class="pc-motto"><span><u style="background:#ce1126"></u>Travail</span><span><u style="background:#fcd116"></u>Justice</span><span><u style="background:#009460"></u>Solidarité</span></div></div></div>`;
     const recto = `<div class="id-card pc${v}${rev}">${head}
       <div class="pc-body"><div class="pc-ph"${dEl(cfg, 'r', 'ph')}>${ph ? `<img src="${ph}" alt="" />` : '<span>Photo</span>'}</div>
-        <div class="pc-info"><div class="pc-nm"${dEl(cfg, 'r', 'nm')}>${esc(emp.nom)}</div><div class="pc-role"${dEl(cfg, 'r', 'ro')}>${esc(role)}</div>
+        <div class="pc-info"><div class="pc-ct"${dEl(cfg, 'r', 'ct2')}>${esc(tx.titre)}</div><div class="pc-nm"${dEl(cfg, 'r', 'nm')}>${esc(emp.nom)}</div><div class="pc-role"${dEl(cfg, 'r', 'ro')}>${esc(role)}</div>
           <div class="pc-det"${dEl(cfg, 'r', 'dt')}><div>🏛 Établissement : <b>${esc(sigle)}</b></div><div>📍 ${esc(ville)}</div><div>🪪 N° Professionnel : <b>${esc(num)}</b></div></div></div></div>
       <div class="pc-foot"><span class="pc-dev"${dEl(cfg, 'r', 'dv')}>${esc(tx.devise)}</span><div class="pc-sg"${dEl(cfg, 'r', 'sg')}><small>Signature du Titulaire</small>${tsig ? `<img src="${tsig}" alt="" />` : '<em></em>'}</div></div></div>`;
-    const notice = String(tx.notice).replace(/\{ecole\}/g, sigle).split('\n').map(esc).join('<br>');
+    const notice = String(tx.notice).replace(/\{ecole\}/g, 'l’établissement').split('\n').map(esc).join('<br>');
     const verso = `<div class="id-card pc pcv${v}${rev}">
-      <div class="pc-vh"${dEl(cfg, 'v', 'tt')}><b class="pc-brand">${esc(sigle)}</b><i class="pc-ct">${esc(tx.titre)}</i></div>
+      <div class="pc-vh"${dEl(cfg, 'v', 'tt')}></div>
       <div class="pc-vb"><div class="pc-lines"${dEl(cfg, 'v', 'ct')}>${dir.telephone ? `<div>📞 Tél. : <b>${esc(dir.telephone)}</b></div>` : ''}${dir.email ? `<div>✉ E-mail : <b>${esc(dir.email)}</b></div>` : ''}<div>📍 Adresse : <b>${esc(dir.adresse || ville)}</b></div><div class="pc-gap"></div><div>📅 Délivrée le : <b>${esc(deliv)}</b></div><div>⏳ Expire le : <b>${esc(exp)}</b></div></div>
         <div class="pc-qrw"${dEl(cfg, 'v', 'qr')}><div class="pc-qr">${qr}</div><span class="pc-qrl">Vérifiez cette carte</span></div></div>
-      <div class="pc-vf"><div class="pc-notice"${dEl(cfg, 'v', 'nt')}>${notice}</div><div class="pc-dir"${dEl(cfg, 'v', 'sd')}><small>Le Directeur</small>${dsig ? `<img src="${dsig}" alt="" />` : '<em></em>'}</div></div></div>`;
+      <div class="pc-vf"><div class="pc-notice"${dEl(cfg, 'v', 'nt')}>${notice}</div><div class="pc-dir"${dEl(cfg, 'v', 'sd')}><small>Le Directeur</small>${dsig ? `<img src="${dsig}" alt="" />` : '<em></em>'}<small>${esc(dir.general || '')}</small></div></div></div>`;
     return [recto, verso, emp.id, emp.nom, emp.fonction || ''];
   }
   function cardPeople(ty) {
@@ -6126,7 +6157,7 @@ return r('./index');})();
     const validite = dir.validite || (START_YEAR + 1) + '-09-30', fv = fmtD(validite);
     const rules = (dir.reglement && dir.reglement.trim() ? dir.reglement : RULES_DEFAULT).split('\n').map(x => x.trim()).filter(Boolean);
     const logo = dir.logo ? `<img src="${dir.logo}" alt="" />` : '', flagList = dirFlags(dir), multi = flagList.length >= 3, sideW = Math.max(logo ? 8 : 0, multi ? 12.6 : flagList.length * 8.8);
-    const ctx = { validite, fv, rules, logo, flags: flagList.join(''), multi, sideW, contact: [dir.telephone ? 'Tél : ' + dir.telephone : '', dir.email].filter(Boolean).join(' • ') };
+    const ctx = { validite, fv, rules, logo, flags: flagList.join(''), multi, sideW, duo: flagList.length === 2, contact: [dir.telephone ? 'Tél : ' + dir.telephone : '', dir.email].filter(Boolean).join(' • ') };
     return { cfg, dir, make: p => ty === 'pro' ? proCard(p, cfg, dir) : stuCard(p, cfg, dir, ctx) };
   }
   function cardDesignHtml(ty, sample) {
@@ -8867,14 +8898,10 @@ return r('./index');})();
     const email = document.getElementById('regEmail').value.trim();
     const role = document.getElementById('regRole').value;
     const tel = document.getElementById('regTel').value.trim();
-    const taux = parseFloat(document.getElementById('regTaux').value) || 0;
-    const cot = parseFloat(document.getElementById('regCot').value) || 0;
-    const ton = parseFloat(document.getElementById('regTon').value) || 0;
     const note = document.getElementById('regNote').value.trim();
     const pass = document.getElementById('regPass').value;
     if (!prenom || !document.getElementById('regNom').value.trim()) return fail('Indiquez votre prénom et votre nom.');
     if (role === 'PROF' && !tel) return fail('Indiquez votre numéro de téléphone.');
-    if (role === 'PROF' && !taux) return fail('Indiquez votre taux horaire.');
     if (!isEmail(email)) return fail('Saisissez une adresse e-mail valide.');
     if (!['PROF', 'ELEVE', 'PARENT'].includes(role)) return fail('Rôle non autorisé.');
     if (pass.length < 6) return fail('Le mot de passe doit contenir au moins 6 caractères.');
@@ -8883,7 +8910,7 @@ return r('./index');})();
       const ecoleCode = document.getElementById('regEcole').value.trim().toLowerCase();
       if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(ecoleCode)) return fail("Indiquez le code de votre école (donné par l'administrateur).");
       const prof = { username: email, nom, role, roleDemande: role, note, statut: 'attente', affect: [], eleves: [], createdAt: new Date().toISOString() };
-      if (role === 'PROF') Object.assign(prof, { tel, tauxHoraire: taux, cotisation: cot, tontine: ton });
+      if (role === 'PROF') Object.assign(prof, { tel });
       cloudRegister(email, pass, prof, ecoleCode).then(() => {
         document.getElementById('registerForm').reset();
         showLoginMode(false, "Demande envoyée. Votre compte sera utilisable dès que l'administrateur l'aura validé.");
@@ -8904,7 +8931,7 @@ return r('./index');})();
       id: 'u_' + Date.now(), username: email, nom, role, roleDemande: role, note,
       pwd: hashPwd(pass), statut: 'attente', affect: [], eleves: [], createdAt: new Date().toISOString()
     };
-    if (role === 'PROF') Object.assign(nu, { tel, tauxHoraire: taux, cotisation: cot, tontine: ton });
+    if (role === 'PROF') Object.assign(nu, { tel });
     appState.users.push(nu);
     syncEmployeeFromUser(nu);
     persistOnly();
