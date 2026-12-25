@@ -1039,7 +1039,7 @@
         <button type="button" class="btn btn-outline" id="btnPhotosFiles">Ou choisir des fichiers</button>
       </div>
       <div style="margin-top:10px;">
-        <label style="display:flex; gap:8px; align-items:center; font-size:0.85rem; cursor:pointer;"><input type="checkbox" id="phAuto" checked /> Enregistrer automatiquement une copie de chaque photo importée, renommée <code>MATRICULE.jpg</code></label>
+        <label style="display:flex; gap:8px; align-items:center; font-size:0.85rem; cursor:pointer;"><input type="checkbox" id="phAuto" checked style="width:auto; flex:none;" /> <span>Enregistrer automatiquement une copie de chaque photo importée, renommée <code>MATRICULE.jpg</code></span></label>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
           <button type="button" class="btn btn-outline" id="btnPhDir" style="display:none;">📁 Choisir le dossier de sauvegarde</button>
           <button type="button" class="btn btn-outline" id="btnPhAllDir" style="display:none;">📥 Copier toutes les photos dans le dossier</button>
@@ -1221,6 +1221,14 @@
           <thead><tr><th>Matière</th><th class="text-center">Coefficient</th><th class="text-right">Action</th></tr></thead>
           <tbody id="subjectsTableBody"></tbody>
         </table>
+        <div id="copySubBox" style="margin-top:16px; padding-top:12px; border-top:1px solid #e2e8f0;">
+          <label for="copySubTarget">Copier les matières de cette classe vers</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="copySubTarget" style="flex:1; min-width:160px;"></select>
+            <button type="button" class="btn btn-primary" id="btnCopySub">Copier</button>
+          </div>
+          <label style="display:flex; gap:6px; align-items:center; margin-top:8px;"><input type="checkbox" id="copySubCoef" style="width:auto;" /> Remplacer aussi les coefficients des matières déjà présentes</label>
+        </div>
       </div>
 
     <div data-part="ELV" class="card">
@@ -3584,13 +3592,15 @@ return r('./index');})();
     const col = fcol('messages'), u = currentUser;
     const mc = chatMyClasses(); chat.clsKey = mc.join('|');
     const qs = [col.where('to', '==', 'all'), col.where('to', '==', u.role), col.where('to', '==', u.id), col.where('from', '==', u.id)].concat(mc.map(c => col.where('to', '==', 'cls:' + c))).concat(mc.map(c => col.where('to', '==', (u.role === 'PARENT' ? 'clp:' : 'cle:') + c)));
-    chat.parts = qs.map(() => new Map());
+    chat.parts = qs.map(() => new Map()); chat.seen = new Set();
     // Annuaire des destinataires (publié par l'administrateur)
     chat.unsubs.push(fcol('annuaire').onSnapshot(snap => { chat.dir = []; chat.dirErr = ''; snap.forEach(d => chat.dir.push({ id: d.id, ...d.data() })); if (currentTab === 'CHAT') renderChat(); }, err => { chat.dir = []; chat.dirErr = (err && err.message) || 'erreur'; if (currentTab === 'CHAT') renderChat(); }));
     chat.unsubs = chat.unsubs.concat(qs.map((q, i) => q.onSnapshot(snap => {
       const mp = new Map(); snap.forEach(d => mp.set(d.id, { id: d.id, ...d.data() }));
       chat.parts[i] = mp; chat.err = '';
       chat.cloud = new Map(); chat.parts.forEach(p => p.forEach((v, k) => chat.cloud.set(k, v)));
+      if (chat.parts.every((p, n) => chat.seen && chat.seen.has(n) || n === i)) alertForMessages([...chat.cloud.values()]);
+      (chat.seen = chat.seen || new Set()).add(i);
       chatChanged();
     }, err => { chat.err = (err && err.message) || 'erreur'; chatChanged(); })));
   }
@@ -4674,6 +4684,10 @@ return r('./index');})();
       <td class="text-right"><button type="button" class="btn btn-danger" data-action="del-sub" data-subid="${s.id}" style="padding:4px 8px; font-size:0.75rem;">Supprimer</button></td>
     </tr>`).join('');
 
+    const copyTo = document.getElementById('copySubTarget'), prevTo = copyTo.value;
+    copyTo.innerHTML = '<option value="">— Choisir la classe —</option>' + appState.classes.filter(c => c.nom !== appState.classe).map(c => `<option value="${esc(c.nom)}">${esc(c.nom)}</option>`).join('');
+    if ([...copyTo.options].some(o => o.value === prevTo)) copyTo.value = prevTo;
+    document.getElementById('copySubBox').classList.toggle('hidden', !canMat());
     const classOpts = sel => appState.classes.map(c => `<option value="${esc(c.nom)}" ${c.nom === sel ? 'selected' : ''}>${esc(c.nom)}</option>`).join('');
     ['nsClasse', 'reClasse'].forEach(id => {
       const el = document.getElementById(id);
@@ -9260,6 +9274,36 @@ return r('./index');})();
     showAlert('Classe créée : ' + nom);
   });
 
+  // Copie des matières d'une classe vers une autre : rien n'est supprimé, les notes restent
+  function mergeSubjects(source, target, withCoef) {
+    const key = n => String(n).trim().toLowerCase();
+    const list = target.map(x => ({ ...x }));
+    let added = 0, updated = 0;
+    source.forEach(sub => {
+      const found = list.find(x => key(x.nom) === key(sub.nom));
+      if (found) { if (withCoef && found.coef !== sub.coef) { found.coef = sub.coef; updated++; } return; }
+      const id = list.some(x => x.id === sub.id) ? 'sub_' + Date.now() + '_' + added : sub.id;
+      list.push({ ...sub, id }); added++;
+    });
+    return { list, added, updated };
+  }
+  document.getElementById('btnCopySub').addEventListener('click', () => {
+    if (!canMat()) return;
+    const from = appState.classe, to = document.getElementById('copySubTarget').value;
+    const source = appState.subjects[from] || [];
+    if (!source.length) return alert('Cette classe n\'a aucune matière à copier.');
+    if (!to || to === from) return alert('Choisissez la classe de destination.');
+    const withCoef = document.getElementById('copySubCoef').checked;
+    const r = mergeSubjects(source, appState.subjects[to] || [], withCoef);
+    if (!r.added && !r.updated) return alert('La classe « ' + to + ' » a déjà ces matières.');
+    if (!confirm('Copier vers « ' + to + ' » : ' + r.added + ' matière(s) ajoutée(s), ' + r.updated + ' coefficient(s) remplacé(s). Continuer ?')) return;
+    appState.subjects[to] = r.list;
+    populateSubjectsSelect();
+    saveState(true);
+    renderConfig();
+    showAlert('Matières copiées vers ' + to);
+  });
+
   // Formulaires Configuration
   document.getElementById('formAddSubject').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -9972,10 +10016,49 @@ let pendingPhoto = null;
     Object.keys(SYNC_DICTS).forEach(k => (!fin && ['paie', 'depenses', 'fin'].includes(k)) ? 0 : Object.keys(appState[k] || {}).forEach(sub => { d[SYNC_DICTS[k] + '_' + sub] = JSON.stringify(appState[k][sub]); }));
     return d;
   }
+  // ----- Alertes simples (application ouverte ou encore active en arrière-plan) -----
+  const alertQueue = {}; let alertTimer = null;
+  function appNotify(title, body) {
+    try {
+      if (window.AndroidBridge && window.AndroidBridge.notify) return window.AndroidBridge.notify(title, body);
+      if (window.Notification && Notification.permission === 'granted') new Notification(title, { body });
+    } catch (e) {}
+  }
+  function queueAlert(title, who) {
+    (alertQueue[title] = alertQueue[title] || new Set()).add(who);
+    clearTimeout(alertTimer);
+    alertTimer = setTimeout(() => Object.keys(alertQueue).forEach(t => {
+      const n = [...alertQueue[t]]; delete alertQueue[t];
+      appNotify(t, n.length === 1 ? n[0] : n.length + ' élèves concernés');
+    }), 1500);
+  }
+  document.addEventListener('click', () => { try { if (!window.AndroidBridge && window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }, { once: true });
+  // Élèves et parents : seulement leurs propres dossiers
+  const alertMine = sid => !!currentUser && (!['ELEVE', 'PARENT'].includes(currentUser.role) || (currentUser.eleves || []).map(String).includes(String(sid)));
+  function alertForDoc(id, kind, key, val) {
+    if (!sync.meta[id] || !alertMine(key)) return; // jamais vu sur cet appareil : pas d'alerte
+    const old = appState.students.find(x => String(x.id) === key);
+    if (!old) return;
+    const who = old.nom || 'un élève';
+    if (kind === 'stu') {
+      if (val.periodes && JSON.stringify(val.periodes) !== JSON.stringify(old.periodes || {})) queueAlert('Notes mises à jour', who);
+      if ((parseFloat(val.absences) || 0) > (parseFloat(old.absences) || 0)) queueAlert('Nouvelle absence', who);
+    } else if (Array.isArray(val) && val.length > (old.paiements || []).length) queueAlert('Nouveau paiement', who);
+  }
+  function alertForMessages(list) {
+    if (!currentUser) return;
+    const k = 'erp_alert_msg_' + currentUser.id;
+    let last = 0; try { last = Number(localStorage.getItem(k)) || 0; } catch (e) {}
+    const max = list.reduce((m, x) => Math.max(m, x.ts || 0), last);
+    const fresh = last ? list.filter(x => (x.ts || 0) > last && x.from !== currentUser.id) : [];
+    try { localStorage.setItem(k, String(max || Date.now())); } catch (e) {}
+    if (fresh.length) appNotify('Nouveau message', fresh.length === 1 ? 'De ' + (fresh[0].fromNom || 'un utilisateur') : fresh.length + ' nouveaux messages');
+  }
   function applyRemoteDoc(id, json) {
     const val = JSON.parse(json), i = id.indexOf('_'), kind = id.slice(0, i), key = id.slice(i + 1);
     const noPay = kind === 'stu' && val && typeof val === 'object' && !('paiements' in val);
     if (kind === 'stu' || kind === 'arcs') fixStu(val); else if (kind === 'arcm') (val.students || []).forEach(fixStu);
+    if (kind === 'stu' || kind === 'pay') try { alertForDoc(id, kind, key, val); } catch (e) {}
     if (kind === 'stu') {
       const idx = appState.students.findIndex(x => String(x.id) === key);
       // La photo reste locale : on garde celle de l'appareil et on récupère (une fois) une ancienne photo restée dans le cloud
