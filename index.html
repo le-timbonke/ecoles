@@ -719,6 +719,7 @@
 [dir="rtl"] table th,[dir="rtl"] table td{text-align:center}
 [dir="rtl"] .header-flex,[dir="rtl"] .user-box,[dir="rtl"] .brand{direction:rtl}
 </style>
+  <style>#loginScreen #loginLogo { width: 210px !important; height: 210px !important; max-width: 100% !important; max-height: none !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; overflow: visible; } #loginScreen #loginLogo img { width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; object-fit: contain; }</style>
 </head>
 <body class="locked">
 <div class="theme-float no-print"><button type="button" class="btn btn-light ui-btn" id="btnTheme2">🌙</button></div>
@@ -1416,7 +1417,7 @@
         <div><label for="chatTo">Destinataire</label><input id="chatFind" type="search" placeholder="Rechercher un nom ou une classe…" autocomplete="off" style="margin-bottom:6px;" /><div id="chatResults" style="display:none; max-height:220px; overflow:auto; border:1px solid var(--border); border-radius:10px; margin-bottom:6px; background:#fff;"></div><small id="chatDirInfo" style="display:block; color:var(--muted); margin-bottom:4px;"></small><select id="chatTo"></select></div>
       </div>
       <div style="margin-top:8px;"><label for="chatText">Message</label><textarea id="chatText" rows="3" maxlength="1000" style="width:100%;" placeholder="Écrivez votre message…"></textarea></div>
-      <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button type="button" class="btn btn-primary" id="chatSend">Envoyer</button><small id="chatCount" style="color:var(--muted)"></small></div>
+      <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button type="button" class="btn btn-primary" id="chatSend">Envoyer</button><button type="button" class="btn btn-outline" id="chatRec">🎤 Message vocal</button><a class="btn btn-outline" id="chatCall" href="#">📞 Appeler</a><small id="chatCount" style="color:var(--muted)"></small></div>
     </div>
   </section>
   <!-- MESSAGES AUX PARENTS -->
@@ -1609,7 +1610,8 @@
       <button type="button" class="btn btn-primary no-print" id="btnPrintHonneur">Imprimer / Enregistrer en PDF</button>
       <button type="button" class="btn btn-outline no-print" id="btnImgHonneur">🖼 Enregistrer en image (PNG)</button>
     </div>
-    <div class="no-print" id="honSel" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:1rem; align-items:center;"></div>
+    <button type="button" class="btn btn-outline no-print" id="btnHonPhotos" style="margin-bottom:8px;">📤 Publier les photos aux parents</button>
+      <div class="no-print" id="honSel" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:1rem; align-items:center;"></div>
     <div class="card no-print" id="honDesign" style="margin-bottom:1rem; display:none;"></div>
     <div class="card" id="honArea"></div>
   </section>
@@ -3601,7 +3603,7 @@ return r('./index');})();
       const who = sent ? `À : <strong>${esc(m.toNom || m.to)}</strong>` : `De : <strong>${esc(m.fromNom)}</strong> <small style="color:var(--muted)">(${esc((ROLES[m.fromRole] || {}).label || '')})</small>`;
       return sep + `<div style="display:flex; justify-content:${sent ? 'flex-end' : 'flex-start'}; margin-bottom:8px;"><div style="max-width:88%; min-width:55%; border:1px solid ${fresh ? '#34d399' : (sent ? '#86efac' : 'var(--border)')}; border-radius:14px; padding:8px 12px; background:${fresh ? '#ecfdf5' : (sent ? '#dcfce7' : '#fff')};">
         <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:0.85rem;"><span>${who}${fresh ? ' <span class="badge badge-ok">Nouveau</span>' : ''}</span><strong style="color:var(--primary);" title="${sent ? 'Envoyé' : 'Reçu'} le ${dt.toLocaleString('fr-FR')}">${sent ? 'Envoyé' : 'Reçu'} à ${hh}</strong></div>
-        <div style="white-space:pre-wrap; margin:6px 0; word-break:break-word;">${esc(m.text)}</div>
+        <div style="white-space:pre-wrap; margin:6px 0; word-break:break-word;">${esc(m.text)}</div>${/^data:audio\//.test(m.audio || '') ? `<audio controls preload="metadata" src="${esc(m.audio)}" style="width:100%; margin-bottom:6px;"></audio>` : ''}
         <div style="display:flex; gap:6px;">${recv ? `<button type="button" class="btn btn-outline" data-chat="reply" data-id="${esc(m.id)}" style="padding:3px 10px; font-size:0.75rem;">Répondre</button>` : ''}${(sent || currentUser.role === 'ADMIN') ? `<button type="button" class="btn btn-danger" data-chat="del" data-id="${esc(m.id)}" style="padding:3px 10px; font-size:0.75rem;">Supprimer</button>` : ''}</div>
       </div></div>`;
     }).join('') : `<p style="color:var(--muted); font-size:0.88rem;">${allv ? 'Aucun message.' : (inbox ? 'Aucun message reçu.' : 'Aucun message envoyé.')}</p>`;
@@ -3657,11 +3659,81 @@ return r('./index');})();
     } catch (err) { showAlert('Envoi impossible : ' + ((err && err.message) || '')); }
   }
   document.getElementById('chatSend').addEventListener('click', chatSend);
+  // ----- Messages vocaux (1 minute au plus, enregistrés avec le message : reste dans le quota gratuit) -----
+  let voice = null;
+  const recBtn = () => document.getElementById('chatRec');
+  async function chatRecord() {
+    if (voice) return voice.rec.stop();
+    const sel = document.getElementById('chatTo');
+    if (!sel.value) return showAlert('Choisissez d’abord le destinataire.');
+    const to = sel.value, toNom = sel.selectedOptions[0].textContent;
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
+    catch (e) { return showAlert('Micro indisponible : autorisez le micro pour l’application.'); }
+    const rec = new MediaRecorder(stream, { audioBitsPerSecond: 24000 }), parts = [];
+    voice = { rec };
+    rec.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+    rec.onstop = () => {
+      stream.getTracks().forEach(t => t.stop()); clearTimeout(voice.timer); voice = null; recBtn().textContent = '🎤 Message vocal';
+      const fr = new FileReader();
+      fr.onload = async () => {
+        const audio = String(fr.result);
+        if (audio.length > 700000) return showAlert('Message trop long : recommencez avec un message plus court.');
+        if (!confirm('Envoyer ce message vocal à ' + toNom + ' ?')) return;
+        const m = { from: currentUser.id, fromNom: currentUser.nom, fromRole: currentUser.role, to, toNom, text: '🎤 Message vocal', audio, ts: Date.now() };
+        try {
+          if (isCloud()) {
+            if (!sync.db) return showAlert('Pas de connexion au serveur : réessayez.');
+            await fcol('messages').add(m);
+          } else { m.id = 'm_' + Date.now(); appState.messages.push(m); saveState(false); }
+          renderChat();
+        } catch (err) { showAlert('Envoi impossible : ' + ((err && err.message) || '')); }
+      };
+      // type sans paramètres (codecs) pour un lecteur compatible partout
+      fr.readAsDataURL(new Blob(parts, { type: (rec.mimeType || 'audio/webm').split(';')[0] }));
+    };
+    rec.start(); recBtn().textContent = '⏹ Arrêter (1 min max)';
+    voice.timer = setTimeout(() => rec.state !== 'inactive' && rec.stop(), 60000);
+  }
+  recBtn().addEventListener('click', chatRecord);
+  // Appel : le numéro vient du compte du destinataire, sinon du contact de son enfant
+  function chatPhone() {
+    const to = document.getElementById('chatTo').value;
+    const users = (appState.users || []).concat(chat.dir || []).filter(x => String(x.id) === to);
+    let tel = (users.find(x => x.tel) || {}).tel;
+    if (!tel) {
+      const ids = users.flatMap(u => u.eleves || []).map(String);
+      tel = (appState.students.find(st => ids.includes(String(st.id)) && st.contact) || {}).contact;
+    }
+    return String(tel || '').replace(/[^\d+]/g, '');
+  }
+  function chatCallRefresh() {
+    const tel = chatPhone();
+    document.getElementById('chatCall').href = tel ? 'tel:' + tel : '#';
+  }
+  document.getElementById('chatCall').addEventListener('click', e => {
+    chatCallRefresh();
+    if (!chatPhone()) { e.preventDefault(); showAlert('Aucun numéro pour ce destinataire. Choisissez une personne (pas un groupe) dont le numéro est enregistré.'); }
+  });
+  // Numéros de téléphone des tableaux : ajout d'un bouton d'appel
+  function phonePass() {
+    document.querySelectorAll('section:not(.hidden) table td').forEach(td => {
+      if (td.children.length) return;
+      const t = td.textContent.trim();
+      if (!/^(\+?224[ .-]?)?6\d{2}([ .-]?\d{2}){3}$/.test(t)) return;
+      const a = document.createElement('a'); a.href = 'tel:' + t.replace(/[^\d+]/g, ''); a.textContent = '📞 ' + t; a.style.whiteSpace = 'nowrap';
+      td.textContent = ''; td.appendChild(a);
+    });
+  }
+  let phoneTimer = null;
+  new MutationObserver(() => { clearTimeout(phoneTimer); phoneTimer = setTimeout(phonePass, 80); }).observe(document.body, { childList: true, subtree: true });
+  document.getElementById('chatTo').addEventListener('change', chatCallRefresh);
+  document.getElementById('chatText').addEventListener('focus', chatCallRefresh);
   document.getElementById('chatResults').addEventListener('click', e => {
     const b = e.target.closest('[data-pick]'); if (!b) return;
     const o = chatRecipients().find(x => x.v === b.dataset.pick); if (!o) return;
     chat.find = ''; document.getElementById('chatFind').value = ''; chat.rebuild = true; renderChat();
-    const sel = document.getElementById('chatTo'); sel.value = o.v; document.getElementById('chatText').focus();
+    const sel = document.getElementById('chatTo'); sel.value = o.v; chatCallRefresh(); document.getElementById('chatText').focus();
   });
   document.getElementById('chatFind').addEventListener('input', e => { chat.find = e.target.value; chat.rebuild = true; renderChat(); });
   document.getElementById('chatText').addEventListener('input', e => { document.getElementById('chatCount').textContent = e.target.value.length + ' / 1000'; });
@@ -5840,9 +5912,52 @@ return r('./index');})();
         ${sig("L'Employeur", dir.general)}${sig('Le Comptable', dir.comptable)}${sig("L'Employé", e.nom)}
       </div>`;
   }
+  // ----- Titres au féminin quand la personne désignée est une femme -----
+  const FEM_WORDS = [['Vice-président', 'Vice-présidente'], ['Président', 'Présidente'], ['président', 'présidente'], ['Directeur', 'Directrice'], ['Fondateur', 'Fondatrice'],
+    ['Maître', 'Maîtresse'], ['Professeur', 'Professeure'], ['Enseignant', 'Enseignante'], ['Éducateur', 'Éducatrice'], ['Chef', 'Cheffe'], ['Chargé', 'Chargée'],
+    ['Trésorier', 'Trésorière'], ['Délégué', 'Déléguée'], ['Conseiller', 'Conseillère'], ['Surveillant', 'Surveillante'], ['Censeur', 'Censeure'], ['Proviseur', 'Proviseure'],
+    ['Adjoint', 'Adjointe'], ['adjoint', 'adjointe'], ['Général', 'Générale'], ['général', 'générale'], ['Principal', 'Principale'], ['principal', 'principale']];
+  const femTitle = t => FEM_WORDS.reduce((x, w) => x.replace(new RegExp('(^|[^\\p{L}])' + w[0] + '(?!\\p{L})', 'gu'), '$1' + w[1]), String(t))
+    .replace(/(^|[\/(—]\s*)Le (?=(Directrice|Fondatrice|Maîtresse|Présidente|Secrétaire|Chargée|Cheffe|Trésorière|Professeure))/g, '$1La ');
+  const plainName = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  function isWoman(name) {
+    const n = plainName(name);
+    if (!n) return false;
+    if (/^(mme|mlle|madame|mademoiselle|hadja)(?![\p{L}])/u.test(n)) return true;
+    return appState.students.some(st => st.sexe === 'F' && (plainName(st.nom) === n || plainName(stuFullName(st)) === n))
+      || appState.classes.some(c => c.titulaireSexe === 'F' && plainName(c.titulaire) === n);
+  }
+  const stuFullName = st => [st.prenom, st.nomFamille].filter(Boolean).join(' ');
+  function setTitle(el, name) {
+    if (!el || el.children.length) return;
+    const masc = el.textContent === el.dataset.fem ? el.dataset.masc : el.textContent;
+    const out = isWoman(name) ? femTitle(masc) : masc;
+    if (out !== masc) { el.dataset.masc = masc; el.dataset.fem = out; }
+    if (el.textContent !== out) el.textContent = out;
+  }
+  function genderPass() {
+    const all = q => document.querySelectorAll(q), txt = e => (e ? e.textContent : '');
+    all('.sigbox').forEach(b => setTitle(b.previousElementSibling, txt(b.nextElementSibling)));
+    all('.gv-card').forEach(c => setTitle(c.querySelector('.gv-t'), txt(c.querySelector('.gv-n'))));
+    all('#gouvForm tr, #gouvArea tr').forEach(tr => {
+      const cells = [...tr.cells], sel = tr.querySelector('select');
+      const woman = sel ? txt(sel.selectedOptions[0]).split(/[(—–]/)[0] : cells.map(txt).find(isWoman);
+      cells.forEach(td => { if (!td.querySelector('select, button, input')) setTitle(td, woman); });
+    });
+    all('.pc-info').forEach(i => setTitle(i.querySelector('.pc-role'), txt(i.querySelector('.pc-nm'))));
+    all('.pc-dir').forEach(d => { const sm = d.querySelectorAll('small'); if (sm.length > 1) setTitle(sm[0], txt(sm[1])); });
+    all('.id-dg').forEach(d => setTitle(d.querySelector('small'), txt(d.firstChild)));
+    all('.dipl .d-name').forEach(n => setTitle(n.nextElementSibling, txt(n)));
+  }
+  let genderTimer = null;
+  new MutationObserver(() => { clearTimeout(genderTimer); genderTimer = setTimeout(genderPass, 60); })
+    .observe(document.body, { childList: true, subtree: true, characterData: true });
+  window.addEventListener('beforeprint', genderPass);
+
   let printReset = null;
   function printPaie(cls) {
     if (printReset) printReset();
+    genderPass();
     document.body.classList.add(cls);
     let pst = null;
     if (cls === 'print-recouv' || cls === 'print-resB' || cls === 'print-dipl' || cls === 'print-cert' || cls === 'print-hon' || cls === 'print-spcal' || cls === 'print-spclas') { pst = document.createElement('style'); pst.textContent = '@page { size: A4 landscape; margin: 4mm; }'; document.head.appendChild(pst); }
@@ -7308,6 +7423,7 @@ return r('./index');})();
     if (selBox && !selBox.contains(document.activeElement)) selBox.innerHTML = [['PRIMAIRE', 'Préscolaire / Primaire'], ['COLLEGE', 'Collège / Lycée']].map(([c, t]) => `<label style="font-size:0.85rem; display:flex; gap:6px; align-items:center;">${t} — période :<select data-hc="${c}" style="width:auto;">${[[PERIODS[c], c === 'PRIMAIRE' ? 'Trimestres' : 'Semestres'], [MONTH_PERIODS, 'Compositions mensuelles (6ème A, 10ème A, Terminales)'], [[ANNUEL], 'Année']].map(([l, g]) => `<optgroup label="${g}">${l.map(p => `<option value="${p.id}" ${p.id === honPid(c) ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</optgroup>`).join('')}</select></label>`).join('');
     document.getElementById('honSub').textContent = 'Les 3 meilleurs élèves de chaque cycle, toutes classes confondues • page paysage • cliquez sur un commentaire pour le modifier';
     const full = st => [st.prenom, st.nomFamille].filter(Boolean).join(' ') || st.nom;
+    honIds = Object.values(groups).flatMap(g => [...g].sort((a, b) => b.n20 - a.n20).slice(0, 3).map(d => String(d.st.id)));
     const order = ['Préscolaire', 'Primaire', 'Collège / Lycée'].filter(l => groups[l]);
     const coms = appState.honneurCom || {};
     const pren = st => (st.prenom || st.nom || '').toString().trim().split(/\s+/)[0] || 'cher élève';
@@ -7683,11 +7799,12 @@ return r('./index');})();
         <button type="button" class="btn btn-outline" data-phedit="${esc(k)}" style="padding:2px 8px; margin-top:4px;">✎ Retoucher</button> <button type="button" class="btn btn-outline" data-phdel="${esc(k)}" style="padding:2px 8px; margin-top:4px; color:var(--danger);">Supprimer</button></div>`; }).join('')}</div>`;
   }
   function delPhotoKey(k) {
+    photoRemoved(k);
     delete appState.photos[k];
     appState.students.forEach(st => { if (String(st.matricule || '').trim().toLowerCase() === k) delete st.photo; });
   }
   async function phSet(mat, blobOrData) {
-    try { appState.photos = appState.photos || {}; let d = blobOrData; if (typeof d !== 'string') { d = await editPhoto(d); if (!d) return; } appState.photos[mat] = d; saveState(false); showAlert('Photo enregistrée.'); phAutoDir([mat]); } catch (err) { alert('Photo illisible ou mémoire pleine.'); }
+    try { appState.photos = appState.photos || {}; let d = blobOrData; if (typeof d !== 'string') { d = await editPhoto(d); if (!d) return; } photoTouched(mat); appState.photos[mat] = d; saveState(false); showAlert('Photo enregistrée.'); phAutoDir([mat]); } catch (err) { alert('Photo illisible ou mémoire pleine.'); }
     renderPhotoMgr();
   }
   document.getElementById('photoMgr').addEventListener('change', (e) => {
@@ -8106,7 +8223,7 @@ return r('./index');})();
     document.getElementById('rechHead').innerHTML = `<tr><th>Photo</th><th>Matricule</th><th>Prénoms et Nom</th><th>Classe</th><th>Sexe</th><th>Contact parent</th>${fin ? '<th class="text-right">Reste à payer</th>' : ''}<th></th></tr>`;
     const shown = (q || cl) ? list.slice(0, 100) : [];
     document.getElementById('rechBody').innerHTML = shown.map(st => { const ph = photoOf(st);
-      return `<tr><td>${ph ? `<img src="${ph}" alt="" style="width:36px;height:46px;object-fit:cover;border-radius:4px;" />` : ''}</td><td><code>${esc(st.matricule)}</code></td><td><strong>${esc(full(st))}</strong></td><td>${esc(st.classe)}</td><td>${st.sexe === 'F' ? 'F' : 'M'}</td><td>${esc(st.contact || '')}</td>${fin ? `<td class="text-right">${formatGNF(resteTotal(st))}</td>` : ''}<td style="white-space:nowrap;"><button type="button" class="btn btn-outline" data-rech="bul" data-id="${esc(st.id)}" style="padding:3px 8px; font-size:0.72rem;">Bulletin</button></td></tr>`; }).join('') || '<tr><td colspan="8" style="color:var(--muted);">' + ((q || cl) ? 'Aucun élève trouvé.' : '') + '</td></tr>';
+      return `<tr><td>${ph ? `<img src="${ph}" alt="" style="width:36px;height:46px;object-fit:cover;border-radius:4px;" />` : ''}</td><td><code>${esc(st.matricule)}</code></td><td><strong>${esc(full(st))}</strong></td><td>${esc(st.classe)}</td><td>${st.sexe === 'F' ? 'F' : 'M'}</td><td>${st.contact ? `<a href="tel:${esc(String(st.contact).replace(/[^\d+]/g, ''))}">📞 ${esc(st.contact)}</a>` : ''}</td>${fin ? `<td class="text-right">${formatGNF(resteTotal(st))}</td>` : ''}<td style="white-space:nowrap;"><button type="button" class="btn btn-outline" data-rech="bul" data-id="${esc(st.id)}" style="padding:3px 8px; font-size:0.72rem;">Bulletin</button></td></tr>`; }).join('') || '<tr><td colspan="8" style="color:var(--muted);">' + ((q || cl) ? 'Aucun élève trouvé.' : '') + '</td></tr>';
   }
   document.getElementById('sec_RECH').addEventListener('input', renderRech);
   document.getElementById('sec_RECH').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') renderRech(); });
@@ -8181,7 +8298,7 @@ return r('./index');})();
     let lg = ''; try { lg = localStorage.getItem(BRAND_KEY) || ''; } catch (e) {}
     if (lg) {
       if (!el.classList.contains('has-img') || !el.firstElementChild || el.firstElementChild.getAttribute('src') !== lg) { el.classList.add('has-img'); el.dataset.neutral = ''; el.innerHTML = '<img src="' + lg + '" alt="" />'; }
-    } else if (el.dataset.neutral !== '1') { el.classList.remove('has-img'); el.dataset.neutral = '1'; el.innerHTML = NEUTRAL_LOGO; }
+    } else if (el.dataset.neutral !== '1') { el.classList.add('has-img'); el.dataset.neutral = '1'; el.innerHTML = '<img src="logo.png" alt="Multi-Écoles" />'; }
   }
   // Logos des en-têtes : entre le bloc de gauche et le titre, et entre le titre et le bloc de droite
   function syncLogos() {
@@ -8821,8 +8938,10 @@ return r('./index');})();
   });
   async function shareApp(e) {
     if (e && e.preventDefault) e.preventDefault();
-    const url = location.href.split('#')[0].split('?')[0], title = (typeof schoolName === 'function' ? schoolName() : '') || 'Gestion scolaire';
+    // Dans les applications Android et Windows, l'adresse locale ne sert à personne : on partage la version web
+    const url = location.hostname === 'localhost' ? 'https://le-timbonke.github.io/ecoles/' : location.href.split('#')[0].split('?')[0], title = 'GESTION SCOLAIRE';
     const text = 'Voici le lien de l\'application « ' + title + ' » : ' + url;
+    if (window.AndroidBridge && window.AndroidBridge.share) return window.AndroidBridge.share(text);
     try { if (navigator.share) { await navigator.share({ title, text, url }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); alert('Lien copié :\n' + url + '\n\nCollez-le dans WhatsApp, un SMS ou un e-mail.'); }
     catch (er) { prompt('Copiez ce lien pour le partager :', url); }
@@ -10056,6 +10175,72 @@ let pendingPhoto = null;
     Object.keys(SYNC_DICTS).forEach(k => (!fin && ['paie', 'depenses', 'fin'].includes(k)) ? 0 : Object.keys(appState[k] || {}).forEach(sub => { d[SYNC_DICTS[k] + '_' + sub] = JSON.stringify(appState[k][sub]); }));
     return d;
   }
+  // ----- Photos des élèves : une fiche par élève, téléchargée seulement quand sa version change -----
+  const phHash = d => { let h = 5381; for (let i = 0; i < d.length; i++) h = (h * 33 ^ d.charCodeAt(i)) >>> 0; return d.length + '_' + h; };
+  const phMapKey = () => 'erp_ph_' + SCHOOL;
+  const phMapGet = () => { try { return JSON.parse(localStorage.getItem(phMapKey())) || {}; } catch (e) { return {}; } };
+  const phMapSet = (sid, v) => { const m = phMapGet(); if (v) m[sid] = v; else delete m[sid]; try { localStorage.setItem(phMapKey(), JSON.stringify(m)); } catch (e) {} };
+  const phKeyOf = st => String(st.matricule || '').trim().toLowerCase();
+  const phCanWrite = () => !!currentUser && ['ADMIN', 'DIRECTION', 'SUPER'].includes(currentUser.role);
+  const phWanted = st => !!currentUser && (!['ELEVE', 'PARENT'].includes(currentUser.role) || !!st.phh || (currentUser.eleves || []).map(String).includes(String(st.id)));
+  const phFailed = new Set(); let phBusy = false;
+  async function photoSync() {
+    if (phBusy || !isCloud() || !sync.db || !currentUser) return;
+    phBusy = true;
+    let changed = false;
+    try {
+      appState.photos = appState.photos || {};
+      for (const st of [...appState.students]) {
+        const pk = phKeyOf(st), sid = String(st.id);
+        if (!pk) continue;
+        const local = appState.photos[pk], known = phMapGet()[sid];
+        try {
+          if (local && phCanWrite() && (!st.phv || (known === st.phv && phHash(local) !== known))) {
+            const v = phHash(local);
+            if (phFailed.has(sid + v) || local.length > 700000) continue;
+            try { await fcol('photos').doc(sid).set({ d: local, v, honor: !!st.phh }); }
+            catch (e) { phFailed.add(sid + v); continue; }
+            st.phv = v; phMapSet(sid, v); changed = true;
+          } else if (st.phv && (known !== st.phv || !local) && phWanted(st) && !phFailed.has(sid + st.phv)) {
+            const snap = await fcol('photos').doc(sid).get();
+            if (!snap.exists) { phFailed.add(sid + st.phv); continue; }
+            appState.photos[pk] = snap.data().d; phMapSet(sid, st.phv); changed = true;
+          }
+        } catch (e) { phFailed.add(sid + st.phv); }
+      }
+    } finally {
+      phBusy = false;
+      if (changed) saveState(false);
+    }
+  }
+  // Le remplacement fait sur cet appareil doit l'emporter ; la suppression est envoyée aussi
+  function photoTouched(pk) { appState.students.filter(st => phKeyOf(st) === pk && st.phv).forEach(st => phMapSet(String(st.id), st.phv)); }
+  function photoRemoved(pk) {
+    appState.students.filter(st => phKeyOf(st) === pk && st.phv).forEach(st => {
+      delete st.phv; delete st.phh; phMapSet(String(st.id), '');
+      if (isCloud() && sync.db && phCanWrite()) fcol('photos').doc(String(st.id)).delete().catch(() => {});
+    });
+  }
+  setInterval(photoSync, 8000);
+  // Tableau d'honneur : les parents ne voient les photos des autres enfants qu'après publication
+  let honIds = [];
+  async function publishHonPhotos() {
+    if (!phCanWrite()) return showAlert('Réservé à l’administration et à la direction.');
+    if (!isCloud() || !sync.db) return showAlert('Pas de connexion au serveur : réessayez.');
+    if (!confirm('Rendre visibles aux parents les photos des élèves affichés au tableau d’honneur ? Les anciennes publications seront retirées.')) return;
+    await photoSync();
+    let n = 0, ko = 0;
+    for (const st of appState.students) {
+      const on = honIds.includes(String(st.id));
+      if (!st.phv || on === !!st.phh) continue;
+      try { await fcol('photos').doc(String(st.id)).update({ honor: on }); if (on) { st.phh = true; n++; } else delete st.phh; }
+      catch (e) { ko++; }
+    }
+    saveState(false);
+    showAlert(ko ? 'Publication refusée : vérifiez les règles Firestore.' : 'Photos publiées : ' + n);
+  }
+  document.getElementById('btnHonPhotos').addEventListener('click', publishHonPhotos);
+
   // ----- Alertes simples (application ouverte ou encore active en arrière-plan) -----
   const alertQueue = {}; let alertTimer = null;
   function appNotify(title, body) {
