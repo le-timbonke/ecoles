@@ -429,7 +429,9 @@
     .pc-sg small { display: block; font-size: 4.6pt; color: var(--card-txt, #fff); font-weight: 700; }
     .pc-sg img { height: 6.5mm; max-width: 20mm; object-fit: contain; display: block; margin: 0 auto; }
     .pc-sg em { display: block; height: 5mm; width: 16mm; }
-    .pc-vh { padding: 2.2mm 3.2mm 0; }
+    .pc-vh { padding: 2.2mm 3.2mm 0; display: flex; justify-content: flex-end; }
+    .pc-vh .pc-flag { flex-direction: row; align-items: center; gap: 1.2mm; }
+    .pc.v .pc-vh { justify-content: center; }
     .pc-brand { display: block; font-size: 14pt; font-family: Georgia, serif; font-weight: 900; color: var(--card-acc, #e3b53a); letter-spacing: .05em; line-height: 1; font-style: normal; }
     .pc-ct { font-family: Georgia, serif; font-size: 9pt; color: var(--card-ink, #fff); }
     .pc-vb { display: flex; justify-content: space-between; gap: 2mm; padding: 1mm 3.2mm 0; flex: 1; min-height: 0; }
@@ -6216,8 +6218,8 @@ return r('./index');})();
     const qr = qrSvg(`${schoolName()}|${st.matricule}|${name}|${st.classe}|${ctx.validite}`);
     const row = (l, val) => `<div class="r"><i>${l}</i><b>${esc(val || '—')}</b></div>`;
     const sg = sigData(sigNameKey(dir.general)) || sigData('general');
-    const head = (sub) => `<div class="id-head">${cardDirBlock(cfg, dir)}<div class="id-side"${dEl(cfg, 'r', 'hl')}>${ctx.logo}</div><div class="t"${dEl(cfg, 'r', 'ht')}><b><span class="school-name">GROUPE SCOLAIRE EXCELLENCE</span></b><span>${esc(sub)}</span></div><div class="id-side id-flags${ctx.multi ? ' multi' : ''}${ctx.duo ? ' duo' : ''}"${dEl(cfg, 'r', 'hr')}>${ctx.flags}</div></div>`;
-    const recto = `<div class="id-card${v}${rev}">${head(cfg.tx.sub + ' • ' + START_YEAR + '-' + (START_YEAR + 1))}
+    const head = (sub, front) => `<div class="id-head">${cardDirBlock(cfg, dir)}${front ? '' : `<div class="id-side"${dEl(cfg, 'r', 'hl')}>${ctx.logo}</div>`}<div class="t"${dEl(cfg, 'r', 'ht')}><b><span class="school-name">GROUPE SCOLAIRE EXCELLENCE</span></b><span>${esc(sub)}</span></div>${front ? `<div class="id-side"${dEl(cfg, 'r', 'hl')}>${ctx.logo}</div>` : `<div class="id-side id-flags${ctx.multi ? ' multi' : ''}${ctx.duo ? ' duo' : ''}"${dEl(cfg, 'r', 'hr')}>${ctx.flags}</div>`}</div>`;
+    const recto = `<div class="id-card${v}${rev}">${head(cfg.tx.sub + ' • ' + START_YEAR + '-' + (START_YEAR + 1), true)}
       <div class="id-body">
         <div class="id-phwrap"${dEl(cfg, 'r', 'ph')}><div class="id-photo">${ph ? `<img src="${ph}" alt="" />` : 'Photo'}</div>${sg ? `<img class="id-sig"${dEl(cfg, 'r', 'sg', 'translateX(-50%)')} src="${sg}" alt="" />` : ''}</div>
         <div class="id-info"${dEl(cfg, 'r', 'in')}><div class="nm">${esc(name)}</div>${row('Matricule', st.matricule)}${row('Classe', st.classe)}${row('Sexe', st.sexe === 'F' ? 'Féminin' : 'Masculin')}${row('Père', st.pere)}${row('Mère', st.mere)}${row('Adresse', st.adresse)}${row('Contact parents', st.contact)}</div>
@@ -6242,7 +6244,8 @@ return r('./index');})();
     const ecole = schoolName().replace(/^(GROUPE|COMPLEXE)\s+SCOLAIRE(\s+PRIV[ÉE]E?)?\s+/i, '') || schoolName();
     const sigle = (tx.sigle || ecole.split(/\s+/)[0]).toUpperCase();
     const logo = dir.logo ? `<img src="${dir.logo}" alt="" />` : `<span class="pc-lgi">${esc(initials(ecole))}</span>`;
-    const head = `<div class="pc-head">${cardDirBlock(cfg, dir)}<div class="pc-lg"${dEl(cfg, 'r', 'hl')}>${logo}</div><div class="pc-title"${dEl(cfg, 'r', 'ht')}>${l1 ? `<div class="pc-l1">${esc(l1)}</div>` : ''}<div class="pc-l2">${esc(l2)}</div><div class="pc-tag">${esc(tx.tag)}</div></div><div class="pc-flag"${dEl(cfg, 'r', 'hr')}><div class="pc-fl"><i style="background:#ce1126"></i><i style="background:#fcd116"></i><i style="background:#009460"></i></div><div class="pc-motto"><span><u style="background:#ce1126"></u>Travail</span><span><u style="background:#fcd116"></u>Justice</span><span><u style="background:#009460"></u>Solidarité</span></div></div></div>`;
+    const flag = `<div class="pc-flag"${dEl(cfg, 'v', 'fg')}><div class="pc-fl"><i style="background:#ce1126"></i><i style="background:#fcd116"></i><i style="background:#009460"></i></div><div class="pc-motto"><span><u style="background:#ce1126"></u>Travail</span><span><u style="background:#fcd116"></u>Justice</span><span><u style="background:#009460"></u>Solidarité</span></div></div>`;
+    const head = `<div class="pc-head">${cardDirBlock(cfg, dir)}<div class="pc-title"${dEl(cfg, 'r', 'ht')}>${l1 ? `<div class="pc-l1">${esc(l1)}</div>` : ''}<div class="pc-l2">${esc(l2)}</div><div class="pc-tag">${esc(tx.tag)}</div></div><div class="pc-lg"${dEl(cfg, 'r', 'hl')}>${logo}</div></div>`;
     const recto = `<div class="id-card pc${v}${rev}">${head}
       <div class="pc-body"><div class="pc-ph"${dEl(cfg, 'r', 'ph')}>${ph ? `<img src="${ph}" alt="" />` : '<span>Photo</span>'}</div>
         <div class="pc-info"><div class="pc-ct"${dEl(cfg, 'r', 'ct2')}>${esc(tx.titre)}</div><div class="pc-nm"${dEl(cfg, 'r', 'nm')}>${esc(emp.nom)}</div><div class="pc-role"${dEl(cfg, 'r', 'ro')}>${esc(role)}</div>
@@ -6250,7 +6253,7 @@ return r('./index');})();
       <div class="pc-foot"><span class="pc-dev"${dEl(cfg, 'r', 'dv')}>${esc(tx.devise)}</span><div class="pc-sg"${dEl(cfg, 'r', 'sg')}><small>Signature du Titulaire</small>${tsig ? `<img src="${tsig}" alt="" />` : '<em></em>'}</div></div></div>`;
     const notice = String(tx.notice).replace(/\{ecole\}/g, 'l’établissement').split('\n').map(esc).join('<br>');
     const verso = `<div class="id-card pc pcv${v}${rev}">
-      <div class="pc-vh"${dEl(cfg, 'v', 'tt')}></div>
+      <div class="pc-vh"${dEl(cfg, 'v', 'tt')}>${flag}</div>
       <div class="pc-vb"><div class="pc-lines"${dEl(cfg, 'v', 'ct')}>${dir.telephone ? `<div>📞 Tél. : <b>${esc(dir.telephone)}</b></div>` : ''}${dir.email ? `<div>✉ E-mail : <b>${esc(dir.email)}</b></div>` : ''}<div>📍 Adresse : <b>${esc(dir.adresse || ville)}</b></div><div class="pc-gap"></div><div>📅 Délivrée le : <b>${esc(deliv)}</b></div><div>⏳ Expire le : <b>${esc(exp)}</b></div></div>
         <div class="pc-qrw"${dEl(cfg, 'v', 'qr')}><div class="pc-qr">${qr}</div><span class="pc-qrl">Vérifiez cette carte</span></div></div>
       <div class="pc-vf"><div class="pc-notice"${dEl(cfg, 'v', 'nt')}>${notice}</div><div class="pc-dir"${dEl(cfg, 'v', 'sd')}><small>Le Directeur</small>${dsig ? `<img src="${dsig}" alt="" />` : '<em></em>'}<small>${esc(dir.general || '')}</small></div></div></div>`;
