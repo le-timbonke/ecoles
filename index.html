@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script>
+  // Sur téléphone, « afterprint » arrive parfois avant la création du PDF : on ne remet l'écran en état qu'à la prochaine action
+  (function () {
+    const add = window.addEventListener, remove = window.removeEventListener, pending = new Set();
+    window.addEventListener = function (type, fn, opt) { if (type === 'afterprint') { pending.add(fn); return; } return add.call(window, type, fn, opt); };
+    window.removeEventListener = function (type, fn, opt) { if (type === 'afterprint') { pending.delete(fn); return; } return remove.call(window, type, fn, opt); };
+    document.addEventListener('pointerdown', () => [...pending].forEach(fn => fn()), true);
+  })();
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>try{var u=JSON.parse(localStorage.getItem('erp_ui')||'{}');if(u.v===2&&u.scale)document.documentElement.style.setProperty('--ui',u.scale);if(u.theme==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
@@ -260,6 +269,14 @@
     .id-dir { flex: none; max-width: 16mm; text-align: left; font-size: 3.8pt; font-weight: 800; line-height: 1.25; }
     .id-dir span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; color: inherit; font-size: inherit; }
     .id-head { gap: 1mm; padding: 0 1.8mm; }
+    /* Nom de l'école au centre : même largeur à gauche (MEPU-A…) et à droite (logo), rien n'est coupé */
+    .id-card:not(.v) .id-head > .id-dir, .id-card:not(.v) .id-head > .id-dir ~ .id-side { width: 19mm; max-width: 19mm; flex: none; }
+    .id-card:not(.v) .id-head > .id-dir ~ .id-side { display: flex; justify-content: flex-end; }
+    .id-card.v .id-head > .id-dir ~ .t { padding-left: 9mm; }
+    .id-head .id-dir span, .pc-head .id-dir span { white-space: normal; overflow: visible; text-overflow: clip; }
+    .pc:not(.v) .pc-head > .id-dir { width: 19mm; max-width: 19mm; box-sizing: border-box; }
+    .pc:not(.v) .pc-head > .pc-lg { margin: 0 0 0 10mm; }
+    .pc:not(.v) .pc-head .pc-l2 { font-size: 7pt; }
     .id-head .id-flags.duo { flex-direction: column; justify-content: center; gap: .6mm; }
     .id-head .id-flags.duo .fl, .id-head .id-flags.duo img.fl { width: 6.6mm; height: 4.2mm; }
     .id-head .t b { display: block; font-size: 8.4pt; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
