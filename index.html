@@ -1292,6 +1292,7 @@
 
     <div data-part="ELV" class="card">
         <h2 style="font-size: 1.05rem; margin-bottom: 1rem;">Liste des Élèves de la Classe</h2>
+        <button type="button" class="btn btn-outline no-print" id="btnDedup" style="margin-bottom: 10px;">🧹 Supprimer les doublons</button>
         <table>
           <thead><tr><th>Matricule</th><th>Nom & Prénom</th><th>Classe</th><th>Dossier</th><th class="text-center">Absences (h)</th><th class="text-right">Action</th></tr></thead>
           <tbody id="studentsTableBody"></tbody>
@@ -6306,11 +6307,20 @@ return r('./index');})();
     return `<div class="cd-grid"><div class="cd-ctl">
       <div class="cd-row"><label>Orientation<select data-co="orient"><option value="H" ${cfg.orient === 'H' ? 'selected' : ''}>Paysage (horizontale)</option><option value="V" ${cfg.orient === 'V' ? 'selected' : ''}>Portrait (verticale)</option></select></label>
         <label>Photo<select data-co="side"><option value="L" ${cfg.side === 'L' ? 'selected' : ''}>À gauche</option><option value="R" ${cfg.side === 'R' ? 'selected' : ''}>À droite</option></select></label></div>
-      <div class="cd-cols">${col}</div>${txf}
+      <div class="cd-cols">${col}</div>${txf}${ty === 'pro' ? '' : `<div class="cd-tx"><label style="grid-column:1/-1;">Règlement au verso (une règle par ligne ; vide = règlement par défaut)<textarea id="cdRules" rows="6" style="width:100%;">${esc((appState.direction || {}).reglement || RULES_DEFAULT)}</textarea></label></div>`}
       <div class="cd-row" style="margin-top:8px;"><button type="button" class="btn ${cardState.edit ? 'btn-primary' : 'btn-outline'}" id="cdEdit">✋ ${cardState.edit ? 'Déplacement activé' : 'Déplacer / agrandir les éléments'}</button><button type="button" class="btn btn-outline" id="cdRstCol">Couleurs d'origine</button><button type="button" class="btn btn-outline" id="cdRstEl">Disposition d'origine</button><button type="button" class="btn btn-outline" id="cdClose">Fermer</button></div>
       ${cardState.edit ? `<p class="cd-help">Cliquez sur un élément de la carte, puis faites-le glisser. Pour le redimensionner, utilisez − et +. ${sel ? '' : '<b>Aucun élément choisi.</b>'}</p><div class="cd-row"><button type="button" class="btn btn-outline" data-cz="-0.05">−</button><button type="button" class="btn btn-outline" data-cz="0.05">+</button><button type="button" class="btn btn-outline" data-cm="-0.5,0">◀</button><button type="button" class="btn btn-outline" data-cm="0,-0.5">▲</button><button type="button" class="btn btn-outline" data-cm="0,0.5">▼</button><button type="button" class="btn btn-outline" data-cm="0.5,0">▶</button><button type="button" class="btn btn-outline" id="cdRstOne">↺ Cet élément</button></div>` : ''}
     </div><div class="cd-prev ${cardState.edit ? 'editing' : ''}" data-ty="${ty}"><div class="cd-zoom">${p[0]}</div><div class="cd-zoom">${p[1]}</div></div></div>`;
   }
+  document.addEventListener('change', e => {
+    if (e.target.id !== 'cdRules') return;
+    const v = e.target.value.trim();
+    appState.direction = appState.direction || {};
+    appState.direction.reglement = v === RULES_DEFAULT.trim() ? '' : v;
+    const field = document.getElementById('dirReglement'); if (field) field.value = appState.direction.reglement;
+    saveState(true); renderCartes(); showAlert('Règlement enregistré.');
+  });
+
   function renderCartes() {
     const ty = cardState.mode, dir = appState.direction || {};
     document.querySelectorAll('#cardModeBar [data-cmode]').forEach(b => b.className = 'btn ' + (b.dataset.cmode === ty ? 'btn-primary' : 'btn-outline'));
@@ -10260,6 +10270,52 @@ let pendingPhoto = null;
     showAlert(ko ? 'Publication refusée : vérifiez les règles Firestore.' : 'Photos publiées : ' + n);
   }
   document.getElementById('btnHonPhotos').addEventListener('click', publishHonPhotos);
+
+  // ----- Doublons : même nom dans la même classe (ou même matricule), sans parents ni naissance différents -----
+  const dupNorm = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const dupName = st => dupNorm([st.prenom, st.nomFamille].filter(Boolean).join(' ') || st.nom);
+  const dupSame = (a, b) => ['pere', 'mere', 'dateNaissance', 'naissance'].every(k => !a[k] || !b[k] || dupNorm(a[k]) === dupNorm(b[k]))
+    && ((dupName(a) === dupName(b) && a.classe === b.classe && !!dupName(a)) || (!!a.matricule && dupNorm(a.matricule) === dupNorm(b.matricule) && dupName(a) === dupName(b)));
+  function findDuplicates(list) {
+    const groups = [];
+    list.forEach(st => { const g = groups.find(x => x.every(y => dupSame(y, st))); if (g) g.push(st); else groups.push([st]); });
+    return groups.filter(g => g.length > 1);
+  }
+  const dupWeight = st => (st.paiements || []).length * 1000 + JSON.stringify(st.periodes || {}).length + Object.values(st).filter(v => v !== '' && v != null).length;
+  function mergeStudent(keep, other) {
+    Object.keys(other).forEach(k => { if (k !== 'id' && (keep[k] === undefined || keep[k] === null || keep[k] === '')) keep[k] = other[k]; });
+    const fill = (a, b) => { Object.keys(b || {}).forEach(k => { if (a[k] === undefined || a[k] === '' || a[k] === null) a[k] = b[k]; else if (typeof a[k] === 'object' && typeof b[k] === 'object') fill(a[k], b[k]); }); return a; };
+    keep.periodes = fill(keep.periodes || {}, other.periodes);
+    const seen = new Set((keep.paiements || []).map(x => JSON.stringify(x)));
+    keep.paiements = (keep.paiements || []).concat((other.paiements || []).filter(x => !seen.has(JSON.stringify(x))));
+    keep.absences = Math.max(parseFloat(keep.absences) || 0, parseFloat(other.absences) || 0);
+  }
+  function removeDuplicates() {
+    if (!currentUser || !['ADMIN', 'DIRECTION', 'SUPER'].includes(currentUser.role)) return showAlert('Réservé à l’administration et à la direction.');
+    const groups = findDuplicates(appState.students);
+    if (!groups.length) return alert('Aucun doublon trouvé.');
+    const n = groups.reduce((t, g) => t + g.length - 1, 0);
+    const names = groups.slice(0, 15).map(g => '• ' + (g[0].nom || dupName(g[0])) + ' (' + g[0].classe + ') : ' + g.map(x => x.matricule || 'sans matricule').join(', '));
+    const pay = groups.some(g => g.filter(x => (x.paiements || []).length).length > 1);
+    if (!confirm(n + ' fiche(s) en double à supprimer :\n\n' + names.join('\n') + (groups.length > 15 ? '\n… et ' + (groups.length - 15) + ' autres' : '')
+      + '\n\nUne seule fiche est gardée par élève, avec les notes et paiements réunis.' + (pay ? '\nATTENTION : des doublons ont chacun des paiements, vérifiez ensuite les montants.' : '')
+      + '\nFaites d’abord une sauvegarde. Continuer ?')) return;
+    const gone = new Map();
+    groups.forEach(g => {
+      const [keep, ...others] = [...g].sort((a, b) => dupWeight(b) - dupWeight(a));
+      others.forEach(o => {
+        mergeStudent(keep, o); gone.set(o.id, keep.id);
+        const a = String(o.matricule || '').trim().toLowerCase(), b = String(keep.matricule || '').trim().toLowerCase();
+        if (appState.photos && a && b && a !== b && appState.photos[a] && !appState.photos[b]) appState.photos[b] = appState.photos[a];
+      });
+    });
+    appState.students = appState.students.filter(st => !gone.has(st.id));
+    appState.users.forEach(u => { if (u.eleves) u.eleves = [...new Set(u.eleves.map(id => (gone.has(id) ? gone.get(id) : id)))]; });
+    saveState(true);
+    renderConfig();
+    showAlert(gone.size + ' doublon(s) supprimé(s).');
+  }
+  document.getElementById('btnDedup').addEventListener('click', removeDuplicates);
 
   // ----- Alertes simples (application ouverte ou encore active en arrière-plan) -----
   const alertQueue = {}; let alertTimer = null;
