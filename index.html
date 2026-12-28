@@ -2,6 +2,44 @@
 <html lang="fr">
 <head>
 <script>
+  // Isolation propre à l'application /ecoles/ : ses données ne partagent plus
+  // les mêmes clés de stockage que l'application sœur /ecole/.
+  (function () {
+    const PREFIX = 'ecoles::';
+    const proto = Storage.prototype;
+    if (proto.__ecolesStorageIsolation) return;
+
+    const original = {
+      getItem: proto.getItem,
+      setItem: proto.setItem,
+      removeItem: proto.removeItem,
+      clear: proto.clear
+    };
+
+    Object.defineProperty(proto, '__ecolesStorageIsolation', { value: true });
+
+    proto.getItem = function (key) {
+      return original.getItem.call(this, PREFIX + String(key));
+    };
+    proto.setItem = function (key, value) {
+      return original.setItem.call(this, PREFIX + String(key), value);
+    };
+    proto.removeItem = function (key) {
+      return original.removeItem.call(this, PREFIX + String(key));
+    };
+    // Ne supprimer que les données de /ecoles/, jamais celles de /ecole/.
+    proto.clear = function () {
+      for (let i = this.length - 1; i >= 0; i--) {
+        const key = this.key(i);
+        if (key && key.indexOf(PREFIX) === 0) {
+          original.removeItem.call(this, key);
+        }
+      }
+    };
+  })();
+</script>
+
+<script>
   // Sur téléphone, « afterprint » arrive parfois avant la création du PDF : on ne remet l'écran en état qu'à la prochaine action
   (function () {
     const add = window.addEventListener, remove = window.removeEventListener, pending = new Set();
@@ -10674,7 +10712,16 @@ let pendingPhoto = null;
 
   // Efface les données d'école présentes sur cet appareil (utilisé en sortie du mode support)
   function wipeLocal() {
-    try { Object.keys(localStorage).filter(k => k.indexOf('erp_bk_') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    try {
+      // Storage.key() expose les noms physiques, préfixés par « ecoles:: ».
+      const prefix = 'ecoles::';
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const physicalKey = localStorage.key(i);
+        if (physicalKey && physicalKey.indexOf(prefix + 'erp_bk_') === 0) {
+          localStorage.removeItem(physicalKey.slice(prefix.length));
+        }
+      }
+    } catch (e) {}
     try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem('erp_school_id'); localStorage.removeItem(SYNC_META_KEY); sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
   }
   // Données de départ d'une nouvelle école : vides (pas d'élèves ni de comptes de démonstration)
