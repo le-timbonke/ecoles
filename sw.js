@@ -1,7 +1,7 @@
 // Service worker : permet l'installation et l'ouverture hors ligne de l'application.
 // Les données (Firestore, Firebase) ne sont jamais mises en cache ici : elles passent par le réseau.
-const CACHE = 'gestion-scolaire-v2';
-const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo.png'];
+const CACHE = 'gestion-scolaire-v3';
+const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png', './logo.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));

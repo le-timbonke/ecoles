@@ -10,5 +10,7 @@ window.ERP_CONFIG = {
     appId: "1:784900001815:web:b2789fe53b48d3b8ea8c52"
   },
   // Identifiant (UID) du super-administrateur : lui seul peut créer des écoles
+  // Adresse de la version web, envoyée par « Partager l'application »
+  appUrl: "https://le-timbonke.github.io/ecoles/",
   superUid: "GmQCmRsxdPRnuZlnvdK1OlpPVGw2"
 };
